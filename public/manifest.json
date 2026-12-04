@@ -1,16 +1,17 @@
 {
-  "name": "Vozi.hr",
+  "name": "Vozi.hr – Tržnica vozila",
   "short_name": "Vozi.hr",
-  "description": "Hrvatska tržnica vozila",
+  "description": "Hrvatska tržnica vozila: automobili, motori, gospodarska vozila, dijelovi, oldtimeri i nautika.",
+  "lang": "hr",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "orientation": "portrait",
+  "background_color": "#2952e3",
   "theme_color": "#2952e3",
   "icons": [
-    {
-      "src": "/icons.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
