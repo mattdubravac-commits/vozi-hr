@@ -13,7 +13,7 @@ const ls = {
 };
 const SB = "https://hgbluiwxtnobawjyjody.supabase.co", KEY = "sb_publishable_gCYDIZIcvFNw1n1XN1Aa_A_oE52oKfd";
 const tr = m => /invalid login/i.test(m) ? "Pogrešan email ili lozinka." : /already|registered/i.test(m) ? "Račun s ovim emailom već postoji." : /rate limit/i.test(m) ? "Previše pokušaja, pokušaj kasnije." : /not confirmed/i.test(m) ? "Potvrdi email pa se prijavi." : m;
-const map = r => ({ ...r, desc: r.descr || "", ownerName: r.owner_name, ownerEmail: r.owner_email, created: new Date(r.created_at).getTime(), km: r.km || 0, price: +r.price, photos: r.photos || [], body: r.body || "" });
+const map = r => ({ ...r, desc: r.descr || "", ownerName: r.owner_name, ownerEmail: r.owner_email, created: new Date(r.created_at).getTime(), km: r.km || 0, price: +r.price, photos: r.photos || [], body: r.body || "", regMonth: r.reg_month || 0 });
 const sb = {
   s: () => ls.get("vozi_sb", null),
   session() { const s = this.s(); return s && s.me ? s : null; },
@@ -38,9 +38,10 @@ const sb = {
     const row = { cat: f.cat, make: f.make, model: f.model, year: f.year, km: f.km, fuel: f.fuel, gear: f.gear, price: f.price, city: f.city, phone: f.phone, descr: f.desc, photos: urls, owner_name: me.name, owner_email: me.email };
     const ins = json => this.req("/rest/v1/ads", { method: "POST", json, headers: { Prefer: "return=representation" } });
     let r;
-    if (f.cat === 1 && f.body) {
-      // ako stupac "body" još ne postoji u bazi (vidi supabase/add_body.sql), objavi bez njega
-      try { r = await ins({ ...row, body: f.body }); } catch (e) { if (!/body/i.test(e.message)) throw e; r = await ins(row); }
+    const extra = { ...(f.cat === 1 && f.body ? { body: f.body } : {}), ...(f.month ? { reg_month: +f.month } : {}) };
+    if (Object.keys(extra).length) {
+      // ako stupci "body"/"reg_month" još ne postoje u bazi (vidi supabase/add_body.sql), objavi bez njih
+      try { r = await ins({ ...row, ...extra }); } catch (e) { if (!/body|reg_month|column/i.test(e.message)) throw e; r = await ins(row); }
     } else r = await ins(row);
     return map(r[0]);
   },
@@ -160,7 +161,7 @@ export default function App() {
       <button className={"hrt" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={() => toggleFav(a.id)}><Ic n="heart" s={19} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button></div>
       {a.photos.length > 1 && <div className="th">{a.photos.map((p, j) => <img key={j} src={p} className={j === i ? "on" : ""} onClick={() => setI(j)} alt="" />)}</div>}
       <div className="pad"><div className="box"><div className="ct" style={{ fontSize: 20 }}>{title(a)}</div><div className="cp" style={{ fontSize: 24 }}>{eur(a.price)}</div><div className="cm" style={{ display: "flex", alignItems: "center", gap: 4 }}><Ic n="pin" s={14} />{a.city} · {ago(a.created)}</div></div>
-        <div className="box"><div className="bt">Specifikacije</div><div className="sp">{[["Godina", a.year], ["Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["Gorivo", a.fuel], ["Mjenjač", a.gear], ["Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["Karoserija", BN[a.body]]] : []), ["Grad", a.city]].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div></div>
+        <div className="box"><div className="bt">Specifikacije</div><div className="sp">{[[a.regMonth ? "Prva registracija" : "Godina", a.regMonth ? String(a.regMonth).padStart(2, "0") + "/" + a.year : a.year], ["Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["Gorivo", a.fuel], ["Mjenjač", a.gear], ["Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["Karoserija", BN[a.body]]] : []), ["Grad", a.city]].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div></div>
         {a.desc && <div className="box"><div className="bt">Opis</div><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, fontSize: 14 }}>{a.desc}</div></div>}
         <div className="box"><div className="bt">Prodavač</div><div style={{ fontWeight: 600, marginBottom: 12 }}>{a.ownerName || "Privatni prodavač"}</div>
           {tel ? <a href={"tel:" + tel}><button className="btn"><Ic n="phone" s={18} />Nazovi {a.phone}</button></a> : <div className="cm" style={{ marginBottom: 10 }}>Prodavač nije ostavio telefon.</div>}

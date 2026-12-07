@@ -10,3 +10,46 @@ export const GEARS = ["Ručni", "Automatik"];
 export const MAKES = ["Abarth","Alfa Romeo","Aston Martin","Audi","Bentley","BMW","BYD","Cadillac","Chevrolet","Chrysler","Citroën","Cupra","Dacia","Daewoo","Daihatsu","Dodge","DS","Ferrari","Fiat","Ford","Honda","Hyundai","Infiniti","Isuzu","Iveco","Jaguar","Jeep","Kia","Lada","Lamborghini","Lancia","Land Rover","Lexus","Lotus","Maserati","Mazda","Mercedes-Benz","MG","Mini","Mitsubishi","Nissan","Opel","Peugeot","Porsche","Renault","Rolls-Royce","Rover","Saab","Seat","Škoda","Smart","SsangYong","Subaru","Suzuki","Tesla","Toyota","Volkswagen","Volvo","Zastava",
   "Aprilia","Benelli","Ducati","Harley-Davidson","Husqvarna","Kawasaki","KTM","Piaggio","Royal Enfield","Triumph","Vespa","Yamaha",
   "DAF","MAN","Scania","Bayliner","Beneteau","Jeanneau","Quicksilver","Sea Ray"];
+
+// Marke po kategoriji (prve su "Top marke")
+export const TOP_MAKES = {
+  1: ["Audi", "BMW", "Ford", "Mercedes-Benz", "Opel", "Peugeot", "Renault", "Škoda", "Toyota", "Volkswagen"],
+  2: ["BMW", "Honda", "Kawasaki", "KTM", "Piaggio", "Suzuki", "Yamaha"],
+  3: ["DAF", "Iveco", "MAN", "Mercedes-Benz", "Renault", "Scania", "Volvo"],
+  5: ["Alfa Romeo", "Fiat", "Mercedes-Benz", "Volkswagen", "Zastava"],
+  6: ["Bayliner", "Beneteau", "Jeanneau", "Quicksilver", "Sea Ray"],
+};
+export const OTHER_MAKES = {
+  1: ["Abarth", "Alfa Romeo", "Aston Martin", "Bentley", "BYD", "Cadillac", "Chevrolet", "Chrysler", "Citroën", "Cupra", "Dacia", "Daewoo", "Daihatsu", "Dodge", "DS", "Ferrari", "Fiat", "Honda", "Hyundai", "Infiniti", "Isuzu", "Jaguar", "Jeep", "Kia", "Lada", "Lamborghini", "Lancia", "Land Rover", "Lexus", "Lotus", "Maserati", "Mazda", "MG", "Mini", "Mitsubishi", "Nissan", "Porsche", "Rolls-Royce", "Rover", "Saab", "Seat", "Smart", "SsangYong", "Subaru", "Suzuki", "Tesla", "Volvo", "Zastava"],
+  2: ["Aprilia", "Benelli", "Ducati", "Harley-Davidson", "Husqvarna", "Royal Enfield", "Tomos", "Triumph", "Vespa"],
+  3: ["Citroën", "Fiat", "Ford", "Isuzu", "Mitsubishi", "Nissan", "Opel", "Peugeot", "Toyota", "Volkswagen"],
+  5: ["Austin", "BMW", "Cadillac", "Chevrolet", "Citroën", "Ford", "Jaguar", "Lancia", "Opel", "Peugeot", "Porsche", "Renault", "Trabant"],
+  6: ["Elan", "Galeon", "Princess", "Sunseeker", "Tomos", "Yamaha"],
+};
+export const MODELS = {
+  "Audi": ["A1", "A3", "A4", "A4 Allroad", "A5", "A6", "A6 Allroad", "A7", "A8", "e-tron", "Q2", "Q3", "Q4 e-tron", "Q5", "Q7", "Q8", "RS3", "RS4", "RS5", "RS6", "S3", "S4", "S5", "TT"],
+  "BMW": ["Serija 1", "Serija 2", "Serija 3", "Serija 4", "Serija 5", "Serija 6", "Serija 7", "Serija 8", "i3", "i4", "iX", "M2", "M3", "M4", "M5", "X1", "X2", "X3", "X4", "X5", "X6", "X7", "Z4"],
+  "Citroën": ["Berlingo", "C1", "C3", "C3 Aircross", "C4", "C4 Picasso", "C5", "C5 Aircross", "DS3", "Jumper", "Jumpy"],
+  "Dacia": ["Dokker", "Duster", "Jogger", "Lodgy", "Logan", "Sandero", "Spring"],
+  "Fiat": ["500", "500L", "500X", "Bravo", "Doblo", "Ducato", "Grande Punto", "Panda", "Punto", "Stilo", "Tipo"],
+  "Ford": ["B-Max", "C-Max", "EcoSport", "Fiesta", "Focus", "Galaxy", "Ka", "Kuga", "Mondeo", "Mustang", "Puma", "Ranger", "S-Max", "Transit"],
+  "Honda": ["Accord", "Civic", "CR-V", "HR-V", "Jazz"],
+  "Hyundai": ["i10", "i20", "i30", "i40", "Ioniq", "Kona", "Santa Fe", "Tucson"],
+  "Kia": ["Ceed", "EV6", "Niro", "Picanto", "Rio", "Sorento", "Soul", "Sportage", "Stonic", "XCeed"],
+  "Mazda": ["2", "3", "5", "6", "CX-3", "CX-30", "CX-5", "CX-60", "MX-5"],
+  "Mercedes-Benz": ["A-Klasa", "B-Klasa", "C-Klasa", "CLA", "CLS", "E-Klasa", "G-Klasa", "GLA", "GLB", "GLC", "GLE", "GLS", "S-Klasa", "Sprinter", "Vito", "V-Klasa"],
+  "Mini": ["Clubman", "Cooper", "Countryman", "One", "Paceman"],
+  "Nissan": ["Juke", "Leaf", "Micra", "Navara", "Note", "Qashqai", "X-Trail"],
+  "Opel": ["Adam", "Astra", "Combo", "Corsa", "Crossland", "Grandland", "Insignia", "Meriva", "Mokka", "Vectra", "Vivaro", "Zafira"],
+  "Peugeot": ["106", "107", "108", "206", "207", "208", "2008", "301", "307", "308", "3008", "407", "508", "5008", "Partner", "Rifter"],
+  "Porsche": ["911", "Boxster", "Cayenne", "Cayman", "Macan", "Panamera", "Taycan"],
+  "Renault": ["Captur", "Clio", "Espace", "Kadjar", "Kangoo", "Laguna", "Megane", "Scenic", "Talisman", "Trafic", "Twingo", "Zoe"],
+  "Seat": ["Alhambra", "Arona", "Ateca", "Ibiza", "Leon", "Tarraco", "Toledo"],
+  "Škoda": ["Citigo", "Enyaq", "Fabia", "Kamiq", "Karoq", "Kodiaq", "Octavia", "Rapid", "Roomster", "Scala", "Superb", "Yeti"],
+  "Suzuki": ["Ignis", "Jimny", "S-Cross", "Swift", "SX4", "Vitara"],
+  "Tesla": ["Model 3", "Model S", "Model X", "Model Y"],
+  "Toyota": ["Auris", "Avensis", "Aygo", "C-HR", "Corolla", "Hilux", "Land Cruiser", "Prius", "RAV4", "Yaris", "Yaris Cross"],
+  "Volkswagen": ["Arteon", "Caddy", "Golf", "Golf Variant", "ID.3", "ID.4", "Passat", "Passat Variant", "Polo", "Sharan", "T-Cross", "T-Roc", "Tiguan", "Touareg", "Touran", "Transporter", "Up!"],
+  "Volvo": ["S60", "S90", "V40", "V60", "V90", "XC40", "XC60", "XC90"],
+};
+export const MONTHS = ["Siječanj", "Veljača", "Ožujak", "Travanj", "Svibanj", "Lipanj", "Srpanj", "Kolovoz", "Rujan", "Listopad", "Studeni", "Prosinac"];
