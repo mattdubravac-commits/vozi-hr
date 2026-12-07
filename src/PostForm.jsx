@@ -81,10 +81,13 @@ const Field = ({ label, opt, err, children }) => (
   <div className="pf-f"><div className="pf-l">{label}{opt && <em>nije obavezno</em>}</div>{children}{err && <div className="pf-e">{err}</div>}</div>
 );
 
-export default function PostForm({ me, onBack, onPublish }) {
+export default function PostForm({ me, onBack, onPublish, initial }) {
+  const ed = !!initial; // uređivanje postojećeg oglasa
   const [step, setStep] = useState(0); // 0–2 koraci, 3 pregled
-  const [f, setF] = useState({ cat: 1, make: "", model: "", year: "", month: "", km: "", body: "", fuel: "", gear: "", version: "", price: "", city: "", phone: me?.phone || "", desc: "" });
-  const [ph, setPh] = useState([]);
+  const [f, setF] = useState(() => initial
+    ? { cat: initial.cat, make: initial.make || "", model: initial.model || "", year: initial.year || "", month: initial.regMonth || "", km: initial.km ? String(initial.km) : "", body: initial.body || "", fuel: initial.fuel || "", gear: initial.gear || "", version: "", price: initial.price ? String(initial.price) : "", city: initial.city || "", phone: initial.phone || me?.phone || "", desc: initial.desc || "" }
+    : { cat: 1, make: "", model: "", year: "", month: "", km: "", body: "", fuel: "", gear: "", version: "", price: "", city: "", phone: me?.phone || "", desc: "" });
+  const [ph, setPh] = useState(() => initial?.photos || []);
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
   const [pk, setPk] = useState(null);
@@ -138,7 +141,7 @@ export default function PostForm({ me, onBack, onPublish }) {
     city: () => setPk({ title: "Grad", value: f.city, search: true, custom: "Grad nije na popisu?", sections: [{ title: "Najčešći", items: TOP_CITIES.map(c => ({ v: c, label: c })) }, { title: "Svi gradovi", items: CITIES.filter(c => !TOP_CITIES.includes(c)).map(c => ({ v: c, label: c })) }], onPick: v => set("city", v) }),
   };
 
-  const title = step < 3 ? STEPS[step] : "Pregled oglasa";
+  const title = step < 3 ? (ed && step === 0 ? "Uredi oglas" : STEPS[step]) : "Pregled oglasa";
   return (<div className="pf-wrap"><style>{CSS}</style>
     <div className="pf-top">
       <div className="pf-tb"><button aria-label="Natrag" onClick={back}><Ic n="back" s={26} /></button>{title}</div>
@@ -185,7 +188,7 @@ export default function PostForm({ me, onBack, onPublish }) {
       </>}
 
       {step === 3 && <>
-        <p className="pf-sub">Ovako će tvoj oglas izgledati kupcima.</p>
+        <p className="pf-sub">{ed ? "Provjeri promjene prije spremanja." : "Ovako će tvoj oglas izgledati kupcima."}</p>
         <div className="card" style={{ margin: 0, cursor: "default" }}>
           <div className="ph">{ph[0] ? <img src={ph[0]} alt="" /> : <div className="vph"><Vehicle k={+f.cat === 1 && BN[f.body] ? f.body : cat[3]} /></div>}<div className="price">{eur(f.price || 0)}</div><div className="new">NOVO</div></div>
           <div className="cb"><div className="ct">{f.make} {model}</div>
@@ -201,7 +204,7 @@ export default function PostForm({ me, onBack, onPublish }) {
 
     <div className="pf-act">
       {step < 3 ? <button onClick={next} disabled={!ok(step)}>{step === 2 ? "Pregledaj oglas" : "Dalje"}</button>
-        : <button className="pub" onClick={publish} disabled={busy}>{busy ? "Objavljujem…" : <><Ic n="check" s={18} w={2.6} />Objavi oglas</>}</button>}
+        : <button className="pub" onClick={publish} disabled={busy}>{busy ? (ed ? "Spremam…" : "Objavljujem…") : <><Ic n="check" s={18} w={2.6} />{ed ? "Spremi promjene" : "Objavi oglas"}</>}</button>}
     </div>
 
     {pk && <Picker {...pk} onClose={() => setPk(null)} />}
