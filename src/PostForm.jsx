@@ -50,18 +50,28 @@ const CSS = `
 .pk-ic{width:56px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}.pk-ic .veh{width:56px}
 .pk-rd{width:24px;height:24px;border-radius:50%;border:2px solid #b3b9c9;flex:none;display:flex;align-items:center;justify-content:center}.pk-r.on .pk-rd{border-color:#2952e3}.pk-r.on .pk-rd:after{content:"";width:12px;height:12px;border-radius:50%;background:#2952e3}.pk-r.on{font-weight:700}
 .pk-cu{display:flex;gap:8px;padding:16px 0}.pk-cu input{flex:1;padding:13px 14px;border-radius:12px;border:1.5px solid #d5dae6;font:inherit;font-size:16px;outline:none}.pk-cu input:focus{border-color:#2952e3}.pk-cu button{border:0;border-radius:12px;background:#2952e3;color:#fff;font:inherit;font-weight:700;padding:0 18px;cursor:pointer}.pk-cu button:disabled{background:#dfe2ea;color:#9aa0b5}
-.pk-no{color:#8a90a6;padding:20px 4px;font-size:14px}
+.pk-no{color:#8a90a6;padding:20px 4px;font-size:14px}.pkb{display:none}
+@media (min-width:900px){
+.pf-wrap{max-width:720px;margin:0 auto}.pf-top{border-radius:0 0 20px 20px}.pf{padding:26px 24px 120px}.pf-act{max-width:720px;padding-left:24px;padding-right:24px}
+.pkb{display:block;position:fixed;inset:0;z-index:99;background:rgba(10,12,20,.55);backdrop-filter:blur(3px);animation:pkf .2s}@keyframes pkf{from{opacity:0}}
+.pk{inset:6vh auto 6vh 50%;transform:translateX(-50%);width:520px;max-width:520px;margin:0;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;animation:pkd .22s ease-out}@keyframes pkd{from{opacity:0;margin-top:20px}}
+.pk-r:hover{background:#f5f7ff}
+}
 `;
 
 // Popis preko cijelog ekrana (marka, model, godina…)
 const Picker = ({ title, sections, value, onPick, onClose, search, custom }) => {
   const [q, setQ] = useState("");
   const [cv, setCv] = useState("");
-  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
+  useEffect(() => {
+    const o = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const k = e => e.key === "Escape" && onClose(); window.addEventListener("keydown", k);
+    return () => { document.body.style.overflow = o; window.removeEventListener("keydown", k); };
+  }, []); // eslint-disable-line
   const t = q.trim().toLowerCase();
   const secs = sections.map(s => ({ ...s, items: s.items.filter(i => !t || i.label.toLowerCase().includes(t)) })).filter(s => s.items.length);
   const done = v => { onPick(v); onClose(); };
-  return (<div className="pk" role="dialog" aria-label={title}>
+  return (<><div className="pkb" onClick={onClose} /><div className="pk" role="dialog" aria-label={title}>
     <div className="pk-h"><button aria-label="Zatvori" onClick={onClose}><Ic n="x" s={26} /></button>{title}</div>
     {search && <div className="pk-s"><Ic n="search" s={18} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Pretraži…" /></div>}
     <div className="pk-l">
@@ -71,7 +81,7 @@ const Picker = ({ title, sections, value, onPick, onClose, search, custom }) => 
       {!secs.length && <div className="pk-no">Nema rezultata za „{q}“.</div>}
       {custom && <><div className="pk-sec">{custom}</div><div className="pk-cu"><input value={cv} onChange={e => setCv(e.target.value)} placeholder="Upiši ručno" onKeyDown={e => e.key === "Enter" && cv.trim() && done(cv.trim())} /><button disabled={!cv.trim()} onClick={() => done(cv.trim())}>U redu</button></div></>}
     </div>
-  </div>);
+  </div></>);
 };
 
 const Sel = ({ value, ph, disabled, onOpen }) => (
