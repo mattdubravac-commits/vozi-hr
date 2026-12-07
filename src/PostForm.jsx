@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
+import { openLayer, closeLayer } from "./nav.js";
 import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize } from "./data.js";
 
 const STEPS = ["Osnovni podaci", "Detalji vozila", "Više informacija"];
@@ -114,9 +115,11 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
       const e = {}; if (!/^[+\d\s/()-]{6,}$/.test(f.phone)) e.phone = "Unesi ispravan broj telefona.";
       setErr(e); if (e.phone) return;
     }
-    setStep(step + 1);
+    setStep(step + 1); openLayer(() => setStep(s => s - 1)); // tipka natrag = prethodni korak
   };
-  const back = () => (step ? setStep(step - 1) : onBack());
+  const back = () => { if (!step) return onBack(); setStep(step - 1); closeLayer(); };
+  const toStep = s => { closeLayer(step - s); setStep(s); };
+  const openPk = o => { setPk(o); openLayer(() => setPk(null)); }; // tipka natrag zatvara popis
 
   const pick = async e => {
     setBusy(true); const out = [];
@@ -135,20 +138,20 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
 
   // Otvaranje popisa
   const open = {
-    cat: () => setPk({ title: "Kategorija", value: f.cat, sections: [{ items: CATS.map(c => ({ v: c[0], label: c[2], icon: <Vehicle k={c[3]} /> })) }],
+    cat: () => openPk({ title: "Kategorija", value: f.cat, sections: [{ items: CATS.map(c => ({ v: c[0], label: c[2], icon: <Vehicle k={c[3]} /> })) }],
       onPick: v => { if (+v !== +f.cat) setF(o => ({ ...o, cat: +v, make: "", model: "", body: "" })); } }),
     make: () => {
       const all = [...new Set([...(TOP_MAKES[f.cat] || []), ...(OTHER_MAKES[f.cat] || [])])].sort((x, y) => x.localeCompare(y, "hr"));
-      setPk({ title: "Marka", value: f.make, search: true, custom: "Marka nije na popisu?", sections: all.length ? [{ items: all.map(m => ({ v: m, label: m })) }] : [],
+      openPk({ title: "Marka", value: f.make, search: true, custom: "Marka nije na popisu?", sections: all.length ? [{ items: all.map(m => ({ v: m, label: m })) }] : [],
         onPick: v => { if (v !== f.make) setF(o => ({ ...o, make: v, model: "" })); setErr({}); } });
     },
-    model: () => setPk({ title: "Model", value: f.model, search: (MODELS[f.make] || []).length > 10, custom: (MODELS[f.make] || []).length ? "Model nije na popisu?" : "Upiši model", sections: (MODELS[f.make] || []).length ? [{ items: MODELS[f.make].map(m => ({ v: m, label: m })) }] : [], onPick: v => set("model", v) }),
-    year: () => setPk({ title: "Godina prve registracije", value: f.year, sections: [{ items: YEARS.map(y => ({ v: y, label: String(y) })) }], onPick: v => set("year", v) }),
-    month: () => setPk({ title: "Mjesec prve registracije", value: f.month, sections: [{ items: MONTHS.map((m, i) => ({ v: i + 1, label: m })) }], onPick: v => set("month", v) }),
-    body: () => setPk({ title: "Vrsta karoserije", value: f.body, sections: [{ items: BODY.map(([k, l]) => ({ v: k, label: l, icon: <Vehicle k={k} /> })) }], onPick: v => set("body", v) }),
-    fuel: () => setPk({ title: "Gorivo", value: f.fuel, sections: [{ items: FUELS.map(x => ({ v: x, label: x })) }], onPick: v => set("fuel", v) }),
-    gear: () => setPk({ title: "Mjenjač", value: f.gear, sections: [{ items: GEARS.map(x => ({ v: x, label: x })) }], onPick: v => set("gear", v) }),
-    city: () => setPk({ title: "Grad", value: f.city, search: true, custom: "Grad nije na popisu?", sections: [{ title: "Najčešći", items: TOP_CITIES.map(c => ({ v: c, label: c })) }, { title: "Svi gradovi", items: CITIES.filter(c => !TOP_CITIES.includes(c)).map(c => ({ v: c, label: c })) }], onPick: v => set("city", v) }),
+    model: () => openPk({ title: "Model", value: f.model, search: (MODELS[f.make] || []).length > 10, custom: (MODELS[f.make] || []).length ? "Model nije na popisu?" : "Upiši model", sections: (MODELS[f.make] || []).length ? [{ items: MODELS[f.make].map(m => ({ v: m, label: m })) }] : [], onPick: v => set("model", v) }),
+    year: () => openPk({ title: "Godina prve registracije", value: f.year, sections: [{ items: YEARS.map(y => ({ v: y, label: String(y) })) }], onPick: v => set("year", v) }),
+    month: () => openPk({ title: "Mjesec prve registracije", value: f.month, sections: [{ items: MONTHS.map((m, i) => ({ v: i + 1, label: m })) }], onPick: v => set("month", v) }),
+    body: () => openPk({ title: "Vrsta karoserije", value: f.body, sections: [{ items: BODY.map(([k, l]) => ({ v: k, label: l, icon: <Vehicle k={k} /> })) }], onPick: v => set("body", v) }),
+    fuel: () => openPk({ title: "Gorivo", value: f.fuel, sections: [{ items: FUELS.map(x => ({ v: x, label: x })) }], onPick: v => set("fuel", v) }),
+    gear: () => openPk({ title: "Mjenjač", value: f.gear, sections: [{ items: GEARS.map(x => ({ v: x, label: x })) }], onPick: v => set("gear", v) }),
+    city: () => openPk({ title: "Grad", value: f.city, search: true, custom: "Grad nije na popisu?", sections: [{ title: "Najčešći", items: TOP_CITIES.map(c => ({ v: c, label: c })) }, { title: "Svi gradovi", items: CITIES.filter(c => !TOP_CITIES.includes(c)).map(c => ({ v: c, label: c })) }], onPick: v => set("city", v) }),
   };
 
   const title = step < 3 ? (ed && step === 0 ? "Uredi oglas" : STEPS[step]) : "Pregled oglasa";
@@ -207,7 +210,7 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
         </div>
         <div className="pf-sum">
           {[[0, "Osnovni podaci", `${cat[2]} · ${f.make} ${f.model} · ${f.year}`], [1, "Detalji vozila", [BN[f.body], f.fuel, f.gear, f.version.trim()].filter(Boolean).join(" · ")], [2, "Fotografije", ph.length ? `${ph.length} fotografij${ph.length === 1 ? "a" : ph.length < 5 ? "e" : "a"}` : "Bez fotografija"], [2, "Kontakt", `${f.city} · ${f.phone}`], [2, "Opis", f.desc.trim() ? f.desc.trim().slice(0, 60) + (f.desc.trim().length > 60 ? "…" : "") : "Bez opisa"]].map(([s, l, v], i) =>
-            <div key={i}><span><small>{l}</small><b>{v}</b></span><button onClick={() => setStep(s)}>Uredi</button></div>)}
+            <div key={i}><span><small>{l}</small><b>{v}</b></span><button onClick={() => toStep(s)}>Uredi</button></div>)}
         </div>
       </>}
     </div>
@@ -217,6 +220,6 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
         : <button className="pub" onClick={publish} disabled={busy}>{busy ? (ed ? "Spremam…" : "Objavljujem…") : <><Ic n="check" s={18} w={2.6} />{ed ? "Spremi promjene" : "Objavi oglas"}</>}</button>}
     </div>
 
-    {pk && <Picker {...pk} onClose={() => setPk(null)} />}
+    {pk && <Picker {...pk} onClose={() => { setPk(null); closeLayer(); }} />}
   </div>);
 }
