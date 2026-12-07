@@ -124,9 +124,8 @@ export default function PostForm({ me, onBack, onPublish }) {
     cat: () => setPk({ title: "Kategorija", value: f.cat, sections: [{ items: CATS.map(c => ({ v: c[0], label: c[2], icon: <Vehicle k={c[3]} /> })) }],
       onPick: v => { if (+v !== +f.cat) setF(o => ({ ...o, cat: +v, make: "", model: "", body: "" })); } }),
     make: () => {
-      const top = TOP_MAKES[f.cat] || [], other = (OTHER_MAKES[f.cat] || []).filter(m => !top.includes(m));
-      const it = m => ({ v: m, label: m });
-      setPk({ title: "Marka", value: f.make, search: true, custom: "Marka nije na popisu?", sections: [top.length && { title: "Top marke", items: top.map(it) }, other.length && { title: top.length ? "Ostale marke" : "", items: other.map(it) }].filter(Boolean),
+      const all = [...new Set([...(TOP_MAKES[f.cat] || []), ...(OTHER_MAKES[f.cat] || [])])].sort((x, y) => x.localeCompare(y, "hr"));
+      setPk({ title: "Marka", value: f.make, search: true, custom: "Marka nije na popisu?", sections: all.length ? [{ items: all.map(m => ({ v: m, label: m })) }] : [],
         onPick: v => { if (v !== f.make) setF(o => ({ ...o, make: v, model: "" })); setErr({}); } });
     },
     model: () => setPk({ title: "Model", value: f.model, search: (MODELS[f.make] || []).length > 10, custom: (MODELS[f.make] || []).length ? "Model nije na popisu?" : "Upiši model", sections: (MODELS[f.make] || []).length ? [{ items: MODELS[f.make].map(m => ({ v: m, label: m })) }] : [], onPick: v => set("model", v) }),
