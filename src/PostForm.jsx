@@ -1,92 +1,108 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
-import { CATS, BODY, BN, FUELS, GEARS, MAKES, eur, resize } from "./data.js";
+import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize } from "./data.js";
 
-const STEPS = ["Vozilo", "Detalji", "Fotografije", "Cijena i kontakt", "Pregled"];
-const CITIES = ["Zagreb", "Split", "Rijeka", "Osijek", "Zadar", "Pula", "Slavonski Brod", "Karlovac", "Varaždin", "Šibenik", "Sisak", "Velika Gorica", "Vinkovci", "Vukovar", "Dubrovnik", "Bjelovar", "Koprivnica", "Požega", "Đakovo", "Čakovec", "Samobor", "Zaprešić", "Kutina", "Virovitica", "Makarska", "Sinj", "Gospić", "Poreč", "Rovinj", "Umag", "Opatija", "Krk", "Trogir", "Kaštela", "Solin", "Metković", "Knin", "Vodice", "Nova Gradiška", "Križevci"];
+const STEPS = ["Osnovni podaci", "Detalji vozila", "Više informacija"];
+const CITIES = ["Bjelovar", "Čakovec", "Đakovo", "Dubrovnik", "Gospić", "Kaštela", "Karlovac", "Knin", "Koprivnica", "Križevci", "Krk", "Kutina", "Makarska", "Metković", "Nova Gradiška", "Opatija", "Osijek", "Poreč", "Požega", "Pula", "Rijeka", "Rovinj", "Samobor", "Šibenik", "Sinj", "Sisak", "Slavonski Brod", "Solin", "Split", "Trogir", "Umag", "Varaždin", "Velika Gorica", "Vinkovci", "Virovitica", "Vodice", "Vukovar", "Zadar", "Zagreb", "Zaprešić"];
+const TOP_CITIES = ["Zagreb", "Split", "Rijeka", "Osijek", "Zadar", "Pula"];
 const TIPS = ["Servisna knjiga", "Prvi vlasnik", "Garažiran", "Nije udaran", "Registriran do ", "Zamjena moguća", "Uvoz", "Hrvatsko vozilo"];
 const MAXD = 2000;
-const YEARS = Array.from({ length: new Date().getFullYear() + 2 - 1930 }, (_, i) => new Date().getFullYear() + 1 - i);
+const NOW = new Date().getFullYear();
+const YEARS = Array.from({ length: NOW + 2 - 1930 }, (_, i) => NOW + 1 - i);
 const digits = v => String(v).replace(/\D/g, "").slice(0, 9);
 const fmt = v => (v === "" ? "" : Number(v).toLocaleString("hr-HR"));
 
 const CSS = `
-.pf-hd{position:sticky;top:0;z-index:40;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;padding:14px 16px 14px}
-.pf-hd .t{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}.pf-hd .t button{border:0;background:none;color:#fff;display:flex;padding:0;cursor:pointer}.pf-hd .t small{margin-left:auto;font-weight:600;font-size:12px;opacity:.8}
-.pf-bar{display:flex;gap:5px;margin-top:12px}.pf-bar i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.25);transition:background .3s}.pf-bar i.on{background:#d4f53c}
-.pf-sn{font-size:12px;margin-top:7px;opacity:.9}
-.pf{padding:16px 14px 110px}.pf h2{font-size:22px;margin:4px 2px 4px;letter-spacing:-.3px}.pf .sub{color:#7a8199;font-size:13px;margin:0 2px 16px}
-.pf-f{margin-bottom:18px;position:relative}.pf-l{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#2b3050;margin:0 2px 7px}.pf-l em{font-style:normal;font-weight:500;color:#9aa0b5}
-.pf-in{width:100%;padding:14px;border-radius:14px;border:1.5px solid #e0e4ee;font:inherit;font-size:16px;background:#fff;outline:none;transition:border-color .15s,box-shadow .15s}.pf-in:focus{border-color:#2952e3;box-shadow:0 0 0 4px rgba(41,82,227,.12)}.pf-in.bad{border-color:#d6203a}
-.pf-u{position:relative}.pf-u span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:#7a8199;font-weight:700;pointer-events:none}.pf-u .pf-in{padding-right:46px}
+.pf-top{position:sticky;top:0;z-index:40;background:#fff;box-shadow:0 1px 0 #e8eaf0}
+.pf-tb{display:flex;align-items:center;gap:14px;padding:14px 16px 6px;font-weight:700;font-size:18px;color:#1a1a2e}.pf-tb button{border:0;background:none;padding:4px;display:flex;color:#1a1a2e;cursor:pointer}
+.pf-st{display:flex;padding:10px 18px 14px}.pf-st>div{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
+.pf-st .ln{position:absolute;top:14px;left:calc(50% + 18px);right:calc(-50% + 18px);height:3px;border-radius:2px;background:#e3e6ef;overflow:hidden}.pf-st .ln i{display:block;height:100%;background:#2952e3;transition:width .35s}
+.pf-st .dot{width:30px;height:30px;border-radius:50%;border:2.5px solid #c9cfdd;background:#fff;display:flex;align-items:center;justify-content:center;color:#fff;transition:all .25s;z-index:1}
+.pf-st .cur .dot{border-color:#2952e3;background:#dfe6ff}.pf-st .done .dot{border-color:#2952e3;background:#2952e3}
+.pf-st small{font-size:11.5px;margin-top:6px;color:#7a8199;font-weight:600;text-align:center}.pf-st .cur small,.pf-st .done small{color:#1a1a2e}
+.pf{padding:18px 16px 112px}
+.pf-f{margin-bottom:18px}.pf-l{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#1a1a2e;margin:0 2px 8px}.pf-l em{font-style:normal;font-weight:500;color:#9aa0b5;font-size:12.5px}
+.pf-in,.pf-sel{width:100%;min-height:54px;padding:14px 16px;border-radius:14px;border:1.5px solid #d5dae6;font:inherit;font-size:16px;background:#fff;outline:none;color:#1a1a2e;transition:border-color .15s,box-shadow .15s,background .15s}
+.pf-in:focus{border-color:#2952e3;box-shadow:0 0 0 4px rgba(41,82,227,.12)}.pf-in.bad{border-color:#d6203a}
+.pf-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left}.pf-sel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-sel .pl{color:#8a90a6}.pf-sel svg{color:#1a1a2e;flex:none}
+.pf-sel:disabled,.pf-in:disabled{background:#e9ecf2;border-color:#e0e4ee;cursor:not-allowed}.pf-sel:disabled .pl,.pf-sel:disabled svg,.pf-in:disabled::placeholder{color:#a6acbd}
+.pf-u{position:relative}.pf-u>span{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#7a8199;font-weight:600;pointer-events:none}.pf-u .pf-in{padding-right:50px}
 .pf-e{color:#d6203a;font-size:12.5px;margin:6px 2px 0;font-weight:600}
-.pf-cats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.pf .vc{position:relative;outline:3px solid transparent;outline-offset:-3px;transition:outline-color .15s,transform .15s}.pf .vc.on{outline-color:#d4f53c}
-.pf .vc .ck{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#d4f53c;color:#0e1438;display:flex;align-items:center;justify-content:center}
-.pf-rail{display:flex;gap:8px;overflow-x:auto;margin:0 -14px;padding:2px 14px 4px;scrollbar-width:none}.pf-rail::-webkit-scrollbar{display:none}.pf-rail .vc{flex:0 0 31%}
-.pf-seg{display:flex;flex-wrap:wrap;gap:8px}.pf-seg button{border:1.5px solid #e0e4ee;background:#fff;border-radius:12px;padding:11px 16px;font:inherit;font-size:14px;font-weight:600;color:#2b3050;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}.pf-seg button.on{background:#2952e3;border-color:#2952e3;color:#fff}
-.pf-seg.full button{flex:1;justify-content:center}
-.pf-yr{display:flex;gap:8px;overflow-x:auto;margin:0 -14px;padding:2px 14px 4px;scrollbar-width:none}.pf-yr::-webkit-scrollbar{display:none}.pf-yr button{flex:none;border:1.5px solid #e0e4ee;background:#fff;border-radius:12px;padding:11px 14px;font:inherit;font-size:15px;font-weight:700;color:#2b3050;cursor:pointer}.pf-yr button.on{background:#2952e3;border-color:#2952e3;color:#fff}
-.pf-sg{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(20,30,70,.18);z-index:30;overflow:hidden}.pf-sg button{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:15px;padding:12px 14px;cursor:pointer;border-bottom:1px solid #f0f2f7}.pf-sg button:last-child{border:0}.pf-sg button:active{background:#eef1ff}.pf-sg b{color:#2952e3}
-.pf-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed #b9c4ea;background:#f5f7ff;border-radius:18px;padding:30px 16px;cursor:pointer;color:#2952e3;text-align:center;margin-bottom:14px}.pf-drop i{width:58px;height:58px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(41,82,227,.15);margin-bottom:4px}.pf-drop b{font-size:16px}.pf-drop small{color:#7a8199;font-size:12.5px}
-.pf-ph{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.pf-ph div{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#e8ecf7}.pf-ph div:first-child{grid-column:span 2;grid-row:span 2}.pf-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pf-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed #b9c4ea;background:#f5f7ff;border-radius:16px;padding:24px 16px;cursor:pointer;color:#2952e3;text-align:center;margin-bottom:12px}.pf-drop i{width:52px;height:52px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(41,82,227,.15)}.pf-drop b{font-size:15px}.pf-drop small{color:#7a8199;font-size:12.5px}
+.pf-ph{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.pf-ph div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#e8ecf7}.pf-ph div:first-child{grid-column:span 2;grid-row:span 2}.pf-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .pf-ph .rm{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(14,20,56,.7);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pf-ph .cv{position:absolute;left:6px;bottom:6px;border:0;border-radius:8px;padding:5px 8px;font:inherit;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;background:rgba(255,255,255,.92);color:#2b3050}.pf-ph .cv.on{background:#d4f53c;color:#0e1438}
-.pf-ta{min-height:140px;resize:vertical;line-height:1.5}
+.pf-ta{min-height:130px;resize:vertical;line-height:1.5}
 .pf-tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pf-tips button{border:0;background:#eef1ff;color:#2952e3;border-radius:20px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
-.pf-hint{display:flex;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;font-size:13px;color:#4a5170;line-height:1.45;align-items:flex-start}.pf-hint svg{color:#2952e3;margin-top:1px}
 .pf-sum{background:#fff;border-radius:16px;padding:4px 16px;margin-top:14px}.pf-sum>div{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f2f7;gap:12px}.pf-sum>div:last-child{border:0}.pf-sum small{display:block;color:#8a90a6;font-size:12px}.pf-sum b{font-size:14px}.pf-sum button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;font-size:13px;cursor:pointer;flex:none}
-.pf-act{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid #e8eaf0;display:flex;gap:10px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));z-index:50}
-.pf-act button{border:0;border-radius:14px;padding:15px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}.pf-act .bk{background:#f1f3f9;color:#2b3050;flex:0 0 34%}.pf-act .nx{flex:1;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff}.pf-act .pub{flex:1;background:#d4f53c;color:#0e1438}.pf-act button:disabled{opacity:.6}
+.pf-h2{font-size:21px;margin:2px 2px 4px;letter-spacing:-.3px}.pf-sub{color:#7a8199;font-size:13px;margin:0 2px 14px}
+.pf-act{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(242,244,247,.95);backdrop-filter:blur(8px);padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:50}
+.pf-act button{width:100%;border:0;border-radius:14px;padding:17px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;transition:background .2s,color .2s}
+.pf-act button:disabled{background:#dfe2ea;color:#9aa0b5;cursor:not-allowed}.pf-act button.pub{background:#d4f53c;color:#0e1438}
+.pk{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;max-width:480px;margin:0 auto;animation:pkin .22s ease-out}@keyframes pkin{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.pk-h{display:flex;align-items:center;gap:14px;padding:16px;font-weight:700;font-size:18px}.pk-h button{border:0;background:none;padding:4px;display:flex;cursor:pointer;color:#1a1a2e}
+.pk-s{padding:0 16px 8px;position:relative;color:#8a90a6}.pk-s svg{position:absolute;left:30px;top:15px}.pk-s input{width:100%;padding:13px 14px 13px 42px;border-radius:12px;border:1.5px solid #e0e4ee;background:#f5f6fa;font:inherit;font-size:15px;outline:none}.pk-s input:focus{border-color:#2952e3;background:#fff}
+.pk-l{flex:1;overflow-y:auto;padding:0 16px 30px;-webkit-overflow-scrolling:touch}
+.pk-sec{color:#7a8199;font-size:14px;font-weight:600;padding:18px 4px 10px;border-bottom:1px solid #eceef4}
+.pk-r{display:flex;align-items:center;gap:16px;width:100%;border:0;border-bottom:1px solid #eceef4;background:none;font:inherit;font-size:16px;color:#1a1a2e;padding:14px 4px;cursor:pointer;text-align:left}.pk-r:active{background:#f5f7ff}
+.pk-ic{width:56px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}.pk-ic .veh{width:56px}
+.pk-rd{width:24px;height:24px;border-radius:50%;border:2px solid #b3b9c9;flex:none;display:flex;align-items:center;justify-content:center}.pk-r.on .pk-rd{border-color:#2952e3}.pk-r.on .pk-rd:after{content:"";width:12px;height:12px;border-radius:50%;background:#2952e3}.pk-r.on{font-weight:700}
+.pk-cu{display:flex;gap:8px;padding:16px 0}.pk-cu input{flex:1;padding:13px 14px;border-radius:12px;border:1.5px solid #d5dae6;font:inherit;font-size:16px;outline:none}.pk-cu input:focus{border-color:#2952e3}.pk-cu button{border:0;border-radius:12px;background:#2952e3;color:#fff;font:inherit;font-weight:700;padding:0 18px;cursor:pointer}.pk-cu button:disabled{background:#dfe2ea;color:#9aa0b5}
+.pk-no{color:#8a90a6;padding:20px 4px;font-size:14px}
 `;
 
+// Popis preko cijelog ekrana (marka, model, godina…)
+const Picker = ({ title, sections, value, onPick, onClose, search, custom }) => {
+  const [q, setQ] = useState("");
+  const [cv, setCv] = useState("");
+  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
+  const t = q.trim().toLowerCase();
+  const secs = sections.map(s => ({ ...s, items: s.items.filter(i => !t || i.label.toLowerCase().includes(t)) })).filter(s => s.items.length);
+  const done = v => { onPick(v); onClose(); };
+  return (<div className="pk" role="dialog" aria-label={title}>
+    <div className="pk-h"><button aria-label="Zatvori" onClick={onClose}><Ic n="x" s={26} /></button>{title}</div>
+    {search && <div className="pk-s"><Ic n="search" s={18} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Pretraži…" /></div>}
+    <div className="pk-l">
+      {secs.map((s, i) => <div key={i}>{s.title && <div className="pk-sec">{s.title}</div>}
+        {s.items.map(it => <button key={it.v} className={"pk-r" + (String(value) === String(it.v) ? " on" : "")} onClick={() => done(it.v)}>
+          {it.icon !== undefined && <span className="pk-ic">{it.icon}</span>}<span className="pk-rd" />{it.label}</button>)}</div>)}
+      {!secs.length && <div className="pk-no">Nema rezultata za „{q}“.</div>}
+      {custom && <><div className="pk-sec">{custom}</div><div className="pk-cu"><input value={cv} onChange={e => setCv(e.target.value)} placeholder="Upiši ručno" onKeyDown={e => e.key === "Enter" && cv.trim() && done(cv.trim())} /><button disabled={!cv.trim()} onClick={() => done(cv.trim())}>U redu</button></div></>}
+    </div>
+  </div>);
+};
+
+const Sel = ({ value, ph, disabled, onOpen }) => (
+  <button type="button" className="pf-sel" disabled={disabled} onClick={onOpen}><span className={value ? "" : "pl"}>{value || ph}</span><Ic n="down" s={22} w={2.4} /></button>
+);
 const Field = ({ label, opt, err, children }) => (
   <div className="pf-f"><div className="pf-l">{label}{opt && <em>nije obavezno</em>}</div>{children}{err && <div className="pf-e">{err}</div>}</div>
 );
 
-// Polje s prijedlozima (marka, grad)
-const Suggest = ({ value, onChange, list, placeholder, bad, autoFocus }) => {
-  const [open, setOpen] = useState(false);
-  const q = value.trim().toLowerCase();
-  const hits = q ? list.filter(x => x.toLowerCase().startsWith(q) && x.toLowerCase() !== q).slice(0, 6) : [];
-  return (<>
-    <input className={"pf-in" + (bad ? " bad" : "")} value={value} placeholder={placeholder} autoFocus={autoFocus} autoComplete="off"
-      onChange={e => { onChange(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 120)} />
-    {open && hits.length > 0 && <div className="pf-sg">{hits.map(h => <button key={h} type="button" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(h); setOpen(false); }}><b>{h.slice(0, q.length)}</b>{h.slice(q.length)}</button>)}</div>}
-  </>);
-};
-
 export default function PostForm({ me, onBack, onPublish }) {
-  const [step, setStep] = useState(0);
-  const [f, setF] = useState({ cat: 1, body: "", make: "", model: "", year: "", km: "", fuel: "Dizel", gear: "Ručni", price: "", city: "", phone: me?.phone || "", desc: "" });
+  const [step, setStep] = useState(0); // 0–2 koraci, 3 pregled
+  const [f, setF] = useState({ cat: 1, make: "", model: "", year: "", month: "", km: "", body: "", fuel: "", gear: "", version: "", price: "", city: "", phone: me?.phone || "", desc: "" });
   const [ph, setPh] = useState([]);
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
-  const yr = useRef();
+  const [pk, setPk] = useState(null);
   const set = (k, v) => { setF(o => ({ ...o, [k]: v })); if (err[k]) setErr(e => ({ ...e, [k]: undefined })); };
-
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
-  useEffect(() => { if (step === 0 && f.year && yr.current) yr.current.querySelector(".on")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [step]); // eslint-disable-line
 
-  const check = s => {
-    const e = {};
-    if (s === 0) {
-      if (!f.make.trim()) e.make = "Unesi marku.";
-      if (!f.model.trim()) e.model = "Unesi model.";
-      if (!f.year) e.year = "Odaberi godinu proizvodnje.";
+  const cat = CATS.find(c => c[0] === +f.cat);
+  const need = [["make", "model", "year"], ["fuel", "gear"], ["price", "city", "phone"]];
+  const filled = s => need[s].filter(k => String(f[k]).trim()).length / need[s].length;
+  const ok = s => filled(s) === 1;
+
+  const next = () => {
+    if (step === 2) {
+      const e = {}; if (!/^[+\d\s/()-]{6,}$/.test(f.phone)) e.phone = "Unesi ispravan broj telefona.";
+      setErr(e); if (e.phone) return;
     }
-    if (s === 3) {
-      if (!(+f.price > 0)) e.price = "Unesi cijenu.";
-      if (!f.city.trim()) e.city = "Unesi grad.";
-      if (!/^[+\d\s/()-]{6,}$/.test(f.phone)) e.phone = "Unesi ispravan broj telefona.";
-    }
-    setErr(e);
-    if (Object.keys(e).length) { setTimeout(() => document.querySelector(".pf-e")?.scrollIntoView({ behavior: "smooth", block: "center" }), 30); return false; }
-    return true;
+    setStep(step + 1);
   };
-  const next = () => { if (check(step)) setStep(step + 1); };
   const back = () => (step ? setStep(step - 1) : onBack());
-  const jump = s => { setErr({}); setStep(s); };
 
   const pick = async e => {
     setBusy(true); const out = [];
@@ -94,81 +110,99 @@ export default function PostForm({ me, onBack, onPublish }) {
     setPh(p => [...p, ...out]); setBusy(false); e.target.value = "";
   };
   const cover = i => setPh(p => [p[i], ...p.filter((_, j) => j !== i)]);
-
-  const publish = async () => {
-    for (const s of [0, 3]) if (!check(s)) return setStep(s);
-    setBusy(true);
-    try { await onPublish({ ...f, cat: +f.cat, body: +f.cat === 1 ? f.body : "", year: +f.year, km: +f.km || 0, price: +f.price, make: f.make.trim(), model: f.model.trim(), city: f.city.trim(), desc: f.desc.trim() }, ph); }
-    finally { setBusy(false); }
-  };
   const tip = t => set("desc", (f.desc && !/\s$/.test(f.desc) ? f.desc + (/[.!?]$/.test(f.desc) ? " " : ", ") : f.desc) + t);
 
-  const catName = CATS.find(c => c[0] === +f.cat)[2];
-  const title = `${f.make} ${f.model}`.trim() || "Tvoje vozilo";
+  const model = [f.model, f.version.trim()].filter(Boolean).join(" ");
+  const publish = async () => {
+    setBusy(true);
+    try { await onPublish({ ...f, cat: +f.cat, body: +f.cat === 1 ? f.body : "", year: +f.year, month: +f.month || 0, km: +f.km || 0, price: +f.price, make: f.make.trim(), model: model.trim(), city: f.city.trim(), desc: f.desc.trim() }, ph); }
+    finally { setBusy(false); }
+  };
 
+  // Otvaranje popisa
+  const open = {
+    cat: () => setPk({ title: "Kategorija", value: f.cat, sections: [{ items: CATS.map(c => ({ v: c[0], label: c[2], icon: <Vehicle k={c[3]} /> })) }],
+      onPick: v => { if (+v !== +f.cat) setF(o => ({ ...o, cat: +v, make: "", model: "", body: "" })); } }),
+    make: () => {
+      const all = [...new Set([...(TOP_MAKES[f.cat] || []), ...(OTHER_MAKES[f.cat] || [])])].sort((x, y) => x.localeCompare(y, "hr"));
+      setPk({ title: "Marka", value: f.make, search: true, custom: "Marka nije na popisu?", sections: all.length ? [{ items: all.map(m => ({ v: m, label: m })) }] : [],
+        onPick: v => { if (v !== f.make) setF(o => ({ ...o, make: v, model: "" })); setErr({}); } });
+    },
+    model: () => setPk({ title: "Model", value: f.model, search: (MODELS[f.make] || []).length > 10, custom: (MODELS[f.make] || []).length ? "Model nije na popisu?" : "Upiši model", sections: (MODELS[f.make] || []).length ? [{ items: MODELS[f.make].map(m => ({ v: m, label: m })) }] : [], onPick: v => set("model", v) }),
+    year: () => setPk({ title: "Godina prve registracije", value: f.year, sections: [{ items: YEARS.map(y => ({ v: y, label: String(y) })) }], onPick: v => set("year", v) }),
+    month: () => setPk({ title: "Mjesec prve registracije", value: f.month, sections: [{ items: MONTHS.map((m, i) => ({ v: i + 1, label: m })) }], onPick: v => set("month", v) }),
+    body: () => setPk({ title: "Vrsta karoserije", value: f.body, sections: [{ items: BODY.map(([k, l]) => ({ v: k, label: l, icon: <Vehicle k={k} /> })) }], onPick: v => set("body", v) }),
+    fuel: () => setPk({ title: "Gorivo", value: f.fuel, sections: [{ items: FUELS.map(x => ({ v: x, label: x })) }], onPick: v => set("fuel", v) }),
+    gear: () => setPk({ title: "Mjenjač", value: f.gear, sections: [{ items: GEARS.map(x => ({ v: x, label: x })) }], onPick: v => set("gear", v) }),
+    city: () => setPk({ title: "Grad", value: f.city, search: true, custom: "Grad nije na popisu?", sections: [{ title: "Najčešći", items: TOP_CITIES.map(c => ({ v: c, label: c })) }, { title: "Svi gradovi", items: CITIES.filter(c => !TOP_CITIES.includes(c)).map(c => ({ v: c, label: c })) }], onPick: v => set("city", v) }),
+  };
+
+  const title = step < 3 ? STEPS[step] : "Pregled oglasa";
   return (<div className="pf-wrap"><style>{CSS}</style>
-    <div className="pf-hd"><div className="t"><button aria-label="Natrag" onClick={back}><Ic n="back" /></button>Predaj oglas<small>Korak {step + 1} od {STEPS.length}</small></div>
-      <div className="pf-bar">{STEPS.map((_, i) => <i key={i} className={i <= step ? "on" : ""} />)}</div><div className="pf-sn">{STEPS[step]}</div></div>
+    <div className="pf-top">
+      <div className="pf-tb"><button aria-label="Natrag" onClick={back}><Ic n="back" s={26} /></button>{title}</div>
+      <div className="pf-st">{STEPS.map((s, i) => {
+        const st = i < step ? "done" : i === step ? "cur" : "";
+        return <div key={s} className={st}>
+          {i < STEPS.length - 1 && <div className="ln"><i style={{ width: (i < step ? 100 : i === step ? filled(i) * 100 : 0) + "%" }} /></div>}
+          <span className="dot">{(i < step || (i === step && ok(i))) && <Ic n="check" s={16} w={3} />}</span><small>{s}</small></div>;
+      })}</div>
+    </div>
 
     <div className="pf">
       {step === 0 && <>
-        <h2>Što prodaješ?</h2><p className="sub">Odaberi kategoriju i osnovne podatke o vozilu.</p>
-        <Field label="Kategorija"><div className="pf-cats">{CATS.map(c => <button key={c[0]} type="button" className={"vc" + (+f.cat === c[0] ? " on" : "")} onClick={() => { set("cat", c[0]); if (c[0] !== 1) set("body", ""); }}>
-          {+f.cat === c[0] && <span className="ck"><Ic n="check" s={14} w={3} /></span>}<Vehicle k={c[3]} /><b>{c[2]}</b></button>)}</div></Field>
-        {+f.cat === 1 && <Field label="Vrsta karoserije" opt><div className="pf-rail">{BODY.map(([k, l]) => <button key={k} type="button" className={"vc" + (f.body === k ? " on" : "")} onClick={() => set("body", f.body === k ? "" : k)}>
-          {f.body === k && <span className="ck"><Ic n="check" s={14} w={3} /></span>}<Vehicle k={k} /><b>{l}</b></button>)}</div></Field>}
-        <Field label="Marka" err={err.make}><Suggest value={f.make} onChange={v => set("make", v)} list={MAKES} placeholder="npr. Volkswagen" bad={err.make} /></Field>
-        <Field label="Model" err={err.model}><input className={"pf-in" + (err.model ? " bad" : "")} value={f.model} onChange={e => set("model", e.target.value)} placeholder="npr. Golf 7 1.6 TDI" /></Field>
-        <Field label="Godina proizvodnje" err={err.year}><div className="pf-yr" ref={yr}>{YEARS.map(y => <button key={y} type="button" className={+f.year === y ? "on" : ""} onClick={() => set("year", y)}>{y}</button>)}</div></Field>
+        <Field label="Kategorija"><Sel value={cat[2]} onOpen={open.cat} /></Field>
+        <Field label="Marka"><Sel value={f.make} ph="Odaberi marku" onOpen={open.make} /></Field>
+        <Field label="Model"><Sel value={f.model} ph="Odaberi model" disabled={!f.make} onOpen={open.model} /></Field>
+        <Field label="Godina prve registracije"><Sel value={f.year} ph="Godina" disabled={!f.model} onOpen={open.year} /></Field>
+        <Field label="Mjesec prve registracije" opt><Sel value={f.month ? MONTHS[f.month - 1] : ""} ph="Mjesec" disabled={!f.year} onOpen={open.month} /></Field>
+        <Field label="Kilometraža" opt><div className="pf-u"><input className="pf-in" inputMode="numeric" disabled={!f.year} value={fmt(f.km)} onChange={e => set("km", digits(e.target.value))} placeholder="npr. 78.000" /><span>km</span></div></Field>
       </>}
 
       {step === 1 && <>
-        <h2>Detalji vozila</h2><p className="sub">Kupci najčešće filtriraju po ovim podacima.</p>
-        <Field label="Kilometraža" opt><div className="pf-u"><input className="pf-in" inputMode="numeric" value={fmt(f.km)} onChange={e => set("km", digits(e.target.value))} placeholder="npr. 120.000" /><span>km</span></div></Field>
-        <Field label="Gorivo"><div className="pf-seg">{FUELS.map(x => <button key={x} type="button" className={f.fuel === x ? "on" : ""} onClick={() => set("fuel", x)}>{f.fuel === x && <Ic n="check" s={15} w={3} />}{x}</button>)}</div></Field>
-        <Field label="Mjenjač"><div className="pf-seg full">{GEARS.map(x => <button key={x} type="button" className={f.gear === x ? "on" : ""} onClick={() => set("gear", x)}>{f.gear === x && <Ic n="check" s={15} w={3} />}{x}</button>)}</div></Field>
+        {+f.cat === 1 && <Field label="Vrsta karoserije" opt><Sel value={BN[f.body] || ""} ph="Odaberi karoseriju" onOpen={open.body} /></Field>}
+        <Field label="Gorivo"><Sel value={f.fuel} ph="Odaberi gorivo" onOpen={open.fuel} /></Field>
+        <Field label="Mjenjač"><Sel value={f.gear} ph="Odaberi mjenjač" disabled={!f.fuel} onOpen={open.gear} /></Field>
+        <Field label="Motor / izvedba" opt><input className="pf-in" value={f.version} onChange={e => set("version", e.target.value)} placeholder="npr. 1.6 TDI Highline" /></Field>
       </>}
 
       {step === 2 && <>
-        <h2>Fotografije</h2><p className="sub">Oglasi s fotografijama dobiju puno više poziva. Dodaj do 6 fotografija.</p>
-        {ph.length < 6 && <label className="pf-drop"><i><Ic n="camera" s={28} /></i><b>{busy ? "Učitavam…" : ph.length ? "Dodaj još fotografija" : "Dodaj fotografije"}</b><small>{ph.length}/6 · prva fotografija je naslovna</small><input type="file" accept="image/*" multiple hidden onChange={pick} /></label>}
-        {ph.length > 0 && <div className="pf-ph">{ph.map((p, i) => <div key={p.slice(-40) + i}><img src={p} alt="" />
-          <button className="rm" aria-label="Ukloni" onClick={() => setPh(ph.filter((_, j) => j !== i))}><Ic n="x" s={14} w={2.6} /></button>
-          <button className={"cv" + (i === 0 ? " on" : "")} onClick={() => cover(i)}><Ic n="star" s={12} fill={i === 0 ? "currentColor" : "none"} />{i === 0 ? "Naslovna" : "Postavi"}</button></div>)}</div>}
-        <div className="pf-hint" style={{ marginTop: 14 }}><Ic n="camera" s={18} /><span>Savjet: slikaj vozilo po danu, sprijeda, straga, sa strane i unutrašnjost. Dodirni <b>Postavi</b> da fotografija postane naslovna.</span></div>
-      </>}
-
-      {step === 3 && <>
-        <h2>Cijena i kontakt</h2><p className="sub">Kako će te kupci kontaktirati.</p>
-        <Field label="Cijena" err={err.price}><div className="pf-u"><input className={"pf-in" + (err.price ? " bad" : "")} inputMode="numeric" value={fmt(f.price)} onChange={e => set("price", digits(e.target.value))} placeholder="npr. 12.500" /><span>€</span></div></Field>
-        <Field label="Grad" err={err.city}><Suggest value={f.city} onChange={v => set("city", v)} list={CITIES} placeholder="npr. Zagreb" bad={err.city} /></Field>
+        <Field label={`Fotografije (${ph.length}/6)`} opt>
+          {ph.length < 6 && <label className="pf-drop"><i><Ic n="camera" s={26} /></i><b>{busy ? "Učitavam…" : ph.length ? "Dodaj još fotografija" : "Dodaj fotografije"}</b><small>Prva fotografija je naslovna</small><input type="file" accept="image/*" multiple hidden onChange={pick} /></label>}
+          {ph.length > 0 && <div className="pf-ph">{ph.map((p, i) => <div key={p.slice(-40) + i}><img src={p} alt="" />
+            <button className="rm" aria-label="Ukloni" onClick={() => setPh(ph.filter((_, j) => j !== i))}><Ic n="x" s={14} w={2.6} /></button>
+            <button className={"cv" + (i === 0 ? " on" : "")} onClick={() => cover(i)}><Ic n="star" s={12} fill={i === 0 ? "currentColor" : "none"} />{i === 0 ? "Naslovna" : "Postavi"}</button></div>)}</div>}
+        </Field>
+        <Field label="Cijena"><div className="pf-u"><input className="pf-in" inputMode="numeric" value={fmt(f.price)} onChange={e => set("price", digits(e.target.value))} placeholder="npr. 12.500" /><span>€</span></div></Field>
+        <Field label="Grad"><Sel value={f.city} ph="Odaberi grad" onOpen={open.city} /></Field>
         <Field label="Telefon" err={err.phone}><input className={"pf-in" + (err.phone ? " bad" : "")} type="tel" inputMode="tel" value={f.phone} onChange={e => set("phone", e.target.value)} placeholder="+385 9x xxx xxxx" /></Field>
-        <Field label={<span>Opis</span>} opt>
+        <Field label="Opis" opt>
           <textarea className="pf-in pf-ta" maxLength={MAXD} value={f.desc} onChange={e => set("desc", e.target.value)} placeholder="Opiši stanje vozila, servisnu povijest, opremu…" />
-          <div className="pf-l" style={{ margin: "6px 2px 0", fontWeight: 500, color: f.desc.length > MAXD * .9 ? "#d6203a" : "#9aa0b5" }}><span>Dodirni za brzi unos:</span><span>{f.desc.length}/{MAXD}</span></div>
+          <div className="pf-l" style={{ margin: "6px 2px 0", fontWeight: 500, fontSize: 12.5, color: f.desc.length > MAXD * .9 ? "#d6203a" : "#9aa0b5" }}><span>Dodirni za brzi unos:</span><span>{f.desc.length}/{MAXD}</span></div>
           <div className="pf-tips">{TIPS.map(t => <button key={t} type="button" onClick={() => tip(t)}>+ {t.trim()}</button>)}</div>
         </Field>
       </>}
 
-      {step === 4 && <>
-        <h2>Pregled oglasa</h2><p className="sub">Ovako će tvoj oglas izgledati kupcima.</p>
+      {step === 3 && <>
+        <p className="pf-sub">Ovako će tvoj oglas izgledati kupcima.</p>
         <div className="card" style={{ margin: 0, cursor: "default" }}>
-          <div className="ph">{ph[0] ? <img src={ph[0]} alt="" /> : <div className="vph"><Vehicle k={+f.cat === 1 && BN[f.body] ? f.body : CATS.find(c => c[0] === +f.cat)[3]} /></div>}<div className="price">{f.price ? eur(f.price) : "— €"}</div><div className="new">NOVO</div></div>
-          <div className="cb"><div className="ct">{title}</div>
-            <div className="tags"><span><Ic n="cal" s={14} />{f.year || "—"}</span><span><Ic n="gauge" s={14} />{fmt(f.km || 0)} km</span><span><Ic n="fuel" s={14} />{f.fuel}</span><span><Ic n="gear" s={14} />{f.gear}</span></div>
-            <div className="foot"><span><Ic n="pin" s={14} />{f.city || "—"}</span><span><Ic n="camera" s={14} />{ph.length} foto</span></div></div>
+          <div className="ph">{ph[0] ? <img src={ph[0]} alt="" /> : <div className="vph"><Vehicle k={+f.cat === 1 && BN[f.body] ? f.body : cat[3]} /></div>}<div className="price">{eur(f.price || 0)}</div><div className="new">NOVO</div></div>
+          <div className="cb"><div className="ct">{f.make} {model}</div>
+            <div className="tags"><span><Ic n="cal" s={14} />{f.month ? String(f.month).padStart(2, "0") + "/" : ""}{f.year}</span><span><Ic n="gauge" s={14} />{fmt(f.km || 0)} km</span><span><Ic n="fuel" s={14} />{f.fuel}</span><span><Ic n="gear" s={14} />{f.gear}</span></div>
+            <div className="foot"><span><Ic n="pin" s={14} />{f.city}</span><span><Ic n="camera" s={14} />{ph.length} foto</span></div></div>
         </div>
         <div className="pf-sum">
-          {[[0, "Vozilo", `${catName}${+f.cat === 1 && BN[f.body] ? " · " + BN[f.body] : ""}`], [1, "Detalji", `${fmt(f.km || 0)} km · ${f.fuel} · ${f.gear}`], [2, "Fotografije", ph.length ? `${ph.length} fotografij${ph.length === 1 ? "a" : ph.length < 5 ? "e" : "a"}` : "Bez fotografija"], [3, "Kontakt", `${f.city} · ${f.phone}`], [3, "Opis", f.desc.trim() ? f.desc.trim().slice(0, 60) + (f.desc.trim().length > 60 ? "…" : "") : "Bez opisa"]].map(([s, l, v], i) =>
-            <div key={i}><span><small>{l}</small><b>{v}</b></span><button onClick={() => jump(s)}>Uredi</button></div>)}
+          {[[0, "Osnovni podaci", `${cat[2]} · ${f.make} ${f.model} · ${f.year}`], [1, "Detalji vozila", [BN[f.body], f.fuel, f.gear, f.version.trim()].filter(Boolean).join(" · ")], [2, "Fotografije", ph.length ? `${ph.length} fotografij${ph.length === 1 ? "a" : ph.length < 5 ? "e" : "a"}` : "Bez fotografija"], [2, "Kontakt", `${f.city} · ${f.phone}`], [2, "Opis", f.desc.trim() ? f.desc.trim().slice(0, 60) + (f.desc.trim().length > 60 ? "…" : "") : "Bez opisa"]].map(([s, l, v], i) =>
+            <div key={i}><span><small>{l}</small><b>{v}</b></span><button onClick={() => setStep(s)}>Uredi</button></div>)}
         </div>
       </>}
     </div>
 
     <div className="pf-act">
-      {step > 0 && <button className="bk" onClick={back} disabled={busy}><Ic n="back" s={18} />Natrag</button>}
-      {step < 4 ? <button className="nx" onClick={next}>{step === 3 ? "Pregledaj oglas" : "Dalje"}<Ic n="arrow" s={18} /></button>
+      {step < 3 ? <button onClick={next} disabled={!ok(step)}>{step === 2 ? "Pregledaj oglas" : "Dalje"}</button>
         : <button className="pub" onClick={publish} disabled={busy}>{busy ? "Objavljujem…" : <><Ic n="check" s={18} w={2.6} />Objavi oglas</>}</button>}
     </div>
+
+    {pk && <Picker {...pk} onClose={() => setPk(null)} />}
   </div>);
 }

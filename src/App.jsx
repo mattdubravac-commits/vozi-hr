@@ -3,6 +3,7 @@ import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { CATS, BODY, BN, eur } from "./data.js";
 import PostForm from "./PostForm.jsx";
+import { DARK_CSS } from "./dark.js";
 
 const CE = a => <div className="vph"><Vehicle k={a.cat === 1 && BN[a.body] ? a.body : (CATS.find(c => c[0] === a.cat) || CATS[0])[3]} /></div>;
 const SEED = [];
@@ -13,7 +14,7 @@ const ls = {
 };
 const SB = "https://hgbluiwxtnobawjyjody.supabase.co", KEY = "sb_publishable_gCYDIZIcvFNw1n1XN1Aa_A_oE52oKfd";
 const tr = m => /invalid login/i.test(m) ? "Pogrešan email ili lozinka." : /already|registered/i.test(m) ? "Račun s ovim emailom već postoji." : /rate limit/i.test(m) ? "Previše pokušaja, pokušaj kasnije." : /not confirmed/i.test(m) ? "Potvrdi email pa se prijavi." : m;
-const map = r => ({ ...r, desc: r.descr || "", ownerName: r.owner_name, ownerEmail: r.owner_email, created: new Date(r.created_at).getTime(), km: r.km || 0, price: +r.price, photos: r.photos || [], body: r.body || "" });
+const map = r => ({ ...r, desc: r.descr || "", ownerName: r.owner_name, ownerEmail: r.owner_email, created: new Date(r.created_at).getTime(), km: r.km || 0, price: +r.price, photos: r.photos || [], body: r.body || "", regMonth: r.reg_month || 0 });
 const sb = {
   s: () => ls.get("vozi_sb", null),
   session() { const s = this.s(); return s && s.me ? s : null; },
@@ -38,9 +39,10 @@ const sb = {
     const row = { cat: f.cat, make: f.make, model: f.model, year: f.year, km: f.km, fuel: f.fuel, gear: f.gear, price: f.price, city: f.city, phone: f.phone, descr: f.desc, photos: urls, owner_name: me.name, owner_email: me.email };
     const ins = json => this.req("/rest/v1/ads", { method: "POST", json, headers: { Prefer: "return=representation" } });
     let r;
-    if (f.cat === 1 && f.body) {
-      // ako stupac "body" još ne postoji u bazi (vidi supabase/add_body.sql), objavi bez njega
-      try { r = await ins({ ...row, body: f.body }); } catch (e) { if (!/body/i.test(e.message)) throw e; r = await ins(row); }
+    const extra = { ...(f.cat === 1 && f.body ? { body: f.body } : {}), ...(f.month ? { reg_month: +f.month } : {}) };
+    if (Object.keys(extra).length) {
+      // ako stupci "body"/"reg_month" još ne postoje u bazi (vidi supabase/add_body.sql), objavi bez njih
+      try { r = await ins({ ...row, ...extra }); } catch (e) { if (!/body|reg_month|column/i.test(e.message)) throw e; r = await ins(row); }
     } else r = await ins(row);
     return map(r[0]);
   },
@@ -81,11 +83,19 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:99;max-width:90%}
 .gal{width:100%;height:240px;background:#e8ecf7;display:flex;align-items:center;justify-content:center;font-size:80px}.gal img{width:100%;height:100%;object-fit:cover}.th{display:flex;gap:6px;padding:8px;overflow-x:auto;background:#fff}.th img{width:64px;height:48px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}.th img.on{border-color:#2952e3}
 .sp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sp div{background:#f6f7fb;border-radius:10px;padding:10px}.sp small{display:block;color:#888;font-size:11px}.sp b{font-size:14px}.pg{display:flex;gap:8px;flex-wrap:wrap}.pg div{position:relative}.pg img{width:78px;height:78px;object-fit:cover;border-radius:10px}.pg button{position:absolute;top:-6px;right:-6px;border:0;background:#d6203a;color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer}
-.add{width:78px;height:78px;border:2px dashed #ccd3e8;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#99a;font-size:26px;cursor:pointer}.empty{text-align:center;padding:60px 20px;color:#999}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}`;
+.add{width:78px;height:78px;border:2px dashed #ccd3e8;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#99a;font-size:26px;cursor:pointer}.seg{display:flex;background:#eef0f5;border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:none;border-radius:9px;padding:10px 4px;font:inherit;font-size:13px;font-weight:600;color:#6a7088;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}.seg button.on{background:#fff;color:#1a1a2e;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.empty{text-align:center;padding:60px 20px;color:#999}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}`;
 
 export default function App() {
   const [ads, setAds] = useState([]);
   const [me, setMe] = useState(() => sb.session()?.me || null);
+  // Tema: "auto" prati postavke mobitela, "light"/"dark" ručno
+  const [theme, setTheme] = useState(() => ls.get("vozi_theme", "auto"));
+  const [sysDark, setSysDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches || false);
+  useEffect(() => { const m = window.matchMedia?.("(prefers-color-scheme: dark)"); if (!m) return; const h = e => setSysDark(e.matches); m.addEventListener("change", h); return () => m.removeEventListener("change", h); }, []);
+  const dark = theme === "dark" || (theme === "auto" && sysDark);
+  useEffect(() => { document.documentElement.classList.toggle("dark", dark); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#12141c" : "#2952e3"); }, [dark]);
+  const pickTheme = t => { setTheme(t); ls.set("vozi_theme", t); };
   const [favs, setFavs] = useState([]);
   const [view, setView] = useState({ n: "home" });
   const [q, setQ] = useState(""); const [cat, setCat] = useState(0); const [sort, setSort] = useState("new"); const [pmax, setPmax] = useState(""); const [fuel, setFuel] = useState(""); const [body, setBody] = useState("");
@@ -133,7 +143,7 @@ export default function App() {
     };
     return (<><div className="hd" style={{ textAlign: "center", padding: "50px 20px 40px" }}><div className="logo" style={{ fontSize: 34 }}>Vozi<b>.hr</b></div><div style={{ opacity: .85 }}>Tržnica vozila</div></div>
       <div className="pad" style={{ padding: 20 }}>
-        <div className="row" style={{ background: "#e8ebf2", borderRadius: 14, padding: 4, marginBottom: 22 }}>{[["in", "Prijava"], ["up", "Registracija"]].map(([k, l]) => <button key={k} className="chip" style={{ flex: 1, border: 0, background: mode === k ? "#fff" : "transparent", fontWeight: 600, padding: 11 }} onClick={() => { setMode(k); setErr(""); }}>{l}</button>)}</div>
+        <div className="row tabs" style={{ background: "#e8ebf2", borderRadius: 14, padding: 4, marginBottom: 22 }}>{[["in", "Prijava"], ["up", "Registracija"]].map(([k, l]) => <button key={k} className={"chip" + (mode === k ? " on" : "")} style={{ flex: 1, border: 0, background: mode === k ? "#fff" : "transparent", color: "inherit", fontWeight: 600, padding: 11 }} onClick={() => { setMode(k); setErr(""); }}>{l}</button>)}</div>
         {mode === "up" && <><label className="lb">IME I PREZIME</label><input className="in" value={f.name} onChange={s("name")} autoComplete="name" /><label className="lb">TELEFON</label><input className="in" value={f.phone} onChange={s("phone")} placeholder="+385 9x xxx xxxx" inputMode="tel" /></>}
         <label className="lb">EMAIL</label><input className="in" type="email" value={f.email} onChange={s("email")} autoComplete="email" />
         <label className="lb">LOZINKA</label><input className="in" type="password" value={f.pass} onChange={s("pass")} autoComplete={mode === "in" ? "current-password" : "new-password"} onKeyDown={e => e.key === "Enter" && submit()} />
@@ -160,7 +170,7 @@ export default function App() {
       <button className={"hrt" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={() => toggleFav(a.id)}><Ic n="heart" s={19} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button></div>
       {a.photos.length > 1 && <div className="th">{a.photos.map((p, j) => <img key={j} src={p} className={j === i ? "on" : ""} onClick={() => setI(j)} alt="" />)}</div>}
       <div className="pad"><div className="box"><div className="ct" style={{ fontSize: 20 }}>{title(a)}</div><div className="cp" style={{ fontSize: 24 }}>{eur(a.price)}</div><div className="cm" style={{ display: "flex", alignItems: "center", gap: 4 }}><Ic n="pin" s={14} />{a.city} · {ago(a.created)}</div></div>
-        <div className="box"><div className="bt">Specifikacije</div><div className="sp">{[["Godina", a.year], ["Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["Gorivo", a.fuel], ["Mjenjač", a.gear], ["Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["Karoserija", BN[a.body]]] : []), ["Grad", a.city]].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div></div>
+        <div className="box"><div className="bt">Specifikacije</div><div className="sp">{[[a.regMonth ? "Prva registracija" : "Godina", a.regMonth ? String(a.regMonth).padStart(2, "0") + "/" + a.year : a.year], ["Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["Gorivo", a.fuel], ["Mjenjač", a.gear], ["Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["Karoserija", BN[a.body]]] : []), ["Grad", a.city]].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div></div>
         {a.desc && <div className="box"><div className="bt">Opis</div><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.5, fontSize: 14 }}>{a.desc}</div></div>}
         <div className="box"><div className="bt">Prodavač</div><div style={{ fontWeight: 600, marginBottom: 12 }}>{a.ownerName || "Privatni prodavač"}</div>
           {tel ? <a href={"tel:" + tel}><button className="btn"><Ic n="phone" s={18} />Nazovi {a.phone}</button></a> : <div className="cm" style={{ marginBottom: 10 }}>Prodavač nije ostavio telefon.</div>}
@@ -173,7 +183,7 @@ export default function App() {
   const none = (e, t) => <div className="empty"><div><Ic n={e} s={34} /></div><b>{t}</b></div>;
   const v = view.n;
 
-  return (<div className="app"><style>{CSS}</style>
+  return (<div className="app"><style>{CSS + DARK_CSS}</style>
     {v === "home" && <><div className="hd"><div className="top"><div className="logo">Vozi<b>.hr</b></div><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></div>
       <div style={{ fontSize: 22, fontWeight: 700 }}>Pronađi savršeno vozilo</div><div style={{ fontSize: 13, opacity: .8, margin: "4px 0 14px" }}>{pl(ads.length)} diljem Hrvatske</div>
       <div className="row"><div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div><button className="btn s" style={{ background: "#d4f53c", color: "#0e1438" }} onClick={() => go("trazi")}>Traži</button></div></div>
@@ -191,6 +201,8 @@ export default function App() {
     {v === "auth" && <Auth />}
     {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = ads.filter(a => favs.includes(a.id)); return l.length ? <div style={{ paddingTop: 12 }}>{l.map(a => <Card key={a.id} a={a} />)}</div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
     {v === "profil" && (me ? <><Head t="Moj profil" /><div className="pad"><div className="box"><b>{me.name}</b><div className="cm">{me.email}{me.phone && " • " + me.phone}</div></div>
+      <div className="box"><div className="bt">Izgled</div><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
+        <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div>
       <div className="sec" style={{ padding: "4px 2px 8px" }}>Moji oglasi</div>{ads.filter(a => a.owner === me.id).length ? ads.filter(a => a.owner === me.id).map(a => <div key={a.id} style={{ margin: "0 -12px" }}><Card a={a} /></div>) : <div className="cm" style={{ marginBottom: 14 }}>Još nemaš oglasa.</div>}
       <button className="btn" onClick={() => go("oglas")}>+ Novi oglas</button><button className="btn g" onClick={() => go("favoriti")}><Ic n="heart" s={18} />Favoriti ({favs.length})</button>
       <button className="btn r" onClick={() => { sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); }}>Odjavi se</button></div></> : <Auth />)}
