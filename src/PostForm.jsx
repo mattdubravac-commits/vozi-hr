@@ -8,6 +8,7 @@ const CITIES = ["Bjelovar", "Čakovec", "Đakovo", "Dubrovnik", "Gospić", "Kaš
 const TOP_CITIES = ["Zagreb", "Split", "Rijeka", "Osijek", "Zadar", "Pula"];
 const TIPS = ["Servisna knjiga", "Prvi vlasnik", "Garažiran", "Nije udaran", "Registriran do ", "Zamjena moguća", "Uvoz", "Hrvatsko vozilo"];
 const MAXD = 2000;
+const MAXPH = 10; // najviše fotografija po oglasu
 const NOW = new Date().getFullYear();
 const YEARS = Array.from({ length: NOW + 2 - 1930 }, (_, i) => NOW + 1 - i);
 const digits = v => String(v).replace(/\D/g, "").slice(0, 9);
@@ -106,7 +107,7 @@ export default function PostForm({ me, onBack, onPublish }) {
 
   const pick = async e => {
     setBusy(true); const out = [];
-    for (const x of [...e.target.files].slice(0, 6 - ph.length)) { const d = await resize(x); if (d) out.push(d); }
+    for (const x of [...e.target.files].slice(0, MAXPH - ph.length)) { const d = await resize(x); if (d) out.push(d); }
     setPh(p => [...p, ...out]); setBusy(false); e.target.value = "";
   };
   const cover = i => setPh(p => [p[i], ...p.filter((_, j) => j !== i)]);
@@ -167,8 +168,8 @@ export default function PostForm({ me, onBack, onPublish }) {
       </>}
 
       {step === 2 && <>
-        <Field label={`Fotografije (${ph.length}/6)`} opt>
-          {ph.length < 6 && <label className="pf-drop"><i><Ic n="camera" s={26} /></i><b>{busy ? "Učitavam…" : ph.length ? "Dodaj još fotografija" : "Dodaj fotografije"}</b><small>Prva fotografija je naslovna</small><input type="file" accept="image/*" multiple hidden onChange={pick} /></label>}
+        <Field label={`Fotografije (${ph.length}/${MAXPH})`} opt>
+          {ph.length < MAXPH && <label className="pf-drop"><i><Ic n="camera" s={26} /></i><b>{busy ? "Učitavam…" : ph.length ? "Dodaj još fotografija" : "Dodaj fotografije"}</b><small>Prva fotografija je naslovna</small><input type="file" accept="image/*" multiple hidden onChange={pick} /></label>}
           {ph.length > 0 && <div className="pf-ph">{ph.map((p, i) => <div key={p.slice(-40) + i}><img src={p} alt="" />
             <button className="rm" aria-label="Ukloni" onClick={() => setPh(ph.filter((_, j) => j !== i))}><Ic n="x" s={14} w={2.6} /></button>
             <button className={"cv" + (i === 0 ? " on" : "")} onClick={() => cover(i)}><Ic n="star" s={12} fill={i === 0 ? "currentColor" : "none"} />{i === 0 ? "Naslovna" : "Postavi"}</button></div>)}</div>}
