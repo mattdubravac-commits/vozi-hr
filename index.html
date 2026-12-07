@@ -11,6 +11,10 @@
     <meta property="og:title" content="Vozi.hr – Tržnica vozila" />
     <meta property="og:description" content="Pronađi ili objavi oglas za vozilo u Hrvatskoj." />
     <title>Vozi.hr – Tržnica vozila</title>
+    <script>
+      try { var t = JSON.parse(localStorage.getItem("vozi_theme") || '"auto"'); if (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) { document.documentElement.classList.add("dark"); document.querySelector('meta[name="theme-color"]').setAttribute("content", "#12141c"); } } catch (e) {}
+    </script>
+    <style>html.dark body{background:#12141c}</style>
   </head>
   <body>
     <div id="root"></div>
