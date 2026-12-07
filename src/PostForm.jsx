@@ -12,7 +12,6 @@ const NOW = new Date().getFullYear();
 const YEARS = Array.from({ length: NOW + 2 - 1930 }, (_, i) => NOW + 1 - i);
 const digits = v => String(v).replace(/\D/g, "").slice(0, 9);
 const fmt = v => (v === "" ? "" : Number(v).toLocaleString("hr-HR"));
-const mono = s => s.replace(/[^A-Za-zČĆŠŽĐčćšžđ0-9 -]/g, "").split(/[\s-]+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
 
 const CSS = `
 .pf-top{position:sticky;top:0;z-index:40;background:#fff;box-shadow:0 1px 0 #e8eaf0}
@@ -47,7 +46,7 @@ const CSS = `
 .pk-l{flex:1;overflow-y:auto;padding:0 16px 30px;-webkit-overflow-scrolling:touch}
 .pk-sec{color:#7a8199;font-size:14px;font-weight:600;padding:18px 4px 10px;border-bottom:1px solid #eceef4}
 .pk-r{display:flex;align-items:center;gap:16px;width:100%;border:0;border-bottom:1px solid #eceef4;background:none;font:inherit;font-size:16px;color:#1a1a2e;padding:14px 4px;cursor:pointer;text-align:left}.pk-r:active{background:#f5f7ff}
-.pk-ic{width:56px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}.pk-ic .veh{width:56px}.pk-ic b{width:40px;height:40px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;letter-spacing:-.3px}
+.pk-ic{width:56px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}.pk-ic .veh{width:56px}
 .pk-rd{width:24px;height:24px;border-radius:50%;border:2px solid #b3b9c9;flex:none;display:flex;align-items:center;justify-content:center}.pk-r.on .pk-rd{border-color:#2952e3}.pk-r.on .pk-rd:after{content:"";width:12px;height:12px;border-radius:50%;background:#2952e3}.pk-r.on{font-weight:700}
 .pk-cu{display:flex;gap:8px;padding:16px 0}.pk-cu input{flex:1;padding:13px 14px;border-radius:12px;border:1.5px solid #d5dae6;font:inherit;font-size:16px;outline:none}.pk-cu input:focus{border-color:#2952e3}.pk-cu button{border:0;border-radius:12px;background:#2952e3;color:#fff;font:inherit;font-weight:700;padding:0 18px;cursor:pointer}.pk-cu button:disabled{background:#dfe2ea;color:#9aa0b5}
 .pk-no{color:#8a90a6;padding:20px 4px;font-size:14px}
@@ -126,7 +125,7 @@ export default function PostForm({ me, onBack, onPublish }) {
       onPick: v => { if (+v !== +f.cat) setF(o => ({ ...o, cat: +v, make: "", model: "", body: "" })); } }),
     make: () => {
       const top = TOP_MAKES[f.cat] || [], other = (OTHER_MAKES[f.cat] || []).filter(m => !top.includes(m));
-      const it = m => ({ v: m, label: m, icon: <b>{mono(m)}</b> });
+      const it = m => ({ v: m, label: m });
       setPk({ title: "Marka", value: f.make, search: true, custom: "Marka nije na popisu?", sections: [top.length && { title: "Top marke", items: top.map(it) }, other.length && { title: top.length ? "Ostale marke" : "", items: other.map(it) }].filter(Boolean),
         onPick: v => { if (v !== f.make) setF(o => ({ ...o, make: v, model: "" })); setErr({}); } });
     },
