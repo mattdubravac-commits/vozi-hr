@@ -113,6 +113,29 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .mc{flex:0 0 46%;background:#fff;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 3px 12px rgba(20,30,70,.07)}.mph{height:100px}.mph img{width:100%;height:100%;object-fit:cover}.mph .vph .veh{width:80%}.mb{padding:9px 10px 11px}.mb b{display:block;color:#2952e3;font-size:15px}.mb span{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mb small{color:#8a90a6;font-size:11.5px}
 .cbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid #e8eaf0;z-index:50}
 .cb2{border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;padding:13px 10px}.cb2 small{font-size:11px;font-weight:700}.cb2.wa,.cb2.vb{flex-direction:column;gap:2px;padding:7px 12px;flex:0 0 76px}.cb2.wa{background:#e3f8ea;color:#128c4a!important}.cb2.vb{background:#efeafe;color:#6a4fd8!important}.cb2.call{flex:1;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff!important}
+.cards.mine{margin:0 -12px}.h1{font-size:22px;font-weight:700}.h1s{font-size:13px;opacity:.8;margin:4px 0 14px}.dtop{display:none}
+@media (min-width:900px){
+.app.wide{max-width:none;padding-bottom:40px}
+.wide .dtop{display:block;position:sticky;top:0;z-index:60;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;box-shadow:0 2px 12px rgba(14,20,56,.15)}
+.dti{display:flex;align-items:center;gap:22px;height:66px;padding:0 max(24px,calc(50% - 600px))}.dti .logo{border:0;background:none;color:#fff;font:inherit;font-size:26px;font-weight:800;cursor:pointer;padding:0}
+.dsr{flex:1;max-width:420px;color:#7d849a}.dsr .in{margin:0;padding:10px 14px 10px 40px;border:0;border-radius:12px}
+.dti nav{display:flex;gap:4px;margin-left:auto}.dti nav button{border:0;background:none;color:rgba(255,255,255,.82);font:inherit;font-size:14.5px;font-weight:600;padding:9px 12px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:7px;position:relative}.dti nav button:hover{background:rgba(255,255,255,.12);color:#fff}.dti nav button.on{background:rgba(255,255,255,.18);color:#fff}
+.dti nav em{font-style:normal;background:#d4f53c;color:#0e1438;font-size:11px;font-weight:800;border-radius:10px;padding:1px 6px}.dti .btn.o{width:auto;margin:0;padding:11px 18px}
+.wide .wrap{padding-left:max(24px,calc(50% - 600px));padding-right:max(24px,calc(50% - 600px))}
+.wide .hd{padding-left:max(24px,calc(50% - 600px));padding-right:max(24px,calc(50% - 600px))}
+.wide .hero{padding-top:56px;padding-bottom:64px;background:linear-gradient(135deg,#1a3fbf 0%,#2952e3 60%,#3f74ee 100%)}.wide .hero .top{display:none}.wide .hero .h1{font-size:44px;letter-spacing:-1px}.wide .hero .h1s{font-size:17px;margin:8px 0 26px}.wide .hero .row{max-width:680px}.wide .hero .in{padding:16px 16px 16px 44px;font-size:16px}.wide .hero .btn.s{padding:0 34px}
+.wide .sec{font-size:22px;padding:30px 0 14px}
+.wide .cgrid{grid-template-columns:repeat(6,1fr);gap:14px;padding:0}.wide .vc{padding:16px 10px 16px}.wide .vc b{font-size:14px}.wide .vc small{font-size:12.5px}.wide .vc:hover{transform:translateY(-3px)}
+.wide .promo{width:100%;margin:22px 0 0;padding:18px 22px}.wide .promo b{font-size:16px}
+.wide .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}.wide .cards .card{margin:0;transition:transform .15s,box-shadow .15s}.wide .cards .card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(20,30,70,.14)}
+.wide .slay{display:grid;grid-template-columns:290px 1fr;gap:26px;align-items:start;padding-top:22px}.wide .filt{position:sticky;top:86px;background:#fff;border-radius:18px;padding:8px 4px 6px}.wide .filt .chips{flex-wrap:wrap;overflow:visible}.wide .filt .row{flex-direction:column;gap:0}
+.wide .dlay{display:grid;grid-template-columns:1fr 380px;gap:26px;align-items:start;padding-top:24px}.wide .dmain{min-width:0}.wide .dside{position:sticky;top:86px;min-width:0}.wide .gwrap{margin-bottom:16px}.wide .th+.box{margin-top:0}.wide .dside .box,.wide .dmain .box{border-radius:18px}
+.wide .gwrap{position:relative;border-radius:18px;overflow:hidden}.wide .gal{height:480px}.wide .th{background:none;padding:10px 0 14px}.wide .th img{width:86px;height:62px}.wide .dmain .rail2{margin:0;padding:0 0 10px}.wide .mc{flex:0 0 220px}
+.dcon{display:flex;flex-direction:column;gap:8px;margin-top:14px}.dcon .row{gap:8px}.dcon .cb2{flex:1}.dcon .cb2.wa,.dcon .cb2.vb{flex:1;flex-direction:row;gap:8px;padding:12px}
+.wide .prof{max-width:none}.wide .prof>.box,.wide .prof>.btn{max-width:640px}.wide .cards.mine{margin:0 0 16px}
+.wide .authw{max-width:460px;margin:-24px auto 0;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(20,30,70,.1);position:relative}
+.wide .toast{bottom:30px}
+}
 .empty{text-align:center;padding:60px 20px;color:#999}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}`;
 
 export default function App() {
@@ -122,6 +145,9 @@ export default function App() {
   const [theme, setTheme] = useState(() => ls.get("vozi_theme", "auto"));
   const [sysDark, setSysDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches || false);
   useEffect(() => { const m = window.matchMedia?.("(prefers-color-scheme: dark)"); if (!m) return; const h = e => setSysDark(e.matches); m.addEventListener("change", h); return () => m.removeEventListener("change", h); }, []);
+  // Široki ekran (računalo, tablet položen): web raspored
+  const [wide, setWide] = useState(() => window.matchMedia?.("(min-width: 900px)").matches || false);
+  useEffect(() => { const m = window.matchMedia?.("(min-width: 900px)"); if (!m) return; const h = e => setWide(e.matches); m.addEventListener("change", h); return () => m.removeEventListener("change", h); }, []);
   const dark = theme === "dark" || (theme === "auto" && sysDark);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#12141c" : "#2952e3"); }, [dark]);
   const pickTheme = t => { setTheme(t); ls.set("vozi_theme", t); };
@@ -171,7 +197,7 @@ export default function App() {
       } catch (e) { setErr(e.message); }
     };
     return (<><div className="hd" style={{ textAlign: "center", padding: "50px 20px 40px" }}><div className="logo" style={{ fontSize: 34 }}>Vozi<b>.hr</b></div><div style={{ opacity: .85 }}>Tržnica vozila</div></div>
-      <div className="pad" style={{ padding: 20 }}>
+      <div className="pad authw" style={{ padding: 20 }}>
         <div className="row tabs" style={{ background: "#e8ebf2", borderRadius: 14, padding: 4, marginBottom: 22 }}>{[["in", "Prijava"], ["up", "Registracija"]].map(([k, l]) => <button key={k} className={"chip" + (mode === k ? " on" : "")} style={{ flex: 1, border: 0, background: mode === k ? "#fff" : "transparent", color: "inherit", fontWeight: 600, padding: 11 }} onClick={() => { setMode(k); setErr(""); }}>{l}</button>)}</div>
         {mode === "up" && <><label className="lb">IME I PREZIME</label><input className="in" value={f.name} onChange={s("name")} autoComplete="name" /><label className="lb">TELEFON</label><input className="in" value={f.phone} onChange={s("phone")} placeholder="+385 9x xxx xxxx" inputMode="tel" /></>}
         <label className="lb">EMAIL</label><input className="in" type="email" value={f.email} onChange={s("email")} autoComplete="email" />
@@ -205,34 +231,38 @@ export default function App() {
     const sim = ads.filter(x => x.id !== a.id && !x.sold && x.cat === a.cat).sort((x, y) => (y.make === a.make) - (x.make === a.make) || Math.abs(x.price - a.price) - Math.abs(y.price - a.price)).slice(0, 6);
     const specs = [["cal", a.regMonth ? "Prva registracija" : "Godina", a.regMonth ? String(a.regMonth).padStart(2, "0") + "/" + a.year : a.year], ["gauge", "Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["fuel", "Gorivo", a.fuel], ["gear", "Mjenjač", a.gear], ["grid", "Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["car", "Karoserija", BN[a.body]]] : []), ["pin", "Grad", a.city]].filter(x => x[2]);
     const initials = (a.ownerName || "P").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
-    return (<><div style={{ position: "relative" }}><div className={"gal" + (a.sold ? " is-sold" : "")}>{a.photos[i] ? <img src={a.photos[i]} alt={title(a)} /> : CE(a)}</div>
+    const gal = <><div className="gwrap"><div className={"gal" + (a.sold ? " is-sold" : "")}>{a.photos[i] ? <img src={a.photos[i]} alt={title(a)} /> : CE(a)}</div>
       {a.sold && <div className="soldb"><Ic n="tag" s={16} />PRODANO</div>}
       <button className="ib gb" style={{ left: 12 }} onClick={() => go("home")} aria-label="Natrag"><Ic n="back" /></button>
       <div className="gact"><button className="ib gb" onClick={share} aria-label="Podijeli"><Ic n="share" s={19} /></button>
         <button className={"ib gb" + (fav ? " fav" : "")} aria-label="Favorit" onClick={() => toggleFav(a.id)}><Ic n="heart" s={19} fill={fav ? "currentColor" : "none"} /></button></div>
       {a.photos.length > 1 && <div className="gcnt">{i + 1}/{a.photos.length}</div>}</div>
-      {a.photos.length > 1 && <div className="th">{a.photos.map((p, j) => <img key={j} src={p} className={j === i ? "on" : ""} onClick={() => setI(j)} alt="" />)}</div>}
-      <div className="pad">
-        <div className="box"><div className="ct" style={{ fontSize: 20 }}>{title(a)}</div><div className="cp" style={{ fontSize: 24 }}>{eur(a.price)}</div><div className="cm" style={{ display: "flex", alignItems: "center", gap: 4 }}><Ic n="pin" s={14} />{a.city} · {ago(a.created)}</div></div>
-        {a.sold && <div className="note"><Ic n="tag" s={18} /><span>Ovo vozilo je <b>prodano</b>.{!mine && " Pogledaj slične oglase ispod."}</span></div>}
-        {mine && <div className="box own"><div className="bt">Upravljanje oglasom</div>
-          <button className="btn" onClick={() => go("uredi", a.id)}><Ic n="edit" s={18} />Uredi oglas</button>
-          <button className="btn g" onClick={sold}><Ic n={a.sold ? "undo" : "tag"} s={18} />{a.sold ? "Vrati u prodaju" : "Označi kao prodano"}</button>
-          <button className="lnk red" onClick={del}><Ic n="trash" s={16} />Obriši oglas</button></div>}
-        <div className="box"><div className="bt">Specifikacije</div><div className="sp">{specs.map(([ic, k, v]) => <div key={k}><span className="si"><Ic n={ic} s={18} /></span><span><small>{k}</small><b>{v}</b></span></div>)}</div></div>
-        {a.desc && <div className="box"><div className="bt">Opis</div><div className={"desc" + (long && !more ? " clamp" : "")}>{a.desc}</div>{long && <button className="lnk" onClick={() => setMore(!more)}>{more ? "Prikaži manje" : "Prikaži više"}<Ic n="down" s={16} w={2.4} /></button>}</div>}
-        <div className="box"><div className="bt">Prodavač</div><div className="seller"><span className="av">{initials}</span><span><b>{a.ownerName || "Privatni prodavač"}</b><small>Privatni prodavač · {pl(nOwn)}</small></span></div>
-          {tel && <div className="cm" style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12 }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</div>}
-          {a.ownerEmail && <a className="btn g" style={{ marginTop: 12, marginBottom: 0 }} href={`mailto:${a.ownerEmail}?subject=${encodeURIComponent("Upit: " + title(a))}&body=${encodeURIComponent(msg)}`}><Ic n="mail" s={18} />Pošalji email</a>}</div>
-        <div className="note safe"><Ic n="shield" s={20} /><span><b>Kupuj sigurno</b>Nikad ne plaćaj unaprijed prije nego što vidiš vozilo i dokumente. Pregledaj vozilo uživo, po mogućnosti u servisu.</span></div>
-        {sim.length > 0 && <><div className="sec" style={{ padding: "10px 2px 10px" }}>Slični oglasi</div>
-          <div className="rail2">{sim.map(x => <div key={x.id} className="mc" onClick={() => go("ad", x.id)}><div className="mph">{x.photos[0] ? <img src={x.photos[0]} alt={title(x)} /> : CE(x)}</div><div className="mb"><b>{eur(x.price)}</b><span>{title(x)}</span><small>{x.year} · {x.km.toLocaleString("hr-HR")} km</small></div></div>)}</div></>}
-      </div>
+      {a.photos.length > 1 && <div className="th">{a.photos.map((p, j) => <img key={j} src={p} className={j === i ? "on" : ""} onClick={() => setI(j)} alt="" />)}</div>}</>;
+    const head = <div className="box"><div className="ct" style={{ fontSize: 20 }}>{title(a)}</div><div className="cp" style={{ fontSize: 24 }}>{eur(a.price)}</div><div className="cm" style={{ display: "flex", alignItems: "center", gap: 4 }}><Ic n="pin" s={14} />{a.city} · {ago(a.created)}</div></div>;
+    const soldNote = a.sold && <div className="note"><Ic n="tag" s={18} /><span>Ovo vozilo je <b>prodano</b>.{!mine && " Pogledaj slične oglase ispod."}</span></div>;
+    const own = mine && <div className="box own"><div className="bt">Upravljanje oglasom</div>
+      <button className="btn" onClick={() => go("uredi", a.id)}><Ic n="edit" s={18} />Uredi oglas</button>
+      <button className="btn g" onClick={sold}><Ic n={a.sold ? "undo" : "tag"} s={18} />{a.sold ? "Vrati u prodaju" : "Označi kao prodano"}</button>
+      <button className="lnk red" onClick={del}><Ic n="trash" s={16} />Obriši oglas</button></div>;
+    const specBox = <div className="box"><div className="bt">Specifikacije</div><div className="sp">{specs.map(([ic, k, v]) => <div key={k}><span className="si"><Ic n={ic} s={18} /></span><span><small>{k}</small><b>{v}</b></span></div>)}</div></div>;
+    const descBox = a.desc && <div className="box"><div className="bt">Opis</div><div className={"desc" + (long && !more ? " clamp" : "")}>{a.desc}</div>{long && <button className="lnk" onClick={() => setMore(!more)}>{more ? "Prikaži manje" : "Prikaži više"}<Ic n="down" s={16} w={2.4} /></button>}</div>;
+    const waUrl = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(msg)}`, vbUrl = `viber://chat?number=%2B${intl(a.phone)}`, mailUrl = `mailto:${a.ownerEmail}?subject=${encodeURIComponent("Upit: " + title(a))}&body=${encodeURIComponent(msg)}`;
+    const seller = <div className="box"><div className="bt">Prodavač</div><div className="seller"><span className="av">{initials}</span><span><b>{a.ownerName || "Privatni prodavač"}</b><small>Privatni prodavač · {pl(nOwn)}</small></span></div>
+      {tel && <div className="cm" style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12 }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</div>}
+      {wide && !mine && !a.sold && tel && <div className="dcon"><a className="cb2 call" href={"tel:" + tel}><Ic n="phone" s={20} />Nazovi {fmtTel(a.phone)}</a>
+        <div className="row"><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer"><Ic n="chat" s={18} />WhatsApp</a><a className="cb2 vb" href={vbUrl}><Ic n="chat" s={18} />Viber</a></div></div>}
+      {a.ownerEmail && <a className="btn g" style={{ marginTop: 12, marginBottom: 0 }} href={mailUrl}><Ic n="mail" s={18} />Pošalji email</a>}</div>;
+    const safe = <div className="note safe"><Ic n="shield" s={20} /><span><b>Kupuj sigurno</b>Nikad ne plaćaj unaprijed prije nego što vidiš vozilo i dokumente. Pregledaj vozilo uživo, po mogućnosti u servisu.</span></div>;
+    const simBox = sim.length > 0 && <><div className="sec" style={{ padding: "10px 2px 10px" }}>Slični oglasi</div>
+      <div className="rail2">{sim.map(x => <div key={x.id} className="mc" onClick={() => go("ad", x.id)}><div className="mph">{x.photos[0] ? <img src={x.photos[0]} alt={title(x)} /> : CE(x)}</div><div className="mb"><b>{eur(x.price)}</b><span>{title(x)}</span><small>{x.year} · {x.km.toLocaleString("hr-HR")} km</small></div></div>)}</div></>;
+    if (wide) return <div className="wrap dlay"><div className="dmain">{gal}{specBox}{descBox}{simBox}</div><aside className="dside">{head}{soldNote}{own}{seller}{safe}</aside></div>;
+    return (<>{gal}
+      <div className="pad">{head}{soldNote}{own}{specBox}{descBox}{seller}{safe}{simBox}</div>
       {!mine && !a.sold && (tel || a.ownerEmail) && <div className="cbar">
-        {tel ? <><a className="cb2 wa" href={`https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Ic n="chat" s={20} /><small>WhatsApp</small></a>
-          <a className="cb2 vb" href={`viber://chat?number=%2B${intl(a.phone)}`} aria-label="Viber"><Ic n="chat" s={20} /><small>Viber</small></a>
+        {tel ? <><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Ic n="chat" s={20} /><small>WhatsApp</small></a>
+          <a className="cb2 vb" href={vbUrl} aria-label="Viber"><Ic n="chat" s={20} /><small>Viber</small></a>
           <a className="cb2 call" href={"tel:" + tel}><Ic n="phone" s={20} />Nazovi</a></>
-          : <a className="cb2 call" href={`mailto:${a.ownerEmail}?subject=${encodeURIComponent("Upit: " + title(a))}&body=${encodeURIComponent(msg)}`}><Ic n="mail" s={20} />Pošalji email</a>}
+          : <a className="cb2 call" href={mailUrl}><Ic n="mail" s={20} />Pošalji email</a>}
       </div>}
     </>);
   };
@@ -242,31 +272,36 @@ export default function App() {
   const none = (e, t) => <div className="empty"><div><Ic n={e} s={34} /></div><b>{t}</b></div>;
   const v = view.n;
 
-  return (<div className="app"><style>{CSS + DARK_CSS}</style>
-    {v === "home" && <><div className="hd"><div className="top"><div className="logo">Vozi<b>.hr</b></div><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></div>
-      <div style={{ fontSize: 22, fontWeight: 700 }}>Pronađi savršeno vozilo</div><div style={{ fontSize: 13, opacity: .8, margin: "4px 0 14px" }}>{pl(ads.filter(a => !a.sold).length)} diljem Hrvatske</div>
+  return (<div className={"app" + (wide ? " wide" : "")}><style>{CSS + DARK_CSS}</style>
+    {wide && v !== "oglas" && v !== "uredi" && <header className="dtop"><div className="dti">
+      <button className="logo" onClick={() => go("home")}>Vozi<b>.hr</b></button>
+      {v !== "home" && v !== "trazi" ? <div className="srch dsr"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div> : <span style={{ flex: 1 }} />}
+      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k ? "on" : ""} onClick={() => go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}</button>)}</nav>
+      <button className="btn o s" onClick={() => need("oglas")}><Ic n="plus" s={18} w={2.6} />Predaj oglas</button></div></header>}
+    {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></div>
+      <div className="h1">Pronađi savršeno vozilo</div><div className="h1s">{pl(ads.filter(a => !a.sold).length)} diljem Hrvatske</div>
       <div className="row"><div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div><button className="btn s" style={{ background: "#d4f53c", color: "#0e1438" }} onClick={() => go("trazi")}>Traži</button></div></div>
-      <div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>
+      <div className="wrap"><div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>
       <button className="promo" onClick={() => need("oglas")}><i><Ic n="plus" s={22} w={2.4} /></i><span><b>Prodaješ vozilo?</b><small>Objavi oglas besplatno za 2 minute</small></span><span className="go"><Ic n="arrow" s={20} /></span></button>
-      <div className="sec">Novi oglasi</div>{!ads.length && none("search", "Još nema oglasa. Budi prvi!")}{ads.filter(a => !a.sold).sort((a, b) => b.created - a.created).slice(0, 8).map(a => <Card key={a.id} a={a} />)}</>}
-    {v === "trazi" && <><div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}>Pretraži oglase</div></div><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} /></div><Chips />
+      <div className="sec">Novi oglasi</div>{!ads.length && none("search", "Još nema oglasa. Budi prvi!")}<div className="cards">{ads.filter(a => !a.sold).sort((a, b) => b.created - a.created).slice(0, wide ? 12 : 8).map(a => <Card key={a.id} a={a} />)}</div></div></>}
+    {v === "trazi" && <><div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}>Pretraži oglase</div></div><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="wrap slay"><aside className="filt"><Chips />
       <div className="pad" style={{ paddingBottom: 0 }}><div className="row"><select className="sel" value={sort} onChange={e => setSort(e.target.value)}><option value="new">Najnovije</option><option value="pa">Cijena ↑</option><option value="pd">Cijena ↓</option><option value="km">Najmanje km</option></select>
         <select className="sel" value={fuel} onChange={e => setFuel(e.target.value)}><option value="">Sva goriva</option>{["Dizel", "Benzin", "Hibrid", "Električni", "Plin"].map(x => <option key={x}>{x}</option>)}</select></div>
         <input className="in" type="number" inputMode="numeric" placeholder="Maksimalna cijena (€)" value={pmax} onChange={e => setPmax(e.target.value)} />
         <div className="cm" style={{ marginBottom: 10 }}>{found(list.length)} {(q || cat || pmax || fuel || body) ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => { setQ(""); setCat(0); setPmax(""); setFuel(""); setBody(""); }}>· Očisti filtere</a> : null}</div></div>
-      {list.length ? list.map(a => <Card key={a.id} a={a} />) : none("search", "Nema rezultata")}</>}
+      </aside><section>{list.length ? <div className="cards">{list.map(a => <Card key={a.id} a={a} />)}</div> : none("search", "Nema rezultata")}</section></div></>}
     {v === "ad" && <Detail />}
     {v === "oglas" && (me ? <PostForm me={me} onBack={() => go("home")} onPublish={publish} /> : <Auth />)}
     {v === "uredi" && (() => { const a = ads.find(x => x.id === view.id); return me && a && a.owner === me.id ? <PostForm key={a.id} me={me} initial={a} onBack={() => go("ad", a.id)} onPublish={saveEdit(a.id)} /> : <Detail />; })()}
     {v === "auth" && <Auth />}
-    {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = ads.filter(a => favs.includes(a.id)); return l.length ? <div style={{ paddingTop: 12 }}>{l.map(a => <Card key={a.id} a={a} />)}</div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
-    {v === "profil" && (me ? <><Head t="Moj profil" /><div className="pad"><div className="box"><b>{me.name}</b><div className="cm">{me.email}{me.phone && " • " + me.phone}</div></div>
+    {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = ads.filter(a => favs.includes(a.id)); return l.length ? <div className="wrap" style={{ paddingTop: 12 }}><div className="cards">{l.map(a => <Card key={a.id} a={a} />)}</div></div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
+    {v === "profil" && (me ? <><Head t="Moj profil" /><div className="pad wrap prof"><div className="box"><b>{me.name}</b><div className="cm">{me.email}{me.phone && " • " + fmtTel(me.phone)}</div></div>
       <div className="box"><div className="bt">Izgled</div><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div>
-      <div className="sec" style={{ padding: "4px 2px 8px" }}>Moji oglasi</div>{ads.filter(a => a.owner === me.id).length ? ads.filter(a => a.owner === me.id).map(a => <div key={a.id} style={{ margin: "0 -12px" }}><Card a={a} /></div>) : <div className="cm" style={{ marginBottom: 14 }}>Još nemaš oglasa.</div>}
+      <div className="sec" style={{ padding: "4px 2px 8px" }}>Moji oglasi</div>{ads.filter(a => a.owner === me.id).length ? <div className="cards mine">{ads.filter(a => a.owner === me.id).map(a => <Card key={a.id} a={a} />)}</div> : <div className="cm" style={{ marginBottom: 14 }}>Još nemaš oglasa.</div>}
       <button className="btn" onClick={() => go("oglas")}>+ Novi oglas</button><button className="btn g" onClick={() => go("favoriti")}><Ic n="heart" s={18} />Favoriti ({favs.length})</button>
       <button className="btn r" onClick={() => { sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); }}>Odjavi se</button></div></> : <Auth />)}
-    {!((v === "oglas" || v === "uredi") && me) && v !== "ad" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
+    {!wide && !((v === "oglas" || v === "uredi") && me) && v !== "ad" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
       <button className="plus" aria-label="Predaj oglas" onClick={() => need("oglas")}><Ic n="plus" s={26} w={2.6} /></button>
       {[["favoriti", "heart", "Favoriti"], ["profil", "user", "Profil"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}</div>}
     {toast && <div className="toast" role="status">{toast}</div>}</div>);
