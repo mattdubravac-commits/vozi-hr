@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { CATS, BODY, BN, eur } from "./data.js";
+import { setViewHandler, unwind } from "./nav.js";
 import PostForm from "./PostForm.jsx";
 import { DARK_CSS } from "./dark.js";
 
@@ -138,6 +139,13 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 }
 .empty{text-align:center;padding:60px 20px;color:#999}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}`;
 
+// Adrese ekrana (#/oglas/123) – da tipka natrag i dijeljeni linkovi rade
+const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", favoriti: "favoriti", profil: "profil" };
+const BACK = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
+const toHash = ({ n, id }) => "#/" + ROUTES[n] + (id && n !== "home" ? "/" + encodeURIComponent(id) : "");
+const fromHash = () => { const [p, id] = location.hash.replace(/^#\/?/, "").split("/"); const n = BACK[p || ""]; return n ? { n, id: id ? decodeURIComponent(id) : undefined } : { n: "home" }; };
+history.scrollRestoration = "manual";
+
 export default function App() {
   const [ads, setAds] = useState([]);
   const [me, setMe] = useState(() => sb.session()?.me || null);
@@ -152,12 +160,22 @@ export default function App() {
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#12141c" : "#2952e3"); }, [dark]);
   const pickTheme = t => { setTheme(t); ls.set("vozi_theme", t); };
   const [favs, setFavs] = useState([]);
-  const [view, setView] = useState({ n: "home" });
+  const [view, setView] = useState(() => { const v = history.state?.view || fromHash(); history.replaceState({ ...history.state, view: v, idx: history.state?.idx || 0 }, "", toHash(v)); return v; });
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => setViewHandler(st => { const v = st?.view || fromHash(); setView(v); const y = st?.y || 0; requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))); }), []);
   const [q, setQ] = useState(""); const [cat, setCat] = useState(0); const [sort, setSort] = useState("new"); const [pmax, setPmax] = useState(""); const [fuel, setFuel] = useState(""); const [body, setBody] = useState("");
   const [toast, setToast] = useState(""); const tm = useRef();
   const say = m => { setToast(m); clearTimeout(tm.current); tm.current = setTimeout(() => setToast(""), 2400); };
-  const go = (n, id) => { setView({ n, id }); window.scrollTo(0, 0); };
-  const loadAds = async () => { try { setAds(await sb.ads()); } catch { say("Ne mogu učitati oglase."); } };
+  // Novi ekran = novi unos u povijesti (replace: zamijeni trenutni, npr. nakon objave)
+  const go = (n, id, replace) => unwind(() => {
+    const v = { n, id }, st = history.state || {}, cur = st.view || {};
+    if (replace || (cur.n === n && cur.id === id)) history.replaceState({ ...st, layer: 0, view: v }, "", toHash(v));
+    else { history.replaceState({ ...st, y: window.scrollY }, ""); history.pushState({ view: v, idx: (st.idx || 0) + 1 }, "", toHash(v)); }
+    setView(v); window.scrollTo(0, 0);
+  });
+  // Korak natrag kao tipka natrag; ako je link otvoren izravno, idi na zamjenski ekran
+  const goBack = (n = "home", id) => unwind(() => (history.state?.idx > 0 ? history.back() : go(n, id, true)));
+  const loadAds = async () => { try { setAds(await sb.ads()); } catch { say("Ne mogu učitati oglase."); } finally { setLoaded(true); } };
   const loadFavs = async () => { if (!sb.session()) return setFavs([]); try { setFavs(await sb.favs()); } catch { } };
   useEffect(() => { loadAds(); }, []);
   useEffect(() => { loadFavs(); }, [me?.id]);
@@ -178,7 +196,7 @@ export default function App() {
         <div className="foot"><span><Ic n="pin" s={14} />{a.city}</span><span><Ic n="clock" s={14} />{ago(a.created)}</span></div></div>
       <button className={"hrt" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={e => { e.stopPropagation(); toggleFav(a.id); }}><Ic n="heart" s={19} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button>
     </div>);
-  const Head = ({ t, back }) => <div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}><span style={{ display: "flex", alignItems: "center", gap: 10 }}>{back && <span style={{ cursor: "pointer", display: "flex" }} onClick={() => go(back)}><Ic n="back" /></span>}{t}</span></div></div></div>;
+  const Head = ({ t, back }) => <div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}><span style={{ display: "flex", alignItems: "center", gap: 10 }}>{back && <span style={{ cursor: "pointer", display: "flex" }} onClick={() => goBack(back)}><Ic n="back" /></span>}{t}</span></div></div></div>;
 
   // AUTH
   const Auth = () => {
@@ -193,7 +211,7 @@ export default function App() {
       try {
         const m = mode === "up" ? await sb.signUp(email, f.pass, f.name.trim(), f.phone.trim()) : await sb.signIn(email, f.pass);
         setMe(m); say(mode === "up" ? "Račun je kreiran 🎉" : "Dobrodošao/la, " + m.name.split(" ")[0]);
-        go(view.id && view.id !== "auth" ? view.id : "home");
+        go(view.id && view.id !== "auth" ? view.id : "home", undefined, true);
       } catch (e) { setErr(e.message); }
     };
     return (<><div className="hd" style={{ textAlign: "center", padding: "50px 20px 40px" }}><div className="logo" style={{ fontSize: 34 }}>Vozi<b>.hr</b></div><div style={{ opacity: .85 }}>Tržnica vozila</div></div>
@@ -209,17 +227,18 @@ export default function App() {
 
   // POST
   const publish = async (f, ph) => {
-    try { const ad = await sb.saveAd(f, ph, me); setAds(x => [ad, ...x]); say("Oglas je objavljen ✅"); go("ad", ad.id); }
+    try { const ad = await sb.saveAd(f, ph, me); setAds(x => [ad, ...x]); say("Oglas je objavljen ✅"); go("ad", ad.id, true); }
     catch (x) { say("Objava nije uspjela: " + x.message); }
   };
   const saveEdit = id => async (f, ph) => {
-    try { const ad = await sb.saveAd(f, ph, me, id); setAds(x => x.map(a => a.id === id ? ad : a)); say("Promjene su spremljene ✅"); go("ad", id); }
+    try { const ad = await sb.saveAd(f, ph, me, id); setAds(x => x.map(a => a.id === id ? ad : a)); say("Promjene su spremljene ✅"); goBack("ad", id); }
     catch (x) { say("Spremanje nije uspjelo: " + x.message); }
   };
 
   // DETAIL
   const Detail = () => {
-    const a = ads.find(x => x.id === view.id); const [i, setI] = useState(0); const [more, setMore] = useState(false);
+    const a = ads.find(x => String(x.id) === String(view.id)); const [i, setI] = useState(0); const [more, setMore] = useState(false);
+    if (!a && !loaded) return <><Head t="Oglas" back="home" /><div className="empty">Učitavanje…</div></>;
     if (!a) return <><Head t="Oglas" back="home" /><div className="empty"><div><Ic n="search" s={34} /></div>Oglas ne postoji.</div></>;
     const mine = me && a.owner === me.id, tel = telD(a.phone), fav = favs.includes(a.id);
     const share = async () => { const u = location.href; try { if (navigator.share) await navigator.share({ title: title(a), text: `${title(a)} – ${eur(a.price)}`, url: u }); else { await navigator.clipboard.writeText(u); say("Link kopiran"); } } catch { } };
@@ -233,7 +252,7 @@ export default function App() {
     const initials = (a.ownerName || "P").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
     const gal = <><div className="gwrap"><div className={"gal" + (a.sold ? " is-sold" : "")}>{a.photos[i] ? <img src={a.photos[i]} alt={title(a)} /> : CE(a)}</div>
       {a.sold && <div className="soldb"><Ic n="tag" s={16} />PRODANO</div>}
-      <button className="ib gb" style={{ left: 12 }} onClick={() => go("home")} aria-label="Natrag"><Ic n="back" /></button>
+      <button className="ib gb" style={{ left: 12 }} onClick={() => goBack()} aria-label="Natrag"><Ic n="back" /></button>
       <div className="gact"><button className="ib gb" onClick={share} aria-label="Podijeli"><Ic n="share" s={19} /></button>
         <button className={"ib gb" + (fav ? " fav" : "")} aria-label="Favorit" onClick={() => toggleFav(a.id)}><Ic n="heart" s={19} fill={fav ? "currentColor" : "none"} /></button></div>
       {a.photos.length > 1 && <div className="gcnt">{i + 1}/{a.photos.length}</div>}</div>
@@ -291,8 +310,8 @@ export default function App() {
         <div className="cm" style={{ marginBottom: 10 }}>{found(list.length)} {(q || cat || pmax || fuel || body) ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => { setQ(""); setCat(0); setPmax(""); setFuel(""); setBody(""); }}>· Očisti filtere</a> : null}</div></div>
       </aside><section>{list.length ? <div className="cards">{list.map(a => <Card key={a.id} a={a} />)}</div> : none("search", "Nema rezultata")}</section></div></>}
     {v === "ad" && <Detail />}
-    {v === "oglas" && (me ? <PostForm me={me} onBack={() => go("home")} onPublish={publish} /> : <Auth />)}
-    {v === "uredi" && (() => { const a = ads.find(x => x.id === view.id); return me && a && a.owner === me.id ? <PostForm key={a.id} me={me} initial={a} onBack={() => go("ad", a.id)} onPublish={saveEdit(a.id)} /> : <Detail />; })()}
+    {v === "oglas" && (me ? <PostForm me={me} onBack={() => goBack()} onPublish={publish} /> : <Auth />)}
+    {v === "uredi" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && a.owner === me.id ? <PostForm key={a.id} me={me} initial={a} onBack={() => goBack("ad", a.id)} onPublish={saveEdit(a.id)} /> : <Detail />; })()}
     {v === "auth" && <Auth />}
     {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = ads.filter(a => favs.includes(a.id)); return l.length ? <div className="wrap" style={{ paddingTop: 12 }}><div className="cards">{l.map(a => <Card key={a.id} a={a} />)}</div></div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
     {v === "profil" && (me ? <><Head t="Moj profil" /><div className="pad wrap prof"><div className="box"><b>{me.name}</b><div className="cm">{me.email}{me.phone && " • " + fmtTel(me.phone)}</div></div>
