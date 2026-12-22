@@ -1,7 +1,7 @@
--- Sažetak migracije msg_photos_response_export (već primijenjeno na projektu)
--- 1) messages.photo (put "<id razgovora>/<datoteka>.jpg"); poruka smije biti samo fotografija
---    privatno spremište msg-photos (do 5 MB, jpg/png/webp); čitaju i šalju samo sudionici razgovora
---    (in_conv, can_send_conv; blokirani i blokirani korisnici ne mogu slati)
---    on_message: za poruku bez teksta last_text = "📷 Fotografija"
--- 2) response_stats(): medijan sati do prvog odgovora prodavača (180 dana, najmanje 2 razgovora)
--- 3) my_ads_stats(): favoriti, razgovori i klikovi za vlastite oglase (izvoz u CSV)
+-- Sažetak migracija msg_photos_response_export i remove_msg_photos (već primijenjeno na projektu)
+-- Fotografije u porukama su uklonjene: messages.photo, pravila spremišta i pomoćne funkcije su obrisani,
+-- poruke opet moraju imati tekst (1–2000 znakova). Prazno privatno spremište "msg-photos" ostaje bez pravila
+-- (nitko mu ne može pristupiti); može se obrisati u Supabaseu: Storage → msg-photos → Delete bucket.
+-- Ostaje:
+-- 1) response_stats(): medijan sati do prvog odgovora prodavača (180 dana, najmanje 2 razgovora)
+-- 2) my_ads_stats(): favoriti, razgovori i klikovi za vlastite oglase (izvoz u CSV)
