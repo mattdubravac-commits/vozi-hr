@@ -168,7 +168,7 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .add{width:78px;height:78px;border:2px dashed #ccd3e8;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#99a;font-size:26px;cursor:pointer}.seg{display:flex;background:#eef0f5;border-radius:12px;padding:4px;gap:4px}.seg button{flex:1;border:0;background:none;border-radius:9px;padding:10px 4px;font:inherit;font-size:13px;font-weight:600;color:#6a7088;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}.seg button.on{background:#fff;color:#1a1a2e;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .app a{color:inherit;text-decoration:none}a.btn{display:flex}
 .gb{position:absolute;top:12px;background:rgba(14,17,32,.55)!important;backdrop-filter:blur(6px)}.gb.fav{color:#ff4d6d}.gact{position:absolute;top:12px;right:12px;display:flex;gap:8px}.gact .gb{position:static}
-.gcnt{position:absolute;right:12px;bottom:12px;background:rgba(14,17,32,.6);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:20px}
+.gwrap{position:relative}.gcnt{position:absolute;right:12px;bottom:12px;background:rgba(14,17,32,.6);color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:20px}
 .gal.is-sold img,.gal.is-sold .vph,.card.is-sold .ph>img,.card.is-sold .vph{filter:grayscale(.7);opacity:.75}.new.sold{background:#1a1a2e!important;color:#fff!important}
 .soldb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);background:#d6203a;color:#fff;font-weight:800;letter-spacing:2px;padding:8px 18px;border-radius:10px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .note{display:flex;gap:10px;align-items:flex-start;background:#fff3f4;color:#8a1c2b;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:13.5px;line-height:1.45}.note.safe{background:#eef7ee;color:#235a2c}.note.safe b{display:block;margin-bottom:2px}
@@ -202,7 +202,7 @@ html.dark .fbtn{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark 
 .wide .promo{width:100%;margin:22px 0 0;padding:18px 22px}.wide .promo b{font-size:16px}
 .wide .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:18px}.wide .cards .card{margin:0;transition:transform .15s,box-shadow .15s}.wide .cards .card:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(20,30,70,.14)}
 .wide .slay{display:grid;grid-template-columns:290px 1fr;gap:26px;align-items:start;padding-top:22px}.wide .filt{position:sticky;top:86px;background:#fff;border-radius:18px;padding:8px 4px 6px}.wide .filt .chips{flex-wrap:wrap;overflow:visible}.wide .filt .row{flex-direction:column;gap:0}
-.wide .dlay{display:grid;grid-template-columns:1fr 380px;gap:26px;align-items:start;padding-top:24px}.wide .dmain{min-width:0}.wide .dside{position:sticky;top:86px;min-width:0}.wide .gwrap{margin-bottom:16px}.wide .th+.box{margin-top:0}.wide .dside .box,.wide .dmain .box{border-radius:18px}
+.wide .dlay{display:grid;grid-template-columns:1fr 380px;gap:26px;align-items:start;padding-top:24px}.wide .dmain{min-width:0}.wide .dside{position:sticky;top:86px;min-width:0}.wide .gwrap{margin-bottom:16px;position:relative}.wide .th+.box{margin-top:0}.wide .dside .box,.wide .dmain .box{border-radius:18px}
 .wide .gwrap{position:relative;border-radius:18px;overflow:hidden}.wide .gal{height:480px}.wide .th{background:none;padding:10px 0 14px}.wide .th img{width:86px;height:62px}.wide .dmain .rail2{margin:0;padding:0 0 10px}.wide .mc{flex:0 0 220px}
 .dcon{display:flex;flex-direction:column;gap:8px;margin-top:14px}.dcon .row{gap:8px}.dcon .cb2{flex:1}.dcon .cb2.wa,.dcon .cb2.vb{flex:1;flex-direction:row;gap:8px;padding:12px}
 .wide .prof{max-width:none}.wide .prof>.box,.wide .prof>.btn{max-width:640px}.wide .cards.mine{margin:0 0 16px}
@@ -422,7 +422,6 @@ export default function App() {
     const msg = `Pozdrav, zanima me ${title(a)} (${eur(a.price)}) s Vozi.hr.`;
     const nOwn = live.filter(x => x.owner === a.owner).length;
     const long = a.desc.length > 280 || a.desc.split("\n").length > 6;
-    const sim = live.filter(x => x.id !== a.id && !x.sold && x.cat === a.cat).sort((x, y) => (y.make === a.make) - (x.make === a.make) || Math.abs(x.price - a.price) - Math.abs(y.price - a.price)).slice(0, 6);
     const specs = [["cal", a.regMonth ? "Prva registracija" : "Godina", a.regMonth ? String(a.regMonth).padStart(2, "0") + "/" + a.year : a.year], ["gauge", "Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["fuel", "Gorivo", a.fuel], ["gear", "Mjenjač", a.gear], ["grid", "Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["car", "Karoserija", BN[a.body]]] : []), ["pin", "Grad", a.city]].filter(x => x[2]);
     const initials = ini(a.ownerName);
     const gal = <><div className="gwrap">{a.photos.length ? <div ref={gt} className={"gal gtrack" + (a.sold ? " is-sold" : "")} onScroll={e => setI(Math.round(e.target.scrollLeft / e.target.clientWidth))}>{a.photos.map((p, j) => <img key={j} src={p} alt={title(a)} loading={j ? "lazy" : "eager"} decoding="async" onClick={() => openLb({ photos: a.photos, start: j, alt: title(a) })} />)}</div> : <div className={"gal" + (a.sold ? " is-sold" : "")}>{CE(a)}</div>}
@@ -457,18 +456,9 @@ export default function App() {
         <div className="row"><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer"><Ic n="chat" s={18} />WhatsApp</a><a className="cb2 vb" href={vbUrl}><Ic n="chat" s={18} />Viber</a></div></div>}
       {!mine && !a.sold && <button className="btn g" style={{ marginTop: 12, marginBottom: 0 }} onClick={msgTo}><Ic n="chat" s={18} />Pošalji poruku</button>}</div>;
     const safe = <div className="note safe"><Ic n="shield" s={20} /><span><b>Kupuj sigurno</b>Nikad ne plaćaj unaprijed prije nego što vidiš vozilo i dokumente. Pregledaj vozilo uživo, po mogućnosti u servisu.</span></div>;
-    const simBox = sim.length > 0 && <><div className="sec" style={{ padding: "10px 2px 10px" }}>Slični oglasi</div>
-      <div className="rail2">{sim.map(x => <div key={x.id} className="mc" onClick={() => go("ad", x.id)}><div className="mph">{x.photos[0] ? <img src={img0(x)} alt={title(x)} loading="lazy" decoding="async" /> : CE(x)}</div><div className="mb"><b>{eur(x.price)}</b><span>{title(x)}</span><small>{x.year} · {x.km.toLocaleString("hr-HR")} km</small></div></div>)}</div></>;
-    if (wide) return <div className="wrap dlay"><div className="dmain">{gal}{specBox}{descBox}{simBox}</div><aside className="dside">{head}{soldNote}{own}{seller}{loan}{safe}</aside></div>;
+    if (wide) return <div className="wrap dlay"><div className="dmain">{gal}{specBox}{descBox}</div><aside className="dside">{head}{soldNote}{own}{seller}{loan}{safe}</aside></div>;
     return (<>{gal}
-      <div className="pad">{head}{soldNote}{own}{specBox}{descBox}{seller}{loan}{safe}{simBox}</div>
-      {!mine && !a.sold && <div className="cbar">
-        <button className="cb2 ms" onClick={msgTo} aria-label="Poruka"><Ic n="send" s={20} /><small>Poruka</small></button>
-        {tel ? <><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Ic n="chat" s={20} /><small>WhatsApp</small></a>
-          <a className="cb2 vb" href={vbUrl} aria-label="Viber"><Ic n="chat" s={20} /><small>Viber</small></a>
-          <a className="cb2 call" href={"tel:" + tel}><Ic n="phone" s={20} />Nazovi</a></>
-          : <button className="cb2 call" onClick={msgTo}><Ic n="chat" s={20} />Pošalji poruku</button>}
-      </div>}
+      <div className="pad">{head}{soldNote}{own}{specBox}{descBox}{seller}{loan}{safe}</div>
     </>);
   };
 
