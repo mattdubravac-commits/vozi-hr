@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /prijava
+Disallow: /nova-lozinka
+Disallow: /predaj
+Disallow: /uredi/
+Disallow: /poruke
+Disallow: /razgovor/
+Disallow: /profil
+Disallow: /admin
+Disallow: /statistika/
+
+Sitemap: https://vozi-hr.netlify.app/sitemap.xml

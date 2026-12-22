@@ -1,0 +1,18 @@
+-- Administracija, blokiranje, snižena cijena, istek oglasa (60 dana), statistika i sličice.
+-- Već primijenjeno na bazu (migracije admin_blocks_price_expiry_stats, ads_thumb). Sažetak:
+--
+-- admins(user_id)                 administratori; is_admin()
+-- banned(user_id)                 korisnici koje je blokirao administrator; is_banned(u)
+--                                 -> ne mogu objaviti oglas ni slati poruke, oglasi im nisu javni
+-- policy "admin delete/update ads" administrator briše i mijenja sve oglase
+-- admin_users(), admin_ban(u, on_) popis korisnika i blokiranje (samo administrator)
+-- user_blocks(blocker, blocked)    korisnik blokira korisnika; blocked_between(a, b)
+--                                 -> poruke i novi razgovori između njih nisu dopušteni
+-- ads.old_price, ads.price_drop_at trigger on_ad_price: kad se cijena spusti, pamti staru cijenu
+-- ads.expires_at (default +60 dana) renew_ad(ad) obnavlja na 60 dana (samo vlasnik)
+-- ad_views_daily(ad_id, day, n)    pregledi po danima (add_view ih bilježi)
+-- ad_stats(ad)                     pregledi, favoriti, razgovori i zadnjih 30 dana (vlasnik ili admin)
+-- ads.thumb                        mala naslovna slika (480px) za popis oglasa
+-- delete_account()                 briše i blokade
+--
+-- Cijeli SQL je u povijesti migracija projekta (Supabase → Database → Migrations).
