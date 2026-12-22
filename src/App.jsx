@@ -325,7 +325,7 @@ export default function App() {
   const hideExp = id => { const n = { ...expX, [id]: today }; setExpX(n); ls.set("vozi_exp_x", n); };
   const renewAd = async a => { try { const e = await sb.renew(a.id); setAds(x => x.map(y => y.id === a.id ? { ...y, expires: new Date(e).getTime(), expired: false } : y)); say("Oglas je obnovljen na 60 dana ✅"); } catch (e) { say(e.message); } };
   const ExpBanner = () => expShow.length > 0 && <div className="expb">{expShow.slice(0, 3).map(a => { const d = Math.ceil((a.expires - Date.now()) / 864e5);
-    return <div key={a.id} className={a.expired ? "x" : ""}><Ic n="clock" s={20} /><span onClick={() => go("ad", a.id)}><b>{title(a)}</b><small>{a.expired ? "Oglas je istekao – kupci ga više ne vide" : d <= 1 ? "Oglas ističe danas ili sutra" : `Oglas ističe za ${d} dana`}</small></span><button className="go" onClick={() => renewAd(a)}>Obnovi</button><button className="cl" aria-label="Podsjeti me sutra" onClick={() => hideExp(a.id)}><Ic n="x" s={16} /></button></div>; })}</div>;
+    return <div key={a.id} className={a.expired ? "x" : ""}><Ic n="clock" s={20} /><span onClick={() => go("ad", a.id)}><b>{title(a)}</b><small>{a.expired ? "Istekao – kupci ga ne vide. Bez obnove briše se nakon 6 mjeseci." : d <= 1 ? "Oglas ističe danas ili sutra" : `Oglas ističe za ${d} dana`}</small></span><button className="go" onClick={() => renewAd(a)}>Obnovi</button><button className="cl" aria-label="Podsjeti me sutra" onClick={() => hideExp(a.id)}><Ic n="x" s={16} /></button></div>; })}</div>;
   // Brzina odgovora prodavača (medijan, iz zadnjih razgovora)
   const [resp, setResp] = useState({});
   useEffect(() => { sb.responses().then(l => setResp(Object.fromEntries(l.map(x => [x.seller, +x.hours])))); }, []);

@@ -1,5 +1,5 @@
 // Politika privatnosti i Uvjeti korištenja
-const OWNER = "Mato Dubravac", MAIL = "info@vozila.hr", DATE = "22. prosinca 2026.";
+const OWNER = "Mato Dubravac", MAIL = "info@vozi.hr", DATE = "22. prosinca 2026.";
 const M = () => <a href={"mailto:" + MAIL}>{MAIL}</a>;
 
 export const LEGAL_CSS = `.legal{padding:18px 18px 110px;max-width:760px;margin:0 auto;line-height:1.6;font-size:15px;color:#2b3142}.legal h2{font-size:17px;margin:24px 0 6px;color:#0e1438}.legal p{margin:0 0 10px}.legal ul{margin:0 0 10px;padding-left:20px}.legal li{margin-bottom:4px}.legal a{color:#2952e3;font-weight:600}.legal .upd{font-size:13px;color:#7a8194;margin-bottom:6px}
@@ -37,7 +37,7 @@ export const Privacy = () => (<div className="legal">
   </ul>
   <p>Ti pružatelji mogu imati poslužitelje izvan EU; u tom slučaju prijenos se temelji na standardnim ugovornim klauzulama Europske komisije.</p>
   <h2>6. Koliko dugo čuvamo podatke</h2>
-  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Račun možeš sam obrisati u Profilu (Obriši račun): tada se odmah brišu račun, svi tvoji oglasi, fotografije, favoriti i razgovori. Ako to ne možeš sam, javi nam se i obrisat ćemo ga u roku od 30 dana.</p>
+  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Istekli oglas koji ne obnoviš u roku od 6 mjeseci automatski se briše zajedno s fotografijama. Račun možeš sam obrisati u Profilu (Obriši račun): tada se odmah brišu račun, svi tvoji oglasi, fotografije, favoriti i razgovori. Ako to ne možeš sam, javi nam se i obrisat ćemo ga u roku od 30 dana.</p>
   <h2>7. Kolačići i spremanje na uređaju</h2>
   <p>Ne koristimo kolačiće za praćenje, analitiku ni oglašavanje. U memoriji preglednika (localStorage) spremamo samo podatke o prijavi, da ostaneš prijavljen, i odabranu temu (svijetla ili tamna). To je nužno za rad aplikacije i ne traži pristanak.</p>
   <h2>8. Tvoja prava</h2>
@@ -63,7 +63,7 @@ export const Terms = () => (<div className="legal">
     <li>Podaci (godina, kilometraža, stanje, cijena) moraju biti istiniti i odgovarati vozilu na fotografijama.</li>
     <li>Koristi vlastite fotografije ili one za koje imaš dopuštenje.</li>
     <li>Jedno vozilo – jedan oglas. Kad prodaš vozilo, označi oglas kao prodan ili ga obriši.</li>
-    <li>Oglas je aktivan 60 dana. Nakon toga ga kupci ne vide dok ga ne obnoviš u Moj profil.</li>
+    <li>Oglas je aktivan 60 dana. Nakon toga ga kupci ne vide dok ga ne obnoviš u Moj profil. Oglas koji nije obnovljen 6 mjeseci nakon isteka automatski se briše zajedno s fotografijama (razgovori o njemu ostaju).</li>
     <li>Zabranjeni su lažni oglasi, ukradena vozila, prijevare, uvredljiv sadržaj i oglasi koji nisu vezani uz vozila.</li>
   </ul>
   <h2>4. Kupoprodaja</h2>

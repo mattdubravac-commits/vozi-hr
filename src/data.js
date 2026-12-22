@@ -67,3 +67,25 @@ export const KS = kw => Math.round(kw * 1.35962);
 const WEAK = ["12345678", "123456789", "1234567890", "password", "password1", "lozinka1", "lozinka123", "qwertz12", "qwerty12", "qwerty123", "abc12345", "11111111", "00000000", "iloveyou1", "zagreb123", "hrvatska1", "vozi1234", "automobil1"];
 export const pwCheck = p => p.length < 8 ? "Lozinka mora imati barem 8 znakova." : !/\p{L}/u.test(p) || !/\d/.test(p) ? "Lozinka mora sadržavati barem jedno slovo i jedan broj." : WEAK.includes(p.toLowerCase()) ? "Ova lozinka je previše česta. Odaberi drugu." : "";
 export const pwScore = p => !p ? 0 : pwCheck(p) ? 1 : (p.length >= 12) + /[A-ZČĆŽŠĐ]/.test(p) + /[^\p{L}\d]/u.test(p) >= 2 ? 3 : 2;
+
+// Kvaliteta oglasa: ocjena 0–100 i savjeti što dodati (korak = korak obrasca na kojem se to upisuje)
+// o: { cat, photos (broj), km, desc, vin, kw, color, equip (broj), body, stanje (bool) }
+export const adQuality = o => {
+  const parts = +o.cat === 4, car = +o.cat === 1, tips = []; let s = 0;
+  const add = (pts, max, t, step) => { s += pts; if (pts < max) tips.push({ t, step, w: max - pts }); };
+  const n = o.photos || 0;
+  add(n >= 8 ? 30 : n >= 5 ? 25 : n >= 3 ? 18 : n ? 10 : 0, 30, n ? `Dodaj još fotografija (imaš ${n}, preporuka 8 ili više: sve strane, unutrašnjost, motor, kilometraža)` : "Dodaj fotografije – oglasi bez slika gotovo se ne otvaraju", 2);
+  const d = (o.desc || "").trim().length;
+  add(d >= 200 ? 20 : d >= 80 ? 12 : d ? 5 : 0, 20, d ? "Napiši duži opis: stanje, servisi, što je zamijenjeno, razlog prodaje" : "Dodaj opis – kupci žele znati stanje i povijest vozila", 2);
+  if (parts) s += 30; else {
+    add(+o.km ? 10 : 0, 10, "Upiši kilometražu", 0);
+    add(o.vin ? 10 : 0, 10, "Upiši broj šasije (VIN) – kupci više vjeruju oglasima s VIN-om", 1);
+    add(+o.kw ? 5 : 0, 5, "Upiši snagu motora", 1);
+    add(o.stanje ? 5 : 0, 5, "Označi stanje (servisna knjiga, garažiran, nije udaren)", 1);
+  }
+  add(o.color ? 5 : 0, 5, "Odaberi boju", 1);
+  add(car ? (o.body ? 5 : 0) : 5, 5, "Odaberi vrstu karoserije", 1);
+  add(parts ? 10 : (o.equip >= 3 ? 10 : o.equip ? 5 : 0), 10, "Označi opremu (klima, navigacija, senzori…) – po njoj se filtrira", 1);
+  return { score: Math.min(100, s), tips: tips.sort((a, b) => b.w - a.w) };
+};
+export const qOfAd = a => { const d = a.details || {}; return adQuality({ cat: a.cat, photos: (a.photos || []).length, km: a.km, desc: a.desc ?? a.descr, vin: d.vin, kw: d.kw, color: d.color, equip: (a.equip || []).length, body: a.body, stanje: d.service || d.garage || d.noacc }); };

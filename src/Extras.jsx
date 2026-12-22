@@ -168,8 +168,8 @@ export function FeatureInfo({ onClose }) {
   return <Sheet title="Istakni oglas" onClose={onClose}>
     <div className="box" style={{ margin: "4px 0 14px" }}><div style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 800, fontSize: 17 }}><Ic n="star" s={22} fill="#ffb800" />Istaknuti oglas</div>
       <ul style={{ margin: "10px 0 0", paddingLeft: 20, lineHeight: 1.7, fontSize: 14.5 }}><li>prikazuje se <b>na vrhu</b> pretrage i na početnoj u „Istaknuti oglasi“</li><li>ima oznaku <b>„Istaknuto“</b> i istaknut okvir</li><li>trajanje 7 ili 30 dana</li></ul></div>
-    <p className="anote">Za isticanje se javi na <a href="mailto:info@vozila.hr?subject=Isticanje%20oglasa" style={{ color: "#2952e3", fontWeight: 700 }}>info@vozila.hr</a> i navedi naslov oglasa. Oglas ističemo čim dogovorimo detalje.</p>
-    <a className="btn ab" href="mailto:info@vozila.hr?subject=Isticanje%20oglasa" style={{ textDecoration: "none" }}><Ic n="send" s={18} />Pošalji upit</a>
+    <p className="anote">Za isticanje se javi na <a href="mailto:info@vozi.hr?subject=Isticanje%20oglasa" style={{ color: "#2952e3", fontWeight: 700 }}>info@vozi.hr</a> i navedi naslov oglasa. Oglas ističemo čim dogovorimo detalje.</p>
+    <a className="btn ab" href="mailto:info@vozi.hr?subject=Isticanje%20oglasa" style={{ textDecoration: "none" }}><Ic n="send" s={18} />Pošalji upit</a>
   </Sheet>;
 }
 

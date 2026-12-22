@@ -1,7 +1,7 @@
 // Moj profil i javni profil prodavača
 import { useState } from "react";
 import { Ic } from "./icons.jsx";
-import { eur, resize, pwCheck, pwScore } from "./data.js";
+import { eur, resize, pwCheck, pwScore, qOfAd } from "./data.js";
 import { openLayer, closeLayer } from "./nav.js";
 
 const GEN = ["siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"];
@@ -22,6 +22,9 @@ img.av.big.logo{object-fit:contain;background:#fff;padding:4px;box-sizing:border
 .rt2{display:flex!important;justify-content:center;align-items:center;gap:5px;margin-top:4px;color:#ffd24a!important;font-weight:800}
 .pwm{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;font-size:12.5px;color:#6b7290}.pwm i{flex:none;width:70px;height:6px;border-radius:3px;background:#e3e6ee;overflow:hidden}.pwm em{display:block;height:100%;border-radius:3px;width:33%;background:#e5484d}.pwm.s2 em{width:66%;background:#f5a524}.pwm.s3 em{width:100%;background:#16a34a}.pwm.s1 span{color:#c62828}html.dark .pwm i{background:#2c3040}html.dark .pwm.s1 span{color:#ff8a8a}
 .rsp2{color:#fff!important;opacity:.9;font-weight:600!important}
+.qtip{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;border:0;background:#f2f5ff;border-radius:12px;padding:9px 10px;font:inherit;text-align:left;color:inherit;cursor:pointer}.qtip>span:nth-child(2){flex:1;min-width:0}.qtip b{display:block;font-size:13px}.qtip small{display:block;font-size:12.5px;color:var(--mut);line-height:1.35}.qtip svg{transform:rotate(180deg);color:var(--mut);flex:none}
+.qsc{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;background:#fff3d6;color:#8a5a00}.qsc.lo{background:#fde2e2;color:#a3242b}.qsc.hi{background:#e3f7e8;color:#17703a}
+html.dark .qtip{background:#232838}html.dark .qsc{background:#3a2f12;color:#ffd77a}html.dark .qsc.lo{background:#3d1f24;color:#ff9aa2}html.dark .qsc.hi{background:#173322;color:#7be0a0}
 .mrow{background:#fff;border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 2px 10px rgba(20,30,70,.05)}.mtop{display:flex;gap:12px;cursor:pointer}.mth{width:96px;height:72px;border-radius:12px;overflow:hidden;flex:none;background:#e8ecf7;display:flex;align-items:center;justify-content:center}.mth img{width:100%;height:100%;object-fit:cover}.mth svg{width:86px}
 .mi2{min-width:0;flex:1}.mi2 b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi2 .mp{font-weight:800;color:#2952e3;font-size:16px;margin:2px 0}.mi2 small{color:var(--mut);font-size:12.5px;display:flex;align-items:center;gap:6px}
 .pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;background:#eaf7d0;color:#3d6b00;letter-spacing:.3px}.pill.sold{background:#eceef3;color:#6b7186}
@@ -134,6 +137,7 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
       {list.length ? list.map(a => <div key={a.id} className="mrow">
         <div className="mtop" onClick={() => go("ad", a.id)}><div className="mth">{thumb(a)}</div>
           <div className="mi2"><b>{a.make} {a.model}</b><div className="mp">{eur(a.price)}</div><small><span className={"pill" + (a.sold || a.expired ? " sold" : "")}>{a.sold ? "PRODANO" : a.expired ? "ISTEKAO" : "AKTIVAN"}</span>{api.ago(a.created)}{a.views > 0 && <><Ic n="eye" s={13} />{a.views}</>}</small>{!a.sold && !a.expired && a.expires > 0 && (a.expires - Date.now()) < 14 * 864e5 && <small style={{ color: "#c2410c", fontWeight: 600 }}>Ističe za {Math.max(1, Math.ceil((a.expires - Date.now()) / 864e5))} d.</small>}{a.oldPrice > a.price && !a.sold && <small style={{ color: "#16a34a", fontWeight: 700 }}>↓ Snižena cijena</small>}</div></div>
+        {!a.sold && (q => q.score < 80 && <button className="qtip" onClick={() => go("uredi", a.id)}><span className={"qsc" + (q.score < 50 ? " lo" : "")}>{q.score}%</span><span><b>Kvaliteta oglasa</b><small>{q.tips[0]?.t}</small></span><Ic n="back" s={16} /></button>)(qOfAd(a))}
         {!a.sold && (a.expired || (a.expires > 0 && a.expires - Date.now() < 14 * 864e5)) && <button className="renew" onClick={() => api.renew(a)}><Ic n="undo" s={15} />Obnovi oglas na 60 dana</button>}
         <div className="mact"><button onClick={() => go("statistika", a.id)}><Ic n="eye" s={15} />Statistika</button><button onClick={() => go("uredi", a.id)}><Ic n="edit" s={15} />Uredi</button><button onClick={() => api.copy(a)}><Ic n="plus" s={15} />Kopiraj</button><button onClick={() => api.setSold(a)}><Ic n={a.sold ? "undo" : "tag"} s={15} />{a.sold ? "U prodaju" : "Prodano"}</button><button className="red" onClick={() => api.delAd(a)}><Ic n="trash" s={15} />Obriši</button></div>
       </div>) : <div className="pempty">{tab === "act" ? "Nemaš aktivnih oglasa." : "Još nemaš prodanih oglasa."}</div>}
