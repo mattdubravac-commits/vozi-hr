@@ -1,7 +1,8 @@
 // Moj profil i javni profil prodavača
 import { useState } from "react";
 import { Ic } from "./icons.jsx";
-import { eur, resize } from "./data.js";
+import { eur, resize, pwCheck, pwScore } from "./data.js";
+import { lang, setLang } from "./i18n.js";
 import { openLayer, closeLayer } from "./nav.js";
 
 const GEN = ["siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"];
@@ -17,17 +18,19 @@ export const PROFILE_CSS = `
 .psec{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}.psec b{font-size:19px}.psec button{border:0;background:#d4f53c;color:#0e1438;border-radius:20px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;cursor:pointer}
 .renew{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;border:0;border-radius:12px;padding:10px;background:#d4f53c;color:#0e1438;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}.mi2 small+small{display:block;margin-top:3px}
 .logoup{display:flex;align-items:center;gap:12px;border:1.5px dashed #c9cfdd;border-radius:14px;padding:10px;cursor:pointer;margin-bottom:12px;color:#5d6478;font-weight:600}.logoup img{width:56px;height:56px;object-fit:contain;border-radius:10px;background:#fff}.logoup svg{width:56px;height:30px}
-img.av.big.logo{object-fit:contain;background:#fff;padding:4px;box-sizing:border-box}.pme b svg,.sel2 b svg{vertical-align:-3px;margin-left:6px;color:#d4f53c}.vt2{display:inline-flex!important;align-items:center;gap:5px;color:#d4f53c!important;font-weight:700}
+img.av.big.logo{object-fit:contain;background:#fff;padding:4px;box-sizing:border-box}.pme b svg,.sel2 b svg{vertical-align:-3px;margin-left:6px;color:#d4f53c}.vt2{display:flex!important;justify-content:center;align-items:center;gap:5px;margin-top:4px;color:#d4f53c!important;font-weight:700}
 .bizc{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:13.5px;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;text-align:left}.bizc span,.bizc a{display:flex;gap:7px;align-items:center;color:inherit;text-decoration:none}
+.rt2{display:flex!important;justify-content:center;align-items:center;gap:5px;margin-top:4px;color:#ffd24a!important;font-weight:800}
+.pwm{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;font-size:12.5px;color:#6b7290}.pwm i{flex:none;width:70px;height:6px;border-radius:3px;background:#e3e6ee;overflow:hidden}.pwm em{display:block;height:100%;border-radius:3px;width:33%;background:#e5484d}.pwm.s2 em{width:66%;background:#f5a524}.pwm.s3 em{width:100%;background:#16a34a}.pwm.s1 span{color:#c62828}html.dark .pwm i{background:#2c3040}html.dark .pwm.s1 span{color:#ff8a8a}
 .mrow{background:#fff;border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 2px 10px rgba(20,30,70,.05)}.mtop{display:flex;gap:12px;cursor:pointer}.mth{width:96px;height:72px;border-radius:12px;overflow:hidden;flex:none;background:#e8ecf7;display:flex;align-items:center;justify-content:center}.mth img{width:100%;height:100%;object-fit:cover}.mth svg{width:86px}
-.mi2{min-width:0;flex:1}.mi2 b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi2 .mp{font-weight:800;color:#2952e3;font-size:16px;margin:2px 0}.mi2 small{color:#8a90a2;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.mi2{min-width:0;flex:1}.mi2 b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi2 .mp{font-weight:800;color:#2952e3;font-size:16px;margin:2px 0}.mi2 small{color:var(--mut);font-size:12.5px;display:flex;align-items:center;gap:6px}
 .pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;background:#eaf7d0;color:#3d6b00;letter-spacing:.3px}.pill.sold{background:#eceef3;color:#6b7186}
 .mact{display:flex;gap:6px;margin-top:10px;border-top:1px solid #eef0f5;padding-top:10px}.mact button{flex:1;border:0;background:#f2f4f7;border-radius:10px;padding:9px 4px;font:inherit;font-size:13px;font-weight:600;color:#2b3142;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}.mact button.red{color:#d6203a}
-.pempty{text-align:center;color:#8a90a2;font-size:14px;padding:22px 10px;background:#fff;border-radius:16px;margin-bottom:10px}
+.pempty{text-align:center;color:var(--mut);font-size:14px;padding:22px 10px;background:#fff;border-radius:16px;margin-bottom:10px}
 .publ{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;font:inherit;font-weight:700;color:#2952e3;font-size:14px;margin:4px auto 18px;cursor:pointer}
-.slist{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:14px}.slist>button,.slist>div{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;border:0;border-bottom:1px solid #eef0f5;background:none;font:inherit;font-size:15px;color:#1f2433;text-align:left;cursor:pointer}.slist>*:last-child{border-bottom:0}.slist .si2{width:34px;height:34px;border-radius:10px;background:#f0f2f7;display:flex;align-items:center;justify-content:center;color:#3a4156;flex:none}.slist .sx{flex:1}.slist .sx small{display:block;color:#8a90a2;font-size:12.5px}.slist .chev{color:#b5bac8;transform:rotate(180deg);display:flex}.slist .red,.slist .red .si2{color:#d6203a}
+.slist{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:14px}.slist>button,.slist>div{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;border:0;border-bottom:1px solid #eef0f5;background:none;font:inherit;font-size:15px;color:#1f2433;text-align:left;cursor:pointer}.slist>*:last-child{border-bottom:0}.slist .si2{width:34px;height:34px;border-radius:10px;background:#f0f2f7;display:flex;align-items:center;justify-content:center;color:#3a4156;flex:none}.slist .sx{flex:1}.slist .sx small{display:block;color:var(--mut);font-size:12.5px}.slist .chev{color:#b5bac8;transform:rotate(180deg);display:flex}.slist .red,.slist .red .si2{color:#d6203a}
 .slist .seg{margin-top:8px}.slist .sblock{display:block;cursor:default}
-.sttl{font-size:12px;font-weight:700;color:#8a90a2;letter-spacing:1px;margin:18px 4px 8px}
+.sttl{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:1px;margin:18px 4px 8px}
 .sheetf{padding:18px}.sheetf .btn{margin-top:8px}
 .sel2{text-align:center;padding:22px 16px 18px}.sel2 .av.big{margin:0 auto 10px}.sel2 b{font-size:21px;display:block}.sel2 small{display:block;opacity:.85;margin-top:3px}
 .wide .prof2{max-width:760px;margin:0 auto}.wide .phd>.ptl,.wide .phd>.pme,.wide .phd>.pstats{max-width:728px;margin-left:auto;margin-right:auto}
@@ -67,7 +70,7 @@ const BizForm = ({ prof, onSave, onDone }) => {
     setBusy(true); setErr("");
     try { await onSave({ biz: f.biz, company: f.company.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, web: f.web.trim() || null, logo: f.logo || null }, logoData); onDone(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
-  const I = (k, l, ph) => <><label className="lb">{l}</label><input className="in" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} placeholder={ph} maxLength={k === "company" ? 80 : 160} /></>;
+  const I = (k, l, ph) => <><label className="lb" htmlFor={"bz-" + k}>{l}</label><input id={"bz-" + k} className="in" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} placeholder={ph} maxLength={k === "company" ? 80 : 160} /></>;
   return <>
     <div className="slist" style={{ margin: "0 0 14px" }}><div style={{ cursor: "default" }}><span className="si2"><Ic n="shop" s={18} /></span><span className="sx">Poslovni račun<small>Za autokuće i obrte – oznaka „Autokuća“ na oglasima</small></span>
       <button className={"tgl" + (f.biz ? " on" : "")} aria-label="Poslovni račun" onClick={() => setF({ ...f, biz: !f.biz })} /></div></div>
@@ -98,16 +101,19 @@ const PhoneVerify = ({ me, onSend, onVerify, onDone }) => {
   </>;
 };
 
+// Pokazatelj jačine nove lozinke
+export const PwMeter = ({ p }) => { const sc = pwScore(p), e = p && pwCheck(p); if (!p) return null; return <div className={"pwm s" + sc}><i><em /></i><span>{e || (sc === 3 ? "Jaka lozinka" : "Dobra lozinka – duža ili s velikim slovom i znakom je još jača")}</span></div>; };
+
 const ChangePass = ({ onSave, onDone }) => {
   const [f, setF] = useState({ cur: "", nw: "" }); const [show, setShow] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const save = async () => {
-    if (!f.cur) return setErr("Upiši trenutnu lozinku."); if (f.nw.length < 6) return setErr("Nova lozinka mora imati barem 6 znakova.");
+    if (!f.cur) return setErr("Upiši trenutnu lozinku."); if (pwCheck(f.nw)) return setErr(pwCheck(f.nw));
     setBusy(true); setErr("");
     try { await onSave(f.cur, f.nw); onDone(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
   const t = show ? "text" : "password";
   return <><label className="lb">TRENUTNA LOZINKA</label><div className="af"><input className="in" type={t} value={f.cur} onChange={e => setF({ ...f, cur: e.target.value })} autoComplete="current-password" /></div>
-    <label className="lb">NOVA LOZINKA</label><div className="af"><input className="in" type={t} value={f.nw} onChange={e => setF({ ...f, nw: e.target.value })} placeholder="Najmanje 6 znakova" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinke" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div>
+    <label className="lb">NOVA LOZINKA</label><div className="af"><input className="in" type={t} value={f.nw} onChange={e => setF({ ...f, nw: e.target.value })} placeholder="Najmanje 8 znakova, slovo i broj" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinke" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div><PwMeter p={f.nw} />
     {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>{busy ? "Spremanje…" : "Promijeni lozinku"}</button></>;
 };
 
@@ -137,6 +143,7 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
       <div className="slist">
         <button onClick={() => openSheet("edit")}><span className="si2"><Ic n="user" s={18} /></span><span className="sx">Uredi profil<small>Korisničko ime i telefon</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button onClick={() => openSheet("biz")}><span className="si2"><Ic n="shop" s={18} /></span><span className="sx">Poslovni račun<small>{api.myProf?.biz ? (api.myProf.company || "Autokuća") + " · uključen" : "Za autokuće – logo, adresa, radno vrijeme"}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
+        {api.myProf?.biz && <button onClick={() => openSheet("import")}><span className="si2"><Ic n="download" s={18} /></span><span className="sx">Uvoz oglasa (CSV)<small>Više oglasa odjednom iz Excela</small></span><span className="chev"><Ic n="back" s={18} /></span></button>}
         <button onClick={() => !api.myProf?.phone_verified && openSheet("phone")}><span className="si2"><Ic n="badge" s={18} /></span><span className="sx">Potvrda telefona<small>{api.myProf?.phone_verified ? "Broj je potvrđen ✓" : "Potvrdi broj SMS kodom"}</small></span>{!api.myProf?.phone_verified && <span className="chev"><Ic n="back" s={18} /></span>}</button>
         <button onClick={() => openSheet("pass")}><span className="si2"><Ic n="lock" s={18} /></span><span className="sx">Promijeni lozinku</span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button onClick={() => go("favoriti")}><span className="si2"><Ic n="heart" s={18} /></span><span className="sx">Favoriti<small>{favs.length} {n2(favs.length, "spremljen oglas", "spremljena oglasa", "spremljenih oglasa")}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
@@ -145,6 +152,8 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
       <div className="sttl">IZGLED</div>
       <div className="slist"><div className="sblock"><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div></div>
+      <div className="sttl">JEZIK</div>
+      <div className="slist"><div className="sblock"><div className="seg" translate="no">{[["hr", "Hrvatski"], ["en", "English"]].map(([k, l]) => <button key={k} className={lang === k ? "on" : ""} onClick={() => lang !== k && setLang(k)}>{l}</button>)}</div></div></div>
       <div className="sttl">OSTALO</div>
       <div className="slist">
         <button onClick={() => go("uvjeti")}><span className="si2"><Ic n="shield" s={18} /></span><span className="sx">Uvjeti korištenja</span><span className="chev"><Ic n="back" s={18} /></span></button>
@@ -158,13 +167,14 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
     </div>
     {sheet === "edit" && <Sheet title="Uredi profil" onClose={closeSheet}><EditProfile me={me} onSave={api.saveProfile} onDone={closeSheet} /></Sheet>}
     {sheet === "pass" && <Sheet title="Promijeni lozinku" onClose={closeSheet}><ChangePass onSave={api.changePass} onDone={closeSheet} /></Sheet>}
+    {sheet === "import" && <Sheet title="Uvoz oglasa" onClose={closeSheet}>{api.importer(closeSheet)}</Sheet>}
     {sheet === "biz" && <Sheet title="Poslovni račun" onClose={closeSheet}><BizForm prof={api.myProf} onSave={api.saveBiz} onDone={closeSheet} /></Sheet>}
     {sheet === "phone" && <Sheet title="Potvrda telefona" onClose={closeSheet}><PhoneVerify me={me} onSend={api.phoneSend} onVerify={api.phoneVerify} onDone={closeSheet} /></Sheet>}
   </>;
 }
 
 // Javni profil prodavača: svi njegovi oglasi
-export function Seller({ id, ads, me, loaded, back, Card, prof }) {
+export function Seller({ id, ads, me, loaded, back, Card, prof, rating, reviews }) {
   const list = ads.filter(a => String(a.owner) === String(id)), act = list.filter(a => !a.sold), sold = list.filter(a => a.sold);
   const biz = prof?.biz, name = (biz && prof.company) || list[0]?.ownerName || "Privatni prodavač", first = Math.min(...list.map(a => a.created));
   return <>
@@ -172,11 +182,13 @@ export function Seller({ id, ads, me, loaded, back, Card, prof }) {
       <div className="sel2">{biz && prof.logo ? <img className="av big logo" src={prof.logo} alt="" /> : <span className="av big">{initials(name)}</span>}<b>{list.length || biz ? name : loaded ? "Prodavač nije pronađen" : "Učitavanje…"}{prof?.phone_verified && <Ic n="badge" s={18} />}</b>
         {list.length > 0 && <small>{biz ? "Autokuća" : "Privatni prodavač"} · oglašava od {since(first)}</small>}
         {prof?.phone_verified && <small className="vt2"><Ic n="badge" s={14} />Potvrđen broj telefona</small>}
+        {rating?.n > 0 && <small className="rt2"><Ic n="star" s={15} fill="currentColor" />{rating.avg.toLocaleString("hr-HR", { maximumFractionDigits: 1 })} · {rating.n} {rating.n === 1 ? "ocjena" : rating.n % 10 >= 2 && rating.n % 10 <= 4 && (rating.n % 100 < 12 || rating.n % 100 > 14) ? "ocjene" : "ocjena"}</small>}
         {biz && (prof.address || prof.hours || prof.web) && <div className="bizc">{prof.address && <span><Ic n="pin" s={15} />{prof.address}</span>}{prof.hours && <span><Ic n="clock" s={15} />{prof.hours}</span>}{prof.web && <a href={/^https?:/.test(prof.web) ? prof.web : "https://" + prof.web} target="_blank" rel="noreferrer nofollow"><Ic n="share" s={15} />{prof.web.replace(/^https?:\/\//, "")}</a>}</div>}</div>
       {list.length > 0 && <div className="pstats" style={{ maxWidth: 420, margin: "0 auto" }}><div><b>{act.length}</b><span>{n2(act.length, "aktivan oglas", "aktivna oglasa", "aktivnih oglasa")}</span></div><div><b>{sold.length}</b><span>{n2(sold.length, "prodano vozilo", "prodana vozila", "prodanih vozila")}</span></div></div>}</div>
     <div className="wrap" style={{ paddingBottom: 100 }}>
       {me && String(me.id) === String(id) && <div className="note safe" style={{ margin: "14px 12px 0" }}><Ic n="eye" s={18} /><span>Ovako kupci vide tvoj profil.</span></div>}
       {act.length > 0 && <><div className="sec">Aktivni oglasi</div><div className="cards">{act.map(a => <Card key={a.id} a={a} />)}</div></>}
       {sold.length > 0 && <><div className="sec">Prodano</div><div className="cards">{sold.map(a => <Card key={a.id} a={a} />)}</div></>}
+      {reviews}
     </div></>;
 }
