@@ -15,7 +15,7 @@ export const Privacy = () => (<div className="legal">
     <li><b>Račun:</b> korisničko ime, email adresa, broj telefona i lozinka. Lozinka se sprema šifrirana i nitko je ne može pročitati.</li>
     <li><b>Oglasi:</b> podaci o vozilu, cijena, grad, opis, fotografije i kontakt telefon koje sam upišeš.</li>
     <li><b>Favoriti:</b> popis oglasa koje spremiš.</li>
-    <li><b>Poruke:</b> poruke koje razmijeniš s drugim korisnicima o oglasima. Vide ih samo sudionici razgovora.</li>
+    <li><b>Poruke:</b> poruke i fotografije koje razmijeniš s drugim korisnicima o oglasima. Vide ih samo sudionici razgovora; fotografije iz poruka spremaju se u zaštićeno spremište koje nije javno. Iz razgovora računamo i koliko brzo prodavač obično odgovara (prikazuje se samo okvirno, npr. „u roku od nekoliko sati”).</li>
     <li><b>Pregledi:</b> broj pregleda oglasa po danima, bez podataka o tome tko je oglas pogledao.</li>
     <li><b>Blokirani korisnici:</b> popis korisnika koje si blokirao u porukama.</li>
     <li><b>Ocjene prodavača:</b> zvjezdice i komentar koje ostaviš prodavaču javno se prikazuju uz tvoje korisničko ime. Ocjenu možeš obrisati kad god želiš.</li>

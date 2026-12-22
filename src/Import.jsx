@@ -104,3 +104,16 @@ export const IMPORT_CSS = `
 .iml .n{flex:none;width:26px;height:26px;border-radius:8px;background:#e8f8ee;color:#138a43;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}.iml .bad .n{background:#fde8e8;color:#c62828}
 .iml .t{flex:1;min-width:0}.iml .t b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iml .t small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iml .bad small{color:#c62828;white-space:normal}.iml .p{flex:none;font-weight:800;font-size:13.5px;color:#1a3fbf}
 html.dark .iml{background:#1c1f2b}html.dark .iml>div{border-color:#2c3040}html.dark .iml .p{color:#d4f53c}html.dark .iml .n{background:#173322;color:#6ee7a0}html.dark .iml .bad .n{background:#3a1d22;color:#ff8a8a}html.dark .iml .bad small{color:#ff8a8a}`;
+
+// Izvoz vlastitih oglasa u CSV (stupci kao u predlošku za uvoz + status i statistika)
+export function exportAds(ads, stats) {
+  const st = Object.fromEntries((stats || []).map(x => [x.ad_id, x])), d = t => t ? new Date(t).toLocaleDateString("hr-HR") : "";
+  const H = [...HEAD, "oprema", "status", "objavljen", "istjece", "pregledi", "favoriti", "razgovori", "klikova_nazovi", "klikova_poruka", "poveznica"];
+  const rows = ads.map(a => { const s = st[a.id] || {}, dt = a.details || {};
+    return [(CATS.find(c => c[0] === a.cat) || [])[2] || "", a.make, a.model, a.year || "", a.km || "", a.fuel || "", a.gear || "", a.price, a.city || "", a.phone || "", dt.kw || "", dt.color || "", (BODY.find(b => b[0] === a.body) || [])[1] || "", dt.vin || "", a.desc || "", (a.photos || []).join(" | "),
+      (a.equip || []).join(", "), a.sold ? "prodan" : a.expired ? "istekao" : "aktivan", d(a.created), d(a.expires), a.views || 0, s.favs || 0, s.convs || 0, s.calls || 0, s.msgs || 0, location.origin + "/oglas/" + a.id]; });
+  const esc = c => { c = String(c ?? ""); return /[;"\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
+  const csv = "\uFEFF" + [H, ...rows].map(r => r.map(esc).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `vozi-moji-oglasi-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return rows.length;
+}

@@ -115,9 +115,21 @@ const sb = {
     return r[0];
   },
   msgs(c) { return this.req(`/rest/v1/messages?select=*&conv=eq.${c}&order=created_at.asc&limit=500`); },
-  async sendMsg(c, body) { return (await this.req("/rest/v1/messages", { method: "POST", json: { conv: c, body }, headers: { Prefer: "return=representation" } }))[0]; },
+  async sendMsg(c, body, photo) { return (await this.req("/rest/v1/messages", { method: "POST", json: { conv: c, body: body || "", ...(photo ? { photo } : {}) }, headers: { Prefer: "return=representation" } }))[0]; },
+  // Fotografije u porukama: privatno spremište, čitaju ih samo sudionici razgovora
+  async msgUpload(c, dataUrl) { const b = await (await fetch(dataUrl)).blob(), path = `${c}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`; await this.req("/storage/v1/object/msg-photos/" + path, { method: "POST", body: b, headers: { "Content-Type": "image/jpeg" } }); return path; },
+  _ph: {},
+  msgPhoto(path) {
+    return this._ph[path] || (this._ph[path] = (async () => {
+      let s = this.s(); if (s && s.exp < Date.now() / 1000 + 30) s = await this.refresh(s);
+      const r = await fetch(`${SB}/storage/v1/object/authenticated/msg-photos/${path}`, { headers: { apikey: KEY, Authorization: "Bearer " + s.token } });
+      if (!r.ok) { delete this._ph[path]; throw new Error("Fotografija nije dostupna"); } return URL.createObjectURL(await r.blob());
+    })());
+  },
   markRead(c) { return this.req("/rest/v1/rpc/mark_read", { method: "POST", json: { c } }).catch(() => { }); },
   async bulkAds(rows) { return (await this.req("/rest/v1/ads", { method: "POST", json: rows, headers: { Prefer: "return=representation" } })).map(map); },
+  async responses() { try { return await this.req("/rest/v1/rpc/response_stats", { method: "POST", json: {} }); } catch { return []; } },
+  async myStats() { try { return await this.req("/rest/v1/rpc/my_ads_stats", { method: "POST", json: {} }); } catch { return []; } },
   reviews(s) { return this.req(`/rest/v1/reviews?seller=eq.${s}&select=*&order=created_at.desc`); },
   async ratings() { try { return await this.req("/rest/v1/reviews?select=seller,stars"); } catch { return []; } },
   async canReview(s) { return !!(await this.req("/rest/v1/rpc/can_review", { method: "POST", json: { s } })); },
@@ -149,6 +161,7 @@ const sb = {
   fav(id, on) { return on ? this.req(`/rest/v1/favorites?ad_id=eq.${id}`, { method: "DELETE" }) : this.req("/rest/v1/favorites", { method: "POST", json: { ad_id: id } }); },
 };
 // 1 oglas, 2 oglasa, 5 oglasa, 21 oglas…
+const respText = h => "Obično odgovara " + (h < 1 ? "u roku od sat vremena" : h < 6 ? "u roku od nekoliko sati" : h < 24 ? "u roku od jednog dana" : "za nekoliko dana");
 const one = n => n % 10 === 1 && n % 100 !== 11;
 const few = n => [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100);
 const pl = n => `${n} ${one(n) ? "oglas" : "oglasa"}`;
@@ -303,6 +316,22 @@ export default function App() {
   const loadProfs = () => sb.profiles().then(l => setProfs(Object.fromEntries(l.map(x => [x.id, x]))));
   useEffect(() => { loadProfs(); }, []);
   useEffect(() => { if (me) sb.myProfile(me.id).then(setMyProf); else setMyProf(null); }, [me?.id]);
+  // Kopiranje oglasa: novi oglas s podacima postojećeg (bez VIN-a, jer je drugo vozilo)
+  const [copySrc, setCopySrc] = useState(null);
+  useEffect(() => { if (view.n !== "oglas") setCopySrc(null); }, [view.n]);
+  const copyAd = a => { setCopySrc({ ...a, details: { ...(a.details || {}), vin: "" } }); go("oglas"); say("Kopija oglasa – promijeni što treba i objavi"); };
+  // Podsjetnik na istek: vlastiti oglasi koji ističu za 3 dana ili su istekli u zadnjih 30 dana
+  const [expX, setExpX] = useState(() => ls.get("vozi_exp_x", {}));
+  const today = new Date().toDateString();
+  const expiring = me ? ads.filter(a => a.owner === me.id && !a.sold && a.expires && a.expires - Date.now() < 3 * 864e5 && Date.now() - a.expires < 30 * 864e5).sort((x, y) => x.expires - y.expires) : [];
+  const expShow = expiring.filter(a => expX[a.id] !== today);
+  const hideExp = id => { const n = { ...expX, [id]: today }; setExpX(n); ls.set("vozi_exp_x", n); };
+  const renewAd = async a => { try { const e = await sb.renew(a.id); setAds(x => x.map(y => y.id === a.id ? { ...y, expires: new Date(e).getTime(), expired: false } : y)); say("Oglas je obnovljen na 60 dana ✅"); } catch (e) { say(e.message); } };
+  const ExpBanner = () => expShow.length > 0 && <div className="expb">{expShow.slice(0, 3).map(a => { const d = Math.ceil((a.expires - Date.now()) / 864e5);
+    return <div key={a.id} className={a.expired ? "x" : ""}><Ic n="clock" s={20} /><span onClick={() => go("ad", a.id)}><b>{title(a)}</b><small>{a.expired ? "Oglas je istekao – kupci ga više ne vide" : d <= 1 ? "Oglas ističe danas ili sutra" : `Oglas ističe za ${d} dana`}</small></span><button className="go" onClick={() => renewAd(a)}>Obnovi</button><button className="cl" aria-label="Podsjeti me sutra" onClick={() => hideExp(a.id)}><Ic n="x" s={16} /></button></div>; })}</div>;
+  // Brzina odgovora prodavača (medijan, iz zadnjih razgovora)
+  const [resp, setResp] = useState({});
+  useEffect(() => { sb.responses().then(l => setResp(Object.fromEntries(l.map(x => [x.seller, +x.hours])))); }, []);
   // Ocjene prodavača
   const [rates, setRates] = useState({}); const [rv, setRv] = useState(null); const [rvStamp, setRvStamp] = useState(0);
   const loadRates = () => sb.ratings().then(l => { const m = {}; l.forEach(r => { const x = m[r.seller] || (m[r.seller] = { t: 0, n: 0 }); x.t += r.stars; x.n++; }); Object.values(m).forEach(x => { x.avg = x.t / x.n; }); setRates(m); });
@@ -504,6 +533,7 @@ export default function App() {
       {(a.expired || dLeft <= 14) && <button className="btn" onClick={renew}><Ic n="undo" s={18} />Obnovi oglas na 60 dana</button>}
       <button className="btn g" onClick={() => go("statistika", a.id)}><Ic n="eye" s={18} />Statistika oglasa</button>
       {!a.sold && !a.expired && (a.featured ? <div className="cm" style={{ margin: "0 0 10px", display: "flex", gap: 6, alignItems: "center" }}><Ic n="star" s={15} fill="currentColor" />Istaknut do {new Date(a.featuredUntil).toLocaleDateString("hr-HR")}</div> : <button className="btn g" onClick={openFeat}><Ic n="star" s={18} />Istakni oglas</button>)}
+      <button className="btn g" onClick={() => copyAd(a)}><Ic n="plus" s={18} />Kopiraj u novi oglas</button>
       <button className="btn" onClick={() => go("uredi", a.id)}><Ic n="edit" s={18} />Uredi oglas</button>
       <button className="btn g" onClick={sold}><Ic n={a.sold ? "undo" : "tag"} s={18} />{a.sold ? "Vrati u prodaju" : "Označi kao prodano"}</button>
       <button className="lnk red" onClick={del}><Ic n="trash" s={16} />Obriši oglas</button></div>
@@ -524,6 +554,7 @@ export default function App() {
       {nOwn > 1 && <button className="lnk" style={{ marginTop: 10 }} onClick={() => go("prodavac", a.owner)}>Svi oglasi prodavača ({nOwn})</button>}
       {bp?.biz && (bp.address || bp.hours) && <div className="bizi">{bp.address && <span><Ic n="pin" s={14} />{bp.address}</span>}{bp.hours && <span><Ic n="clock" s={14} />{bp.hours}</span>}</div>}
       {bp?.phone_verified && <div className="vtel"><Ic n="badge" s={15} />Potvrđen broj telefona</div>}
+      {resp[a.owner] !== undefined && <div className="rsp"><Ic n="clock" s={15} />{respText(resp[a.owner])}</div>}
       {tel && <a className="cm" href={"tel:" + tel} onClick={() => !mine && sb.contact(a.id, "call")} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, textDecoration: "none", color: "var(--mut)" }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</a>}
       {wide && !mine && !a.sold && tel && <div className="dcon"><a className="cb2 call" href={"tel:" + tel} onClick={() => sb.contact(a.id, "call")}><Ic n="phone" s={20} />Nazovi {fmtTel(a.phone)}</a>
         <div className="row"><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer"><Ic n="chat" s={18} />WhatsApp</a><a className="cb2 vb" href={vbUrl}><Ic n="chat" s={18} />Viber</a></div></div>}
@@ -541,12 +572,13 @@ export default function App() {
   const v = view.n;
 
   const profApi = {
-    fmtTel, ago, pl, isAdmin, myProf,
+    fmtTel, ago, pl, isAdmin, myProf, copy: copyAd,
+    exporter: async () => { const mine = ads.filter(x => x.owner === me.id); if (!mine.length) return say("Još nemaš oglasa za izvoz."); const [m, st] = await Promise.all([import("./Import.jsx"), sb.myStats()]); const n = m.exportAds(mine, st); say(`Preuzeto: ${pl(n)} ✅`); },
     importer: done => <Suspense fallback={<div className="cm" style={{ textAlign: "center", padding: 20 }}>Učitavanje…</div>}><BulkImport me={me} onImport={async rows => { const l = await sb.bulkAds(rows); setAds(x => [...l, ...x]); }} onDone={n => { say(`Uvezeno: ${pl(n)} ✅`); done(); }} /></Suspense>,
     saveBiz: async (p, logoData) => { let logo = p.logo; if (logoData) logo = await sb.uploadLogo(me.id, logoData); const r = await sb.saveProfileBiz(me.id, { ...p, logo }); setMyProf(r[0] || null); loadProfs(); say("Podaci su spremljeni ✅"); },
     phoneSend: async ph => { await sb.phoneSend(ph); },
     phoneVerify: async (ph, code) => { await sb.phoneVerify(ph, code); setMyProf(await sb.myProfile(me.id)); loadProfs(); say("Broj telefona je potvrđen ✅"); },
-    renew: async a => { try { const e = await sb.renew(a.id); setAds(x => x.map(y => y.id === a.id ? { ...y, expires: new Date(e).getTime(), expired: false } : y)); say("Oglas je obnovljen na 60 dana ✅"); } catch (e) { say(e.message); } },
+    renew: renewAd,
     setSold: async a => { try { const n = await sb.setSold(a.id, !a.sold); setAds(x => x.map(y => y.id === a.id ? n : y)); say(n.sold ? "Oglas je označen kao prodan" : "Oglas je ponovno u prodaji"); } catch (e) { say(e.message); } },
     delAd: async a => { if (!window.confirm(`Obrisati oglas ${a.make} ${a.model}? To se ne može poništiti.`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say("Brisanje nije uspjelo: " + e.message); } },
     saveProfile: async f => { const m = await sb.updateProfile(me, f); setMe(m); setAds(x => x.map(a => a.owner === m.id ? { ...a, ownerName: m.name, owner_name: m.name } : a)); say("Profil je spremljen ✅"); },
@@ -559,12 +591,12 @@ export default function App() {
     {wide && v !== "oglas" && v !== "uredi" && <header className="dtop"><div className="dti">
       <button className="logo" onClick={() => go("home")}>Vozi<b>.hr</b></button>
       {v !== "home" && v !== "trazi" ? <div className="srch dsr"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div> : <span style={{ flex: 1 }} />}
-      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}</button>)}</nav>
+      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}{k === "profil" && expiring.length > 0 && <em className="dot" />}</button>)}</nav>
       <button className="btn o s" onClick={() => need("oglas")}><Ic n="plus" s={18} w={2.6} />Predaj oglas</button></div></header>}
     {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><span style={{ display: "flex", gap: 8 }}><button className="ib" aria-label="Favoriti" onClick={() => go("favoriti")}><Ic n="heart" fill={favs.length ? "currentColor" : "none"} /></button><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></span></div>
       <div className="h1">Pronađi savršeno vozilo</div><div className="h1s">{pl(live.filter(a => !a.sold).length)} diljem Hrvatske</div>
       <div className="row"><div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div><button className="btn s" style={{ background: "#d4f53c", color: "#0e1438" }} onClick={() => go("trazi")}>Traži</button></div></div>
-      <div className="wrap"><div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>
+      <div className="wrap"><ExpBanner /><div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>
       <button className="promo" onClick={() => need("oglas")}><i><Ic n="plus" s={22} w={2.4} /></i><span><b>Prodaješ vozilo?</b><small>Objavi oglas besplatno za 2 minute</small></span><span className="go"><Ic n="arrow" s={20} /></span></button>
       {live.some(a => a.featured && !a.sold) && <><div className="sec"><Ic n="star" s={16} fill="currentColor" /> Istaknuti oglasi</div><div className="cards">{live.filter(a => a.featured && !a.sold).sort((a, b) => b.featuredUntil - a.featuredUntil).slice(0, 8).map(a => <Card key={a.id} a={a} />)}</div></>}
       <div className="sec">Novi oglasi</div>{!live.length && none("search", "Još nema oglasa. Budi prvi!")}<div className="cards">{live.filter(a => !a.sold).sort((a, b) => b.created - a.created).slice(0, wide ? 12 : 8).map(a => <Card key={a.id} a={a} />)}</div></div></>}
@@ -596,7 +628,7 @@ export default function App() {
     })()}
     {v === "ad" && <Detail />}
     <Suspense fallback={<div className="empty">Učitavanje…</div>}>
-    {v === "oglas" && (me ? <PostForm me={me} onBack={() => goBack()} onPublish={publish} /> : <Auth />)}
+    {v === "oglas" && (me ? <PostForm key={copySrc?.id || "novi"} me={me} onBack={() => { setCopySrc(null); goBack(); }} onPublish={async (...x) => { await publish(...x); setCopySrc(null); }} initial={copySrc || undefined} copy={!!copySrc} /> : <Auth />)}
     {v === "uredi" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && a.owner === me.id ? <PostForm key={a.id} me={me} initial={a} onBack={() => goBack("ad", a.id)} onPublish={saveEdit(a.id)} /> : <Detail />; })()}
     </Suspense>
     {v === "auth" && <Auth />}
@@ -604,16 +636,17 @@ export default function App() {
     {v === "privatnost" && <><Head t="Politika privatnosti" back="home" /><Privacy /></>}
     {v === "uvjeti" && <><Head t="Uvjeti korištenja" back="home" /><Terms /></>}
     {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = live.filter(a => favs.includes(a.id)); return l.length ? <div className="wrap" style={{ paddingTop: 12 }}><div className="cards">{l.map(a => <Card key={a.id} a={a} />)}</div></div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
+    {v === "profil" && me && <div className="wrap" style={{ paddingTop: 0 }}><ExpBanner /></div>}
     {v === "profil" && (me ? <Profile me={me} ads={ads} favs={favs} theme={theme} pickTheme={pickTheme} go={go} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={profApi} /> : <Auth />)}
     {v === "poruke" && (me ? <><Head t="Poruke" /><Inbox me={me} convs={convs} loaded={convLoaded} go={go} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={26} />} /></> : <Auth />)}
-    {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b) => { const m = await sb.sendMsg(c, b); loadConvs(); return m; }, markRead: async c => { await sb.markRead(c); loadConvs(); }, say, blocks, block: blockUser, report: (u, name) => openRep({ user: u, label: name }), review: (u, name) => openRv({ seller: u, name }) }} /> : <Auth />)}
+    {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b, ph) => { const path = ph ? await sb.msgUpload(c, ph) : null; const m = await sb.sendMsg(c, b, path); loadConvs(); return m; }, photo: p => sb.msgPhoto(p), view: (url, alt) => openLb({ photos: [url], start: 0, alt }), markRead: async c => { await sb.markRead(c); loadConvs(); }, say, blocks, block: blockUser, report: (u, name) => openRep({ user: u, label: name }), review: (u, name) => openRv({ seller: u, name }) }} /> : <Auth />)}
     {v === "admin" && (me && isAdmin ? <><Head t="Administracija" back="profil" /><Admin ads={ads} go={go} title={title} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={{ reports: sb.reports.bind(sb), setReport: sb.setReport.bind(sb), visits: sb.visits.bind(sb), feature: adminFeature, verify: async (u, on) => { await sb.verifyPhone(u, on); loadProfs(); say(on ? "Telefon je označen kao potvrđen" : "Oznaka potvrde je uklonjena"); }, profs, users: sb.adminUsers.bind(sb), ban: async (u, on) => { await sb.adminBan(u, on); say(on ? "Korisnik je blokiran" : "Korisnik je odblokiran"); setAds(await sb.ads()); }, delAd: async a => { if (!window.confirm(`Obrisati oglas ${title(a)}?`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say(e.message); } } }} /></> : <><Head t="Administracija" back="home" /><div className="empty">Nemaš pristup.</div></>)}
     {v === "statistika" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && (a.owner === me.id || isAdmin) ? <><Head t={"Statistika · " + title(a)} back="profil" /><div className="wrap" style={{ paddingTop: 14, paddingBottom: 30 }}><div className="box"><Stats ad={a} load={sb.stats.bind(sb)} /></div></div></> : <><Head t="Statistika" back="home" /><div className="empty">{loaded ? "Nemaš pristup." : "Učitavanje…"}</div></>; })()}
-    {v === "prodavac" && <Seller id={view.id} ads={live} me={me} loaded={loaded} back={() => goBack()} Card={Card} prof={profs[view.id]} rating={rates[view.id]}
+    {v === "prodavac" && <Seller id={view.id} ads={live} me={me} loaded={loaded} back={() => goBack()} Card={Card} prof={profs[view.id]} rating={rates[view.id]} resp={resp[view.id] !== undefined ? respText(resp[view.id]) : ""}
       reviews={<SellerReviews seller={view.id} name={(profs[view.id]?.biz && profs[view.id].company) || live.find(a => a.owner === view.id)?.ownerName || "prodavač"} me={me} isAdmin={isAdmin} stamp={rvStamp} onWrite={openRv} api={{ list: sb.reviews.bind(sb), can: sb.canReview.bind(sb), del: async id => { await sb.delReview(id); loadRates(); } }} />} />}
     {!wide && !((v === "oglas" || v === "uredi") && me) && v !== "ad" && v !== "razgovor" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
       <button className="plus" aria-label="Predaj oglas" onClick={() => need("oglas")}><Ic n="plus" s={26} w={2.6} /></button>
-      {[["poruke", "chat", "Poruke"], ["profil", "user", "Profil"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k || (k === "poruke" && v === "razgovor") ? " on" : "")} onClick={() => k === "poruke" ? need(k) : go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} />{k === "poruke" && nUnread > 0 && <em className="nb">{nUnread}</em>}</span>{l}</button>)}</div>}
+      {[["poruke", "chat", "Poruke"], ["profil", "user", "Profil"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k || (k === "poruke" && v === "razgovor") ? " on" : "")} onClick={() => k === "poruke" ? need(k) : go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} />{k === "poruke" && nUnread > 0 && <em className="nb">{nUnread}</em>}{k === "profil" && expiring.length > 0 && <em className="nb dot" />}</span>{l}</button>)}</div>}
     {lb && <Lightbox {...lb} onClose={closeLb} />}
     {rep && <ReportSheet target={rep} onClose={closeRep} onSend={async (reason, note) => { await sb.report({ ad_id: rep.ad_id || null, reported_user: rep.user || null, reason, note: note || null }); say("Hvala! Prijava je poslana administratoru."); closeRep(); }} />}
     {feat && <FeatureInfo onClose={closeFeat} />}

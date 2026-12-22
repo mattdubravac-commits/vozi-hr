@@ -4,6 +4,12 @@ import { Ic } from "./icons.jsx";
 import { eur } from "./data.js";
 
 export const EXTRA_CSS = `
+.expb{display:flex;flex-direction:column;gap:8px;margin:14px 12px 0}.expb>div{display:flex;align-items:center;gap:10px;background:#fff7e0;border:1.5px solid #ffd76a;color:#5c4300;border-radius:16px;padding:10px 8px 10px 12px}.expb>div.x{background:#fdecec;border-color:#f5b5b5;color:#7a1c1c}
+.expb span{flex:1;min-width:0;cursor:pointer}.expb b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.expb small{display:block;font-size:12.5px;opacity:.85}.expb .go{flex:none;border:0;background:#1a1a2e;color:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.expb .cl{flex:none;border:0;background:none;color:inherit;opacity:.6;cursor:pointer;padding:4px;display:flex}
+.nb.dot{min-width:0!important;width:10px!important;height:10px!important;padding:0!important;border-radius:50%!important}nav em.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:4px;padding:0!important;min-width:0!important}
+html.dark .expb>div{background:#33290f;border-color:#6b5414;color:#ffe08a}html.dark .expb>div.x{background:#3a1d22;border-color:#6b2a33;color:#ffb3b3}html.dark .expb .go{background:#d4f53c;color:#0e1438}
+.wide .expb{margin-left:0;margin-right:0}
+.rsp{display:flex;align-items:center;gap:5px;margin-top:8px;color:var(--mut);font-size:13px;font-weight:600}
 .srt{display:flex!important;align-items:center;gap:4px;margin-top:2px;font-weight:700;color:#2b3142!important}html.dark .srt{color:#e6e8f0!important}
 .stars{display:inline-flex;gap:1px;color:#ffb800;vertical-align:-2px}.stars .e{color:#d5d9e4}html.dark .stars .e{color:#3a3f52}
 .rvp{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}.rvp button{border:0;background:none;padding:4px;cursor:pointer;color:#d5d9e4;transition:transform .1s}.rvp button.on{color:#ffb800}.rvp button:active{transform:scale(.9)}.rvl{text-align:center;font-weight:700;color:#5d6478;min-height:20px;margin-bottom:6px}
