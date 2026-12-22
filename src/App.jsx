@@ -166,7 +166,7 @@ button.cb2{border:0;font:inherit;cursor:pointer}.cbar .cb2.wa,.cbar .cb2.vb,.cba
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.fl span{display:block;font-size:11px;font-weight:700;color:#7a8194;letter-spacing:.5px;margin-bottom:4px;text-transform:uppercase}.fl .sel,.fl .in{margin-bottom:10px}
 .ni>span{position:relative}.nb{position:absolute;top:-4px;right:-10px;font-style:normal;background:#d6203a;color:#fff;font-size:10.5px;font-weight:800;border-radius:10px;padding:1px 5px;min-width:17px;text-align:center;border:2px solid #fff}
 html.dark .fbtn{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark .fbtn.on{border-color:#d4f53c}html.dark .fl span{color:#8a90a2}html.dark .nb{border-color:#181b25}
-.pban{display:flex;align-items:center;gap:12px;background:#0e1438;color:#fff;border-radius:16px;padding:12px 14px;margin:0 0 12px}.pban>svg{color:#d4f53c;flex:none}.pban span{flex:1;font-size:13.5px;line-height:1.4}.pban span b{display:block;font-size:14.5px}.pban button{border:0;background:#d4f53c;color:#0e1438;border-radius:12px;padding:9px 13px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;flex:none}html.dark .pban{background:#1c1f2b}
+.pban{display:flex;align-items:center;gap:12px;background:#0e1438;color:#fff;border-radius:16px;padding:12px 14px;margin:0 0 12px}.pban>svg{color:#d4f53c;flex:none}.pban span{flex:1;font-size:13.5px;line-height:1.4}.pban span>b{display:block;font-size:14.5px}.pban button{border:0;background:#d4f53c;color:#0e1438;border-radius:12px;padding:9px 13px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;flex:none}html.dark .pban{background:#1c1f2b}
 .tgl{position:relative;width:48px;height:28px;border-radius:14px;background:#cfd4e0;border:0;flex:none;cursor:pointer;transition:background .2s}.tgl:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}.tgl.on{background:#2952e3}.tgl.on:after{transform:translateX(20px)}html.dark .tgl{background:#3a3f52}html.dark .tgl.on{background:#d4f53c}html.dark .tgl.on:after{background:#0e1438}
 .seller{display:flex;align-items:center;gap:12px}.seller b{display:block;font-size:16px}.seller small{color:#8a90a6;font-size:12.5px}.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .rail2{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 14px;scrollbar-width:none}.rail2::-webkit-scrollbar{display:none}
@@ -264,6 +264,17 @@ export default function App() {
   // Obavijesti na mobitel
   const [pushSt, setPushSt] = useState("off");
   useEffect(() => { pushInit(me ? sb.savePush.bind(sb) : null).then(() => pushState()).then(setPushSt); }, [me?.id]);
+  // Kad se korisnik vrati iz postavki preglednika: ako je sad dopustio obavijesti, odmah ih uključi
+  useEffect(() => {
+    const f = async () => {
+      if (document.visibilityState !== "visible") return;
+      const st = await pushState();
+      if (me && st === "off" && window.Notification && Notification.permission === "granted") { try { await pushOn(sb.savePush.bind(sb)); setPushSt("on"); say("Obavijesti su uključene 🔔"); return; } catch { /* prikaži stanje */ } }
+      setPushSt(st);
+    };
+    document.addEventListener("visibilitychange", f); window.addEventListener("focus", f);
+    return () => { document.removeEventListener("visibilitychange", f); window.removeEventListener("focus", f); };
+  }, [me?.id]);
   const push = {
     state: pushSt, ios: iosNeedsInstall(),
     on: async () => { try { await pushOn(sb.savePush.bind(sb)); setPushSt("on"); say("Obavijesti su uključene 🔔"); } catch (e) { say(e.message); setPushSt(await pushState()); } },
