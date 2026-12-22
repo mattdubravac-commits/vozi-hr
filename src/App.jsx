@@ -229,7 +229,7 @@ export default function App() {
     const to = m => { setMode(m); setErr(""); };
     const submit = async () => {
       const email = f.email.trim().toLowerCase();
-      if (mode === "up" && f.name.trim().length < 2) return setErr("Unesi ime i prezime.");
+      if (mode === "up" && !/^[\p{L}\d._-]{3,20}$/u.test(f.name.trim())) return setErr("Korisničko ime: 3–20 znakova, slova, brojevi i . _ - (bez razmaka).");
       if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("Unesi ispravan email.");
       if (mode !== "reset" && f.pass.length < 6) return setErr("Lozinka mora imati barem 6 znakova.");
       setErr(""); setBusy(true);
@@ -249,11 +249,11 @@ export default function App() {
         {mode === "sent" && <div className="aok"><Ic n="mail" s={30} /></div>}
         <h1 className="ah">{H[0]}</h1><p className="asub">{H[1]}</p>
         {mode === "sent" ? <><p className="asub" style={{ fontSize: 13 }}>Ne vidiš ga? Provjeri i mapu Neželjena pošta (spam).</p><button className="btn ab" onClick={() => to("in")}>Natrag na prijavu</button></> : <>
-          {mode === "up" && F({ k: "name", l: "IME I PREZIME", ic: "user", placeholder: "Ivan Horvat", autoComplete: "name" })}
-          {F({ k: "email", l: "EMAIL", ic: "mail", type: "email", placeholder: "ti@primjer.hr", autoComplete: "email", inputMode: "email" })}
-          {mode === "up" && F({ k: "phone", l: "TELEFON (OPCIONALNO)", ic: "phone", placeholder: "+385 91 123 4567", autoComplete: "tel", inputMode: "tel" })}
+          {mode === "up" && F({ k: "name", l: "KORISNIČKO IME", ic: "user", autoComplete: "username", autoCapitalize: "none" })}
+          {F({ k: "email", l: "EMAIL", ic: "mail", type: "email", autoComplete: "email", inputMode: "email" })}
+          {mode === "up" && F({ k: "phone", l: "TELEFON (OPCIONALNO)", ic: "phone", autoComplete: "tel", inputMode: "tel" })}
           {mode !== "reset" && F({ k: "pass", l: "LOZINKA", ic: "lock", type: show ? "text" : "password", placeholder: mode === "up" ? "Najmanje 6 znakova" : "Tvoja lozinka", autoComplete: mode === "in" ? "current-password" : "new-password" })}
-          {mode === "up" && <p className="anote">Ime i telefon prikazuju se kupcima u tvojim oglasima. Ne koristimo kolačiće za praćenje ni analitiku.</p>}
+          {mode === "up" && <p className="anote">Korisničko ime i telefon prikazuju se kupcima u tvojim oglasima. Ne koristimo kolačiće za praćenje ni analitiku.</p>}
           {err && <div className="err">{err}</div>}
           <button className="btn ab" disabled={busy} onClick={submit}>{busy ? "Trenutak…" : { in: "Prijava", up: "Otvori račun", reset: "Pošalji link" }[mode]}<Ic n="arrow" s={20} /></button>
           {mode === "in" && <button className="alink" onClick={() => to("reset")}>Zaboravio si lozinku?</button>}
