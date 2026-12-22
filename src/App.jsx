@@ -3,7 +3,6 @@ import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { CATS, BODY, BN, eur, FUELS, GEARS, COLORS, KS, pwCheck } from "./data.js";
 import { PwMeter } from "./Profile.jsx";
-import { lang, setLang } from "./i18n.js";
 import { setViewHandler, unwind, openLayer, closeLayer } from "./nav.js";
 const PostForm = lazy(() => import("./PostForm.jsx")); // učitava se tek kad zatreba
 import { DARK_CSS } from "./dark.js";
@@ -12,7 +11,7 @@ import { Profile, Seller, PROFILE_CSS, initials as ini } from "./Profile.jsx";
 import { Inbox, Chat, MSG_CSS, unread } from "./Messages.jsx";
 import { Lightbox, GAL_CSS } from "./Gallery.jsx";
 const BulkImport = lazy(() => import("./Import.jsx").then(m => ({ default: m.BulkImport })));
-import { LoanCalc, Stats, Admin, EXTRA_CSS, ReportSheet, InstallBanner, FeatureInfo, ReviewSheet, SellerReviews, Stars } from "./Extras.jsx";
+import { Stats, Admin, EXTRA_CSS, ReportSheet, InstallBanner, FeatureInfo, ReviewSheet, SellerReviews, Stars } from "./Extras.jsx";
 
 const CE = a => <div className="vph"><Vehicle k={a.cat === 1 && BN[a.body] ? a.body : (CATS.find(c => c[0] === a.cat) || CATS[0])[3]} /></div>;
 const SEED = [];
@@ -376,7 +375,7 @@ export default function App() {
   const Card = ({ a }) => (
     <div className={"card" + (a.sold ? " is-sold" : "") + (a.featured && !a.sold ? " is-feat" : "")} onClick={() => go("ad", a.id)}>
       <div className="ph">{a.photos[0] ? <img src={img0(a)} alt={title(a)} loading="lazy" decoding="async" /> : CE(a)}<div className="price">{eur(a.price)}</div>{a.oldPrice > a.price && !a.sold && <div className="drop">↓ Snižena cijena</div>}{a.featured && !a.sold && <div className="feat"><Ic n="star" s={12} fill="currentColor" />Istaknuto</div>}{a.sold ? <div className="new sold">PRODANO</div> : Date.now() - a.created < 2 * 864e5 && <div className="new">NOVO</div>}</div>
-      <div className="cb"><div className="ct" translate="no">{title(a)}</div>
+      <div className="cb"><div className="ct">{title(a)}</div>
         <div className="tags"><span><Ic n="cal" s={14} />{a.year}</span><span><Ic n="gauge" s={14} />{a.km.toLocaleString("hr-HR")} km</span><span><Ic n="fuel" s={14} />{a.fuel}</span>{a.gear && <span><Ic n="gear" s={14} />{a.gear}</span>}</div>
         <div className="foot"><span><Ic n="pin" s={14} />{a.city}{profs[a.owner]?.biz && <b className="bizb">Autokuća</b>}</span><span><Ic n="clock" s={14} />{ago(a.created)}</span></div></div>
       {a.owner !== me?.id && <button className={"hrt" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={e => { e.stopPropagation(); toggleFav(a.id); }}><Ic n="heart" s={19} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button>}
@@ -385,13 +384,12 @@ export default function App() {
   const Row = ({ a }) => (
     <div className={"rcard" + (a.sold ? " is-sold" : "") + (a.featured && !a.sold ? " is-feat" : "")} onClick={() => go("ad", a.id)}>
       <div className="rph">{a.photos[0] ? <img src={img0(a)} alt={title(a)} loading="lazy" decoding="async" /> : CE(a)}{a.sold ? <i className="rb2 s">PRODANO</i> : a.featured ? <i className="rb2 f"><Ic n="star" s={10} fill="currentColor" />Istaknuto</i> : Date.now() - a.created < 2 * 864e5 && <i className="rb2 n">NOVO</i>}</div>
-      <div className="rbd"><div className="rt" translate="no">{title(a)}</div>
+      <div className="rbd"><div className="rt">{title(a)}</div>
         <div className="rs">{[a.year + ".", a.km.toLocaleString("hr-HR") + " km", a.fuel, a.gear].filter(Boolean).join(" · ")}</div>
         <div className="rp">{eur(a.price)}{a.oldPrice > a.price && !a.sold && <s>{eur(a.oldPrice)}</s>}</div>
         <div className="rf"><span><Ic n="pin" s={13} />{a.city}{profs[a.owner]?.biz && <b className="bizb">Autokuća</b>}</span><span>{ago(a.created)}</span></div></div>
       {a.owner !== me?.id && <button className={"rh" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={e => { e.stopPropagation(); toggleFav(a.id); }}><Ic n="heart" s={18} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button>}
     </div>);
-  const LangBtn = () => <button className="ib lng" translate="no" title={lang === "en" ? "Hrvatski" : "English"} aria-label={lang === "en" ? "Hrvatski" : "English"} onClick={() => setLang(lang === "en" ? "hr" : "en")}>{lang === "en" ? "HR" : "EN"}</button>;
   const Head = ({ t, back }) => <div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}><span style={{ display: "flex", alignItems: "center", gap: 10 }}>{back && <span style={{ cursor: "pointer", display: "flex" }} onClick={() => goBack(back)}><Ic n="back" /></span>}{t}</span></div></div></div>;
 
   // AUTH – prijava, registracija, zaboravljena lozinka
@@ -510,14 +508,13 @@ export default function App() {
       <button className="btn g" onClick={sold}><Ic n={a.sold ? "undo" : "tag"} s={18} />{a.sold ? "Vrati u prodaju" : "Označi kao prodano"}</button>
       <button className="lnk red" onClick={del}><Ic n="trash" s={16} />Obriši oglas</button></div>
       : isAdmin && <div className="box own"><div className="bt">Administrator</div><button className="btn g" onClick={() => go("statistika", a.id)}><Ic n="eye" s={18} />Statistika oglasa</button><button className="btn g" onClick={() => adminFeature(a, a.featured ? 0 : 7)}><Ic n="star" s={18} />{a.featured ? "Ukloni isticanje" : "Istakni 7 dana"}</button><button className="lnk red" onClick={del}><Ic n="trash" s={16} />Obriši oglas (admin)</button></div>;
-    const loan = !a.sold && a.cat !== 4 && a.price >= 1000 && <LoanCalc price={a.price} />;
     const specBox = <div className="box"><div className="bt">Specifikacije</div><div className="sp">{specs.map(([ic, k, v]) => <div key={k}><span className="si"><Ic n={ic} s={18} /></span><span><small>{k}</small><b>{v}</b></span></div>)}</div>
       {dt.vin && <div className="vin"><span><small>Broj šasije (VIN)</small><b>{dt.vin}</b></span><button className="lnk" onClick={() => { navigator.clipboard?.writeText(dt.vin).then(() => say("VIN je kopiran"), () => { }); }}>Kopiraj</button></div>}
       {flags.length > 0 && <div className="flg">{flags.map(x => <span key={x}><Ic n="check" s={14} w={3} />{x}</span>)}</div>}</div>;
     const eqBox = a.equip?.length > 0 && <div className="box"><div className="bt">Oprema ({a.equip.length})</div><div className="eqg">{a.equip.map(x => <span key={x}><Ic n="check" s={15} w={2.6} />{x}</span>)}</div></div>;
     const bp = profs[a.owner];
     const repBtn = !mine && <button className="lnk rep" onClick={() => openRep({ ad_id: a.id, label: title(a) })}><Ic n="flag" s={15} />Prijavi oglas</button>;
-    const descBox = a.desc && <div className="box"><div className="bt">Opis</div><div className={"desc" + (long && !more ? " clamp" : "")} translate="no">{a.desc}</div>{long && <button className="lnk" onClick={() => setMore(!more)}>{more ? "Prikaži manje" : "Prikaži više"}<Ic n="down" s={16} w={2.4} /></button>}</div>;
+    const descBox = a.desc && <div className="box"><div className="bt">Opis</div><div className={"desc" + (long && !more ? " clamp" : "")}>{a.desc}</div>{long && <button className="lnk" onClick={() => setMore(!more)}>{more ? "Prikaži manje" : "Prikaži više"}<Ic n="down" s={16} w={2.4} /></button>}</div>;
     const msgTo = async () => {
       if (!me) { say("Prijavi se da pošalješ poruku."); return go("auth", "ad~" + a.id); }
       try { const c = await sb.startConv(a.id, me.id); sb.contact(a.id, "msg"); setConvs(x => x.some(y => y.id === c.id) ? x : [c, ...x]); go("razgovor", c.id); } catch (e) { say(e.message); }
@@ -532,9 +529,9 @@ export default function App() {
         <div className="row"><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer"><Ic n="chat" s={18} />WhatsApp</a><a className="cb2 vb" href={vbUrl}><Ic n="chat" s={18} />Viber</a></div></div>}
       {!mine && !a.sold && <button className="btn g" style={{ marginTop: 12, marginBottom: 0 }} onClick={msgTo}><Ic n="chat" s={18} />Pošalji poruku</button>}</div>;
     const safe = <div className="note safe"><Ic n="shield" s={20} /><span><b>Kupuj sigurno</b>Nikad ne plaćaj unaprijed prije nego što vidiš vozilo i dokumente. Pregledaj vozilo uživo, po mogućnosti u servisu.</span></div>;
-    if (wide) return <div className="wrap dlay"><div className="dmain">{gal}{specBox}{eqBox}{descBox}</div><aside className="dside">{head}{soldNote}{own}{seller}{loan}{safe}{repBtn}</aside></div>;
+    if (wide) return <div className="wrap dlay"><div className="dmain">{gal}{specBox}{eqBox}{descBox}</div><aside className="dside">{head}{soldNote}{own}{seller}{safe}{repBtn}</aside></div>;
     return (<>{gal}
-      <div className="pad">{head}{soldNote}{own}{specBox}{eqBox}{descBox}{seller}{loan}{safe}{repBtn}</div>
+      <div className="pad">{head}{soldNote}{own}{specBox}{eqBox}{descBox}{seller}{safe}{repBtn}</div>
     </>);
   };
 
@@ -562,9 +559,9 @@ export default function App() {
     {wide && v !== "oglas" && v !== "uredi" && <header className="dtop"><div className="dti">
       <button className="logo" onClick={() => go("home")}>Vozi<b>.hr</b></button>
       {v !== "home" && v !== "trazi" ? <div className="srch dsr"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div> : <span style={{ flex: 1 }} />}
-      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}</button>)}</nav><LangBtn />
+      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}</button>)}</nav>
       <button className="btn o s" onClick={() => need("oglas")}><Ic n="plus" s={18} w={2.6} />Predaj oglas</button></div></header>}
-    {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><span style={{ display: "flex", gap: 8 }}><LangBtn /><button className="ib" aria-label="Favoriti" onClick={() => go("favoriti")}><Ic n="heart" fill={favs.length ? "currentColor" : "none"} /></button><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></span></div>
+    {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><span style={{ display: "flex", gap: 8 }}><button className="ib" aria-label="Favoriti" onClick={() => go("favoriti")}><Ic n="heart" fill={favs.length ? "currentColor" : "none"} /></button><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></span></div>
       <div className="h1">Pronađi savršeno vozilo</div><div className="h1s">{pl(live.filter(a => !a.sold).length)} diljem Hrvatske</div>
       <div className="row"><div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div><button className="btn s" style={{ background: "#d4f53c", color: "#0e1438" }} onClick={() => go("trazi")}>Traži</button></div></div>
       <div className="wrap"><div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>

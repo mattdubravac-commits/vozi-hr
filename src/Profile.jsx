@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { Ic } from "./icons.jsx";
 import { eur, resize, pwCheck, pwScore } from "./data.js";
-import { lang, setLang } from "./i18n.js";
 import { openLayer, closeLayer } from "./nav.js";
 
 const GEN = ["siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"];
@@ -152,8 +151,6 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
       <div className="sttl">IZGLED</div>
       <div className="slist"><div className="sblock"><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div></div>
-      <div className="sttl">JEZIK</div>
-      <div className="slist"><div className="sblock"><div className="seg" translate="no">{[["hr", "Hrvatski"], ["en", "English"]].map(([k, l]) => <button key={k} className={lang === k ? "on" : ""} onClick={() => lang !== k && setLang(k)}>{l}</button>)}</div></div></div>
       <div className="sttl">OSTALO</div>
       <div className="slist">
         <button onClick={() => go("uvjeti")}><span className="si2"><Ic n="shield" s={18} /></span><span className="sx">Uvjeti korištenja</span><span className="chev"><Ic n="back" s={18} /></span></button>

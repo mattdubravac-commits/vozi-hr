@@ -4,7 +4,6 @@ import { Ic } from "./icons.jsx";
 import { eur } from "./data.js";
 
 export const EXTRA_CSS = `
-.ib.lng{font:inherit;font-weight:800;font-size:13px;letter-spacing:.5px}.dtop .ib.lng{background:rgba(255,255,255,.14);color:#fff;border:0;width:40px;height:40px;border-radius:12px;cursor:pointer;margin-left:6px}
 .srt{display:flex!important;align-items:center;gap:4px;margin-top:2px;font-weight:700;color:#2b3142!important}html.dark .srt{color:#e6e8f0!important}
 .stars{display:inline-flex;gap:1px;color:#ffb800;vertical-align:-2px}.stars .e{color:#d5d9e4}html.dark .stars .e{color:#3a3f52}
 .rvp{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}.rvp button{border:0;background:none;padding:4px;cursor:pointer;color:#d5d9e4;transition:transform .1s}.rvp button.on{color:#ffb800}.rvp button:active{transform:scale(.9)}.rvl{text-align:center;font-weight:700;color:#5d6478;min-height:20px;margin-bottom:6px}
@@ -55,10 +54,6 @@ html.dark .rcard{background:#1c1f2b;box-shadow:none}html.dark .rph{background:#2
 html.dark .bizb{background:#22305e;color:#a9bbff}html.dark .flg span{background:#173322;color:#6ee7a0}html.dark .bizi{color:#a3a9bd}html.dark .vtel{color:#6ee7a0}html.dark .seller b svg{color:#d4f53c}
 html.dark .fchk button,html.dark .rsn button{background:#1c1f2b;border-color:#2c3040;color:#e6e8f0}html.dark .fchk button.on{background:#d4f53c;border-color:#d4f53c;color:#0e1438}html.dark .rsn button.on{border-color:#d4f53c}html.dark .rsn button.on i{border-color:#d4f53c}
 html.dark .inst{background:#1c1f2b}html.dark .vis .lst div{border-color:#2c3040}html.dark .rpt{background:#1c1f2b}html.dark .rpt .ab button{background:#2c3040;color:#e8eaf0}html.dark .rpt .ab button.red{background:#3a1d22;color:#ff8a8a}html.dark .rpt .ab button.grn{background:#173322;color:#6ee7a0}
-.loan .lrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:4px}.loan label{display:block;font-size:12px;color:var(--mut);font-weight:600}
-.loan input,.loan select{width:100%;box-sizing:border-box;margin-top:4px;border:1.5px solid #e3e6ee;border-radius:12px;padding:10px;font:inherit;font-size:15px;background:#fff;color:inherit}
-.loan .lres{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:12px;background:#f2f4f8;border-radius:14px;padding:12px 14px}.loan .lres b{font-size:22px;color:#2952e3}.loan .lres small{color:var(--mut);font-size:12px;line-height:1.4;text-align:right}
-.loan .lnote{font-size:11.5px;color:var(--mut);margin-top:8px;line-height:1.4}
 .oldp{text-decoration:line-through;color:var(--mut);font-weight:600;font-size:14px;margin-left:8px}.dropb{display:inline-flex;align-items:center;gap:4px;background:#e8f8ee;color:#138a43;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;margin-top:6px}
 .card .drop{position:absolute;left:10px;bottom:10px;background:#16a34a;color:#fff;border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:800}
 .st-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st-tiles div{background:#f2f4f8;border-radius:14px;padding:12px 10px;text-align:center}.st-tiles b{display:block;font-size:22px}.st-tiles span{font-size:12px;color:var(--mut)}
@@ -78,28 +73,13 @@ html.dark .inst{background:#1c1f2b}html.dark .vis .lst div{border-color:#2c3040}
 .adm .tag{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;background:#fde8e8;color:#c62828}.adm .tag.b{background:#e7ecfd;color:#2952e3}.adm .tag.g{background:#eef0f5;color:#6b7280}
 .blk{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;padding:14px;color:var(--mut);font-size:14px}.blk button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;cursor:pointer}
 .cmenu{position:absolute;right:10px;top:54px;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:6px;z-index:30;min-width:200px}.cmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:11px 12px;border-radius:10px;font:inherit;font-size:14.5px;cursor:pointer;color:#1a1a2e;text-align:left}.cmenu button:hover{background:#f2f4f8}.cmenu button.red{color:#c62828}
-html.dark .loan input,html.dark .loan select,html.dark .adm .ain,html.dark .adm .tabs2 button{background:#1c1f2b;border-color:#2c3040;color:#e8eaf0}html.dark .loan .lres,html.dark .st-tiles div{background:#1c1f2b}html.dark .loan .lres b{color:#d4f53c}
+html.dark .adm .ain,html.dark .adm .tabs2 button{background:#1c1f2b;border-color:#2c3040;color:#e8eaf0}html.dark .st-tiles div{background:#1c1f2b}html.dark .loan .lres b{color:#d4f53c}
 html.dark .st-bars i{background:#d4f53c}html.dark .st-bars i.z{background:#2c3040}html.dark .st-bars button.on i,html.dark .st-bars button:hover i{background:#eaff7a}html.dark .st-bars em{background:#e8eaf0;color:#12141c}html.dark .st-bars{border-color:#2c3040}html.dark .st-tbl td{border-color:#2c3040}
 html.dark .adm .kpi div,html.dark .adm .arow{background:#1c1f2b}html.dark .adm .arow .at{background:#2c3040}html.dark .adm .arow .ab button{background:#2c3040;color:#e8eaf0}html.dark .adm .arow .ab button.red{background:#3a1d22;color:#ff8a8a}html.dark .adm .arow .ab button.grn{background:#173322;color:#6ee7a0}html.dark .adm .tabs2 button.on{background:#d4f53c;color:#0e1438;border-color:#d4f53c}
 html.dark .cmenu{background:#1c1f2b}html.dark .cmenu button{color:#e8eaf0}html.dark .cmenu button:hover{background:#2c3040}html.dark .cmenu button.red{color:#ff8a8a}html.dark .dropb{background:#173322;color:#6ee7a0}
 `;
 
 // ===== 8. Kalkulator kredita / leasinga =====
-export function LoanCalc({ price }) {
-  const [dp, setDp] = useState(20), [mo, setMo] = useState(60), [ir, setIr] = useState(6.5);
-  const P = Math.max(0, price * (1 - dp / 100)), r = ir / 100 / 12;
-  const rate = !P ? 0 : r ? (P * r) / (1 - Math.pow(1 + r, -mo)) : P / mo;
-  const total = rate * mo + price * dp / 100;
-  return <div className="box loan"><div className="bt">Izračun rate kredita</div>
-    <div className="lrow">
-      <label>Učešće<select value={dp} onChange={e => setDp(+e.target.value)}>{[0, 10, 20, 30, 40, 50].map(x => <option key={x} value={x}>{x} %</option>)}</select></label>
-      <label>Rok otplate<select value={mo} onChange={e => setMo(+e.target.value)}>{[12, 24, 36, 48, 60, 72, 84].map(x => <option key={x} value={x}>{x} mj.</option>)}</select></label>
-      <label>Kamata<input type="number" inputMode="decimal" min="0" max="30" step="0.1" value={ir} onChange={e => setIr(Math.min(30, Math.max(0, +e.target.value || 0)))} /></label>
-    </div>
-    <div className="lres"><span><small style={{ display: "block", textAlign: "left" }}>Mjesečna rata</small><b>{eur(Math.round(rate))}</b></span><small>Učešće {eur(Math.round(price * dp / 100))}<br />Ukupno {eur(Math.round(total))}</small></div>
-    <div className="lnote">Okvirni izračun uz fiksnu godišnju kamatu u %. Točnu ponudu daje banka ili leasing kuća.</div>
-  </div>;
-}
 
 // ===== 10. Statistika oglasa =====
 const dshort = d => { const x = new Date(d); return x.getDate() + "." + (x.getMonth() + 1) + "."; };
@@ -144,7 +124,7 @@ export function Admin({ ads, api, thumb, go, title }) {
     {tab === "vis" && <Visits load={api.visits} />}
     {tab === "reps" && <>{(reps || []).filter(r => showDone || r.status === "open").map(r => { const ad = ads.find(a => a.id === r.ad_id), ru = name(r.reported_user || ad?.owner), by = name(r.reporter);
       return <div key={r.id} className={"rpt" + (r.status === "done" ? " done" : "")}><div className="rh"><span>{new Date(r.created_at).toLocaleString("hr-HR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })} · prijavio {by?.name || "korisnik"}</span><span>{r.status === "done" ? "RIJEŠENO" : "NOVO"}</span></div>
-        <b>{r.reason}</b><div className="cm">{ad ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => go("ad", ad.id)}>Oglas: {title(ad)}</a> : r.ad_id ? "Oglas je obrisan" : <>Korisnik: {ru?.name || "?"} ({ru?.email || ""})</>}</div>{r.note && <p translate="no">{r.note}</p>}
+        <b>{r.reason}</b><div className="cm">{ad ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => go("ad", ad.id)}>Oglas: {title(ad)}</a> : r.ad_id ? "Oglas je obrisan" : <>Korisnik: {ru?.name || "?"} ({ru?.email || ""})</>}</div>{r.note && <p>{r.note}</p>}
         <div className="ab">{r.status === "open" ? <button className="grn" onClick={async () => { await api.setReport(r.id, "done"); loadR(); }}>Riješeno</button> : <button onClick={async () => { await api.setReport(r.id, "open"); loadR(); }}>Vrati</button>}
           {ad && <button className="red" onClick={async () => { await api.delAd(ad); }}>Obriši oglas</button>}
           {ru && !ru.admin && (ru.banned ? <button className="grn" onClick={() => ban(ru, false)}>Odblokiraj {ru.name}</button> : <button className="red" onClick={() => ban(ru, true)}>Blokiraj {ru.name}</button>)}</div></div>; })}
@@ -248,6 +228,6 @@ export function SellerReviews({ seller, name, me, isAdmin, api, onWrite, stamp }
     {n > 0 && <div className="rvs"><div className="big"><b>{avg.toLocaleString("hr-HR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}</b><Stars v={avg} /><small>{n} {n === 1 ? "ocjena" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "ocjene" : "ocjena"}</small></div>
       <div className="dist">{[5, 4, 3, 2, 1].map(k => { const c = list.filter(r => r.stars === k).length; return <div key={k}>{k}<i><em style={{ width: (c / n) * 100 + "%" }} /></i>{c}</div>; })}</div></div>}
     {can && <button className="btn g rvbtn" onClick={() => onWrite({ seller, name, mine })}><Ic n="star" s={18} />{mine ? "Uredi svoju ocjenu" : "Ocijeni prodavača"}</button>}
-    {list.map(r => <div key={r.id} className="rvi"><div className="h"><span><b>{r.author_name || "Korisnik"}</b> <Stars v={r.stars} s={13} /></span><time>{new Date(r.created_at).toLocaleDateString("hr-HR")}</time></div>{r.body && <p translate="no">{r.body}</p>}
+    {list.map(r => <div key={r.id} className="rvi"><div className="h"><span><b>{r.author_name || "Korisnik"}</b> <Stars v={r.stars} s={13} /></span><time>{new Date(r.created_at).toLocaleDateString("hr-HR")}</time></div>{r.body && <p>{r.body}</p>}
       {(isAdmin || (me && r.author === me.id)) && <button className="lnk" onClick={() => del(r)}>Obriši</button>}</div>)}</>;
 }

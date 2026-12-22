@@ -32,7 +32,7 @@ export function Inbox({ me, convs, loaded, go, thumb }) {
     {!loaded ? <div className="mhint">Učitavanje…</div> : !convs.length ? null
       : convs.map(c => { const o = other(c, me), nw = unread(c, me); return <button key={c.id} className={"crow" + (nw ? " unr" : "")} onClick={() => go("razgovor", c.id)}>
         <span className="cth">{thumb(c)}<i>{initials(o.name)}</i></span>
-        <span className="cx"><b><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.name}</span><time>{when(c.last_at)}</time></b><small translate="no">{c.ad_title || "Oglas je obrisan"}{c.ad_price ? " · " + eur(c.ad_price) : ""}</small><span>{c.last_text ? (c.last_sender === me.id ? "Ti: " : "") + c.last_text : "Nema poruka"}</span></span>
+        <span className="cx"><b><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.name}</span><time>{when(c.last_at)}</time></b><small>{c.ad_title || "Oglas je obrisan"}{c.ad_price ? " · " + eur(c.ad_price) : ""}</small><span>{c.last_text ? (c.last_sender === me.id ? "Ti: " : "") + c.last_text : "Nema poruka"}</span></span>
         {nw && <span className="dot" />}</button>; })}
   </div>;
 }
@@ -63,7 +63,7 @@ export function Chat({ me, conv, back, openAd, thumb, api }) {
     <div className="msgs">
       {list === null ? <div className="mhint">Učitavanje…</div> : !list.length && <div className="mhint">Napiši poruku za {conv.ad_title}.<br />Ne šalji novac unaprijed i dogovori pregled vozila uživo.</div>}
       {(list || []).map(m => { const d = new Date(m.created_at).toLocaleDateString("hr-HR", { day: "numeric", month: "long" }); const show = d !== day; day = d;
-        return <div key={m.id} style={{ display: "contents" }}>{show && <div className="mday">{d}</div>}<div className={"bub" + (m.sender === me.id ? " me" : "")} translate="no">{m.body}<time>{new Date(m.created_at).toLocaleTimeString("hr-HR", { hour: "2-digit", minute: "2-digit" })}</time></div></div>; })}
+        return <div key={m.id} style={{ display: "contents" }}>{show && <div className="mday">{d}</div>}<div className={"bub" + (m.sender === me.id ? " me" : "")}>{m.body}<time>{new Date(m.created_at).toLocaleTimeString("hr-HR", { hour: "2-digit", minute: "2-digit" })}</time></div></div>; })}
       <div ref={end} />
     </div>
     {list && !list.length && conv.buyer === me.id && <div className="qmsg">{QUICK.map(q => <button key={q} onClick={() => send(q)}>{q}</button>)}</div>}
