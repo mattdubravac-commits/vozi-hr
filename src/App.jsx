@@ -1,12 +1,15 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
-import { CATS, BODY, BN, eur } from "./data.js";
+import { CATS, BODY, BN, eur, FUELS, GEARS } from "./data.js";
 import { setViewHandler, unwind, openLayer, closeLayer } from "./nav.js";
 import PostForm from "./PostForm.jsx";
 import { DARK_CSS } from "./dark.js";
 import { Privacy, Terms, LEGAL_CSS } from "./Legal.jsx";
 import { Profile, Seller, PROFILE_CSS, initials as ini } from "./Profile.jsx";
+import { Inbox, Chat, MSG_CSS, unread } from "./Messages.jsx";
+import { Lightbox, GAL_CSS } from "./Gallery.jsx";
+import { pushInit, pushOn, pushOff, pushState, iosNeedsInstall } from "./push.js";
 
 const CE = a => <div className="vph"><Vehicle k={a.cat === 1 && BN[a.body] ? a.body : (CATS.find(c => c[0] === a.cat) || CATS[0])[3]} /></div>;
 const SEED = [];
@@ -65,7 +68,7 @@ const sb = {
       const b = await (await fetch(p)).blob(); const path = `${me.id}/${Date.now()}-${i}.jpg`;
       await this.req("/storage/v1/object/ad-photos/" + path, { method: "POST", body: b, headers: { "Content-Type": "image/jpeg" } }); urls.push(`${SB}/storage/v1/object/public/ad-photos/${path}`);
     }
-    const row = { cat: f.cat, make: f.make, model: f.model, year: f.year, km: f.km, fuel: f.fuel, gear: f.gear, price: f.price, city: f.city, phone: f.phone, descr: f.desc, photos: urls, owner_name: me.name, owner_email: me.email };
+    const row = { cat: f.cat, make: f.make, model: f.model, year: f.year, km: f.km, fuel: f.fuel, gear: f.gear, price: f.price, city: f.city, phone: f.phone, descr: f.desc, photos: urls, owner_name: me.name };
     const send = json => id ? this.req(`/rest/v1/ads?id=eq.${id}`, { method: "PATCH", json, headers: { Prefer: "return=representation" } }) : this.req("/rest/v1/ads", { method: "POST", json, headers: { Prefer: "return=representation" } });
     const extra = id ? { body: f.cat === 1 && f.body ? f.body : null, reg_month: f.month ? +f.month : null } : { ...(f.cat === 1 && f.body ? { body: f.body } : {}), ...(f.month ? { reg_month: +f.month } : {}) };
     let r;
@@ -89,6 +92,21 @@ const sb = {
     catch (e) { throw /delete_account|function|404/i.test(e.message) ? new Error("Brisanje računa još nije uključeno u bazi (supabase/delete_account.sql).") : e; }
     this.out();
   },
+  // Pregledi oglasa (jednom po oglasu u sesiji; vlasnik se ne broji)
+  addView(id) { const k = "vozi_v_" + id; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, 1); } catch { /* bez sessionStorage */ } this.req("/rest/v1/rpc/add_view", { method: "POST", json: { ad: id } }).catch(() => { }); },
+  // Poruke
+  convs() { return this.req("/rest/v1/conversations?select=*&order=last_at.desc"); },
+  async startConv(adId, uid) {
+    const ex = await this.req(`/rest/v1/conversations?select=*&ad_id=eq.${adId}&buyer=eq.${uid}`);
+    if (ex[0]) return ex[0];
+    const r = await this.req("/rest/v1/conversations", { method: "POST", json: { ad_id: adId }, headers: { Prefer: "return=representation" } }).catch(e => { throw new Error(/relation|conversations|does not exist/i.test(e.message) ? "Poruke još nisu uključene u bazi." : e.message); });
+    return r[0];
+  },
+  msgs(c) { return this.req(`/rest/v1/messages?select=*&conv=eq.${c}&order=created_at.asc&limit=500`); },
+  async sendMsg(c, body) { return (await this.req("/rest/v1/messages", { method: "POST", json: { conv: c, body }, headers: { Prefer: "return=representation" } }))[0]; },
+  savePush(e, p, a) { return this.req("/rest/v1/rpc/save_push_sub", { method: "POST", json: { sub_endpoint: e, sub_p256dh: p, sub_auth: a } }); },
+  removePush(e) { return this.req("/rest/v1/rpc/remove_push_sub", { method: "POST", json: { sub_endpoint: e } }); },
+  markRead(c) { return this.req("/rest/v1/rpc/mark_read", { method: "POST", json: { c } }).catch(() => { }); },
   delAd(id) { return this.req(`/rest/v1/ads?id=eq.${id}`, { method: "DELETE" }); },
   async favs() { return (await this.req("/rest/v1/favorites?select=ad_id")).map(x => x.ad_id); },
   fav(id, on) { return on ? this.req(`/rest/v1/favorites?ad_id=eq.${id}`, { method: "DELETE" }) : this.req("/rest/v1/favorites", { method: "POST", json: { ad_id: id } }); },
@@ -142,6 +160,14 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .sp div{display:flex;align-items:center;gap:10px}.si{width:34px;height:34px;border-radius:10px;background:#e6ebff;color:#2952e3;display:flex;align-items:center;justify-content:center;flex:none}
 .desc{white-space:pre-wrap;line-height:1.55;font-size:14.5px}.desc.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .lnk{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:4px;padding:10px 0 0}.lnk.red{color:#d6203a;margin:4px auto 0;padding:6px}
+.gal.gtrack{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.gal.gtrack::-webkit-scrollbar{display:none}.gal.gtrack img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;cursor:zoom-in}
+button.cb2{border:0;font:inherit;cursor:pointer}.cbar .cb2.wa,.cbar .cb2.vb,.cbar .cb2.ms{flex:0 0 66px;padding:7px 6px}.cb2.ms{flex-direction:column;gap:2px;background:#eef8c4;color:#3d5a00}html.dark .cb2.ms{background:#2b3312!important;color:#d4f53c!important}
+.fbtn{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #e0e4ee;background:#fff;border-radius:12px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;color:#2b3142;cursor:pointer;margin-bottom:12px}.fbtn.on{border-color:#0e1438}.fbtn em{font-style:normal;background:#d4f53c;color:#0e1438;border-radius:10px;padding:1px 7px;font-size:12px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.fl span{display:block;font-size:11px;font-weight:700;color:#7a8194;letter-spacing:.5px;margin-bottom:4px;text-transform:uppercase}.fl .sel,.fl .in{margin-bottom:10px}
+.ni>span{position:relative}.nb{position:absolute;top:-4px;right:-10px;font-style:normal;background:#d6203a;color:#fff;font-size:10.5px;font-weight:800;border-radius:10px;padding:1px 5px;min-width:17px;text-align:center;border:2px solid #fff}
+html.dark .fbtn{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark .fbtn.on{border-color:#d4f53c}html.dark .fl span{color:#8a90a2}html.dark .nb{border-color:#181b25}
+.pban{display:flex;align-items:center;gap:12px;background:#0e1438;color:#fff;border-radius:16px;padding:12px 14px;margin:0 0 12px}.pban>svg{color:#d4f53c;flex:none}.pban span{flex:1;font-size:13.5px;line-height:1.4}.pban span b{display:block;font-size:14.5px}.pban button{border:0;background:#d4f53c;color:#0e1438;border-radius:12px;padding:9px 13px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;flex:none}html.dark .pban{background:#1c1f2b}
+.tgl{position:relative;width:48px;height:28px;border-radius:14px;background:#cfd4e0;border:0;flex:none;cursor:pointer;transition:background .2s}.tgl:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}.tgl.on{background:#2952e3}.tgl.on:after{transform:translateX(20px)}html.dark .tgl{background:#3a3f52}html.dark .tgl.on{background:#d4f53c}html.dark .tgl.on:after{background:#0e1438}
 .seller{display:flex;align-items:center;gap:12px}.seller b{display:block;font-size:16px}.seller small{color:#8a90a6;font-size:12.5px}.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .rail2{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 14px;scrollbar-width:none}.rail2::-webkit-scrollbar{display:none}
 .mc{flex:0 0 46%;background:#fff;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 3px 12px rgba(20,30,70,.07)}.mph{height:100px}.mph img{width:100%;height:100%;object-fit:cover}.mph .vph .veh{width:80%}.mb{padding:9px 10px 11px}.mb b{display:block;color:#2952e3;font-size:15px}.mb span{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mb small{color:#8a90a6;font-size:11.5px}
@@ -184,7 +210,7 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .lsheet{position:fixed;inset:0;z-index:80;background:#f2f4f7;overflow:auto}.lsh{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;font-size:17px}.lsheet .legal{padding-bottom:40px}html.dark .lsheet{background:#12141c}html.dark .lsh{background:#1c1f2b}.adel{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px auto 10px;border:0;background:none;font:inherit;font-size:14px;color:#8a90a2;cursor:pointer;padding:8px}.delbox{border:1.5px solid #f3c2ca}.delbox p{font-size:14px;color:#5b6275;margin:6px 0 14px;line-height:1.45}.btn.delyes{background:#d6203a;color:#fff}html.dark .delbox{border-color:#5a2630!important}html.dark .delbox p{color:#9aa1b5}.aor{display:flex;align-items:center;gap:12px;color:#8a90a2;font-size:13px;margin:20px 0 14px}.aor:before,.aor:after{content:"";flex:1;height:1px;background:#e6e9f0}.agoog{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:15px;border:1.5px solid #dfe3ec;border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:16px;color:#1f2433;cursor:pointer}html.dark .agoog{background:#12141c!important;border-color:#2a2f40!important;color:#fff!important}html.dark .aor:before,html.dark .aor:after{background:#2a2f40}.acheck{display:flex;gap:10px;align-items:center;font-size:15px;margin:4px 0 10px;cursor:pointer}.acheck input{width:22px;height:22px;accent-color:#0e1438;margin:0;flex:none}.alegal{font-size:13px;color:#8a90a2}.alegal .alink{font-weight:600}.anote .alink{font-size:inherit}.aok{width:62px;height:62px;border-radius:50%;background:#eef8c4;color:#4d6100;display:flex;align-items:center;justify-content:center;margin:22px 0 8px}`;
 
 // Adrese ekrana (/oglas/123) – da tipka natrag i dijeljeni linkovi rade (Netlify: public/_redirects)
-const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", lozinka: "nova-lozinka", privatnost: "privatnost", uvjeti: "uvjeti", prodavac: "prodavac", favoriti: "favoriti", profil: "profil" };
+const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", lozinka: "nova-lozinka", privatnost: "privatnost", uvjeti: "uvjeti", prodavac: "prodavac", poruke: "poruke", razgovor: "razgovor", favoriti: "favoriti", profil: "profil" };
 const BACK = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 const toPath = ({ n, id }) => "/" + ROUTES[n] + (id && n !== "home" ? "/" + encodeURIComponent(id) : "");
 // Stari linkovi s #/ (npr. #/oglas/123) i dalje rade
@@ -211,7 +237,11 @@ export default function App() {
   const [view, setView] = useState(() => { const v = history.state?.view || fromPath(); history.replaceState({ ...history.state, view: v, idx: history.state?.idx || 0 }, "", toPath(v)); return v; });
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setViewHandler(st => { const v = st?.view || fromPath(); setView(v); const y = st?.y || 0; requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))); }), []);
-  const [q, setQ] = useState(""); const [cat, setCat] = useState(0); const [sort, setSort] = useState("new"); const [pmax, setPmax] = useState(""); const [fuel, setFuel] = useState(""); const [body, setBody] = useState("");
+  const [q, setQ] = useState(""); const [cat, setCat] = useState(0); const [sort, setSort] = useState("new"); const [body, setBody] = useState("");
+  // Filteri pretrage
+  const F0 = { pmin: "", pmax: "", ymin: "", ymax: "", kmax: "", fuel: "", gear: "", city: "" };
+  const [fl, setFl] = useState(F0); const setF = (k, v) => setFl(o => ({ ...o, [k]: v })); const [fOpen, setFOpen] = useState(false);
+  const nF = Object.values(fl).filter(Boolean).length;
   const [toast, setToast] = useState(""); const tm = useRef();
   const say = m => { setToast(m); clearTimeout(tm.current); tm.current = setTimeout(() => setToast(""), 2400); };
   // Novi ekran = novi unos u povijesti (replace: zamijeni trenutni, npr. nakon objave)
@@ -227,6 +257,22 @@ export default function App() {
   const loadFavs = async () => { if (!sb.session()) return setFavs([]); try { setFavs(await sb.favs()); } catch { } };
   useEffect(() => { loadAds(); }, []);
   useEffect(() => { loadFavs(); }, [me?.id]);
+  // Razgovori: učitaj pri prijavi, svakih 30 s i kad se aplikacija vrati u prvi plan (stanje se mijenja samo ako ima novosti)
+  const [convs, setConvs] = useState([]); const [convLoaded, setConvLoaded] = useState(false); const convKey = useRef("");
+  const loadConvs = async () => { if (!sb.session()) { convKey.current = ""; setConvs([]); return; } try { const c = await sb.convs(); const k = JSON.stringify(c); if (k !== convKey.current) { convKey.current = k; setConvs(c); } } catch { /* tablica možda još ne postoji */ } finally { setConvLoaded(true); } };
+  useEffect(() => { loadConvs(); if (!me) return; const t = setInterval(() => !document.hidden && loadConvs(), 30000); const f = () => !document.hidden && loadConvs(); document.addEventListener("visibilitychange", f); return () => { clearInterval(t); document.removeEventListener("visibilitychange", f); }; }, [me?.id]);
+  // Obavijesti na mobitel
+  const [pushSt, setPushSt] = useState("off");
+  useEffect(() => { pushInit(me ? sb.savePush.bind(sb) : null).then(() => pushState()).then(setPushSt); }, [me?.id]);
+  const push = {
+    state: pushSt, ios: iosNeedsInstall(),
+    on: async () => { try { await pushOn(sb.savePush.bind(sb)); setPushSt("on"); say("Obavijesti su uključene 🔔"); } catch (e) { say(e.message); setPushSt(await pushState()); } },
+    off: async () => { await pushOff(sb.removePush.bind(sb)); setPushSt(await pushState()); say("Obavijesti su isključene"); },
+  };
+  const nUnread = me ? convs.filter(c => unread(c, me)).length : 0;
+  // Fotografije preko cijelog ekrana (tipka natrag zatvara)
+  const [lb, setLb] = useState(null);
+  const openLb = o => { setLb(o); openLayer(() => setLb(null)); }, closeLb = () => { setLb(null); closeLayer(); };
   useEffect(() => { if (me) sb.refreshMe().then(m => m && setMe(m)).catch(() => { }); }, []);
   useEffect(() => {
     if (!LINK) return;
@@ -238,9 +284,9 @@ export default function App() {
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    let r = ads.filter(a => (!cat || a.cat === cat) && (!t || `${a.make} ${a.model} ${a.city} ${a.year}`.toLowerCase().includes(t)) && (!pmax || a.price <= +pmax) && (!fuel || a.fuel === fuel) && (!body || a.body === body));
-    return r.sort((a, b) => (a.sold - b.sold) || (sort === "pa" ? a.price - b.price : sort === "pd" ? b.price - a.price : sort === "km" ? a.km - b.km : b.created - a.created));
-  }, [ads, q, cat, sort, pmax, fuel, body]);
+    let r = ads.filter(a => (!cat || a.cat === cat) && (!t || `${a.make} ${a.model} ${a.city} ${a.year}`.toLowerCase().includes(t)) && (!body || a.body === body) && (!fl.pmin || a.price >= +fl.pmin) && (!fl.pmax || a.price <= +fl.pmax) && (!fl.ymin || a.year >= +fl.ymin) && (!fl.ymax || a.year <= +fl.ymax) && (!fl.kmax || a.km <= +fl.kmax) && (!fl.fuel || a.fuel === fl.fuel) && (!fl.gear || a.gear === fl.gear) && (!fl.city || a.city === fl.city));
+    return r.sort((a, b) => (a.sold - b.sold) || (sort === "pa" ? a.price - b.price : sort === "pd" ? b.price - a.price : sort === "km" ? a.km - b.km : sort === "yd" ? b.year - a.year : b.created - a.created));
+  }, [ads, q, cat, sort, fl, body]);
 
   const Card = ({ a }) => (
     <div className={"card" + (a.sold ? " is-sold" : "")} onClick={() => go("ad", a.id)}>
@@ -272,7 +318,7 @@ export default function App() {
         const m = mode === "up" ? await sb.signUp(email, f.pass, f.name.trim(), f.phone.trim()) : await sb.signIn(email, f.pass);
         if (!m) { setSent("Poslali smo ti link za potvrdu računa na " + email + ". Klikni na njega i prijavljen/a si."); return to("sent"); }
         setMe(m); say(mode === "up" ? "Račun je kreiran 🎉" : "Dobrodošao/la, " + m.name.split(" ")[0]);
-        if (view.n === "auth") go(view.id && view.id !== "auth" ? view.id : "home", undefined, true);
+        if (view.n === "auth") { const [tn, tid] = (view.id && view.id !== "auth" ? view.id : "home").split("~"); go(tn, tid, true); }
       } catch (e) { setErr(e.message); } finally { setBusy(false); }
     };
     const F = ({ k, l, ...p }) => <><label className="lb">{l}</label><div className="af"><input className="in" value={f[k]} onChange={s(k)} onKeyDown={e => e.key === "Enter" && submit()} {...p} />{k === "pass" && <button type="button" className="eye" aria-label={show ? "Sakrij lozinku" : "Prikaži lozinku"} onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button>}</div></>;
@@ -330,7 +376,8 @@ export default function App() {
 
   // DETAIL
   const Detail = () => {
-    const a = ads.find(x => String(x.id) === String(view.id)); const [i, setI] = useState(0); const [more, setMore] = useState(false);
+    const a = ads.find(x => String(x.id) === String(view.id)); const [i, setI] = useState(0); const [more, setMore] = useState(false); const gt = useRef();
+    useEffect(() => { if (a && !(me && a.owner === me.id)) sb.addView(a.id); }, [a?.id]);
     if (!a && !loaded) return <><Head t="Oglas" back="home" /><div className="empty">Učitavanje…</div></>;
     if (!a) return <><Head t="Oglas" back="home" /><div className="empty"><div><Ic n="search" s={34} /></div>Oglas ne postoji.</div></>;
     const mine = me && a.owner === me.id, tel = telD(a.phone), fav = favs.includes(a.id);
@@ -343,14 +390,14 @@ export default function App() {
     const sim = ads.filter(x => x.id !== a.id && !x.sold && x.cat === a.cat).sort((x, y) => (y.make === a.make) - (x.make === a.make) || Math.abs(x.price - a.price) - Math.abs(y.price - a.price)).slice(0, 6);
     const specs = [["cal", a.regMonth ? "Prva registracija" : "Godina", a.regMonth ? String(a.regMonth).padStart(2, "0") + "/" + a.year : a.year], ["gauge", "Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["fuel", "Gorivo", a.fuel], ["gear", "Mjenjač", a.gear], ["grid", "Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["car", "Karoserija", BN[a.body]]] : []), ["pin", "Grad", a.city]].filter(x => x[2]);
     const initials = ini(a.ownerName);
-    const gal = <><div className="gwrap"><div className={"gal" + (a.sold ? " is-sold" : "")}>{a.photos[i] ? <img src={a.photos[i]} alt={title(a)} /> : CE(a)}</div>
+    const gal = <><div className="gwrap">{a.photos.length ? <div ref={gt} className={"gal gtrack" + (a.sold ? " is-sold" : "")} onScroll={e => setI(Math.round(e.target.scrollLeft / e.target.clientWidth))}>{a.photos.map((p, j) => <img key={j} src={p} alt={title(a)} onClick={() => openLb({ photos: a.photos, start: j, alt: title(a) })} />)}</div> : <div className={"gal" + (a.sold ? " is-sold" : "")}>{CE(a)}</div>}
       {a.sold && <div className="soldb"><Ic n="tag" s={16} />PRODANO</div>}
       <button className="ib gb" style={{ left: 12 }} onClick={() => goBack()} aria-label="Natrag"><Ic n="back" /></button>
       <div className="gact"><button className="ib gb" onClick={share} aria-label="Podijeli"><Ic n="share" s={19} /></button>
         <button className={"ib gb" + (fav ? " fav" : "")} aria-label="Favorit" onClick={() => toggleFav(a.id)}><Ic n="heart" s={19} fill={fav ? "currentColor" : "none"} /></button></div>
       {a.photos.length > 1 && <div className="gcnt">{i + 1}/{a.photos.length}</div>}</div>
-      {a.photos.length > 1 && <div className="th">{a.photos.map((p, j) => <img key={j} src={p} className={j === i ? "on" : ""} onClick={() => setI(j)} alt="" />)}</div>}</>;
-    const head = <div className="box"><div className="ct" style={{ fontSize: 20 }}>{title(a)}</div><div className="cp" style={{ fontSize: 24 }}>{eur(a.price)}</div><div className="cm" style={{ display: "flex", alignItems: "center", gap: 4 }}><Ic n="pin" s={14} />{a.city} · {ago(a.created)}</div></div>;
+      {a.photos.length > 1 && <div className="th">{a.photos.map((p, j) => <img key={j} src={p} className={j === i ? "on" : ""} onClick={() => { setI(j); gt.current?.scrollTo({ left: j * gt.current.clientWidth, behavior: "smooth" }); }} alt="" />)}</div>}</>;
+    const head = <div className="box"><div className="ct" style={{ fontSize: 20 }}>{title(a)}</div><div className="cp" style={{ fontSize: 24 }}>{eur(a.price)}</div><div className="cm" style={{ display: "flex", alignItems: "center", gap: 4 }}><Ic n="pin" s={14} />{a.city} · {ago(a.created)}{a.views > 0 && <> · <Ic n="eye" s={14} />{a.views} {a.views % 10 === 1 && a.views % 100 !== 11 ? "pregled" : "pregleda"}</>}</div></div>;
     const soldNote = a.sold && <div className="note"><Ic n="tag" s={18} /><span>Ovo vozilo je <b>prodano</b>.{!mine && " Pogledaj slične oglase ispod."}</span></div>;
     const own = mine && <div className="box own"><div className="bt">Upravljanje oglasom</div>
       <button className="btn" onClick={() => go("uredi", a.id)}><Ic n="edit" s={18} />Uredi oglas</button>
@@ -358,24 +405,29 @@ export default function App() {
       <button className="lnk red" onClick={del}><Ic n="trash" s={16} />Obriši oglas</button></div>;
     const specBox = <div className="box"><div className="bt">Specifikacije</div><div className="sp">{specs.map(([ic, k, v]) => <div key={k}><span className="si"><Ic n={ic} s={18} /></span><span><small>{k}</small><b>{v}</b></span></div>)}</div></div>;
     const descBox = a.desc && <div className="box"><div className="bt">Opis</div><div className={"desc" + (long && !more ? " clamp" : "")}>{a.desc}</div>{long && <button className="lnk" onClick={() => setMore(!more)}>{more ? "Prikaži manje" : "Prikaži više"}<Ic n="down" s={16} w={2.4} /></button>}</div>;
-    const waUrl = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(msg)}`, vbUrl = `viber://chat?number=%2B${intl(a.phone)}`, mailUrl = `mailto:${a.ownerEmail}?subject=${encodeURIComponent("Upit: " + title(a))}&body=${encodeURIComponent(msg)}`;
+    const msgTo = async () => {
+      if (!me) { say("Prijavi se da pošalješ poruku."); return go("auth", "ad~" + a.id); }
+      try { const c = await sb.startConv(a.id, me.id); setConvs(x => x.some(y => y.id === c.id) ? x : [c, ...x]); go("razgovor", c.id); } catch (e) { say(e.message); }
+    };
+    const waUrl = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(msg)}`, vbUrl = `viber://chat?number=%2B${intl(a.phone)}`;
     const seller = <div className="box"><div className="bt">Prodavač</div><div className="seller" style={{ cursor: "pointer" }} onClick={() => go("prodavac", a.owner)}><span className="av">{initials}</span><span style={{ flex: 1 }}><b>{a.ownerName || "Privatni prodavač"}</b><small>Privatni prodavač · {pl(nOwn)}</small></span><span style={{ transform: "rotate(180deg)", display: "flex", color: "#b5bac8" }}><Ic n="back" s={18} /></span></div>
       {nOwn > 1 && <button className="lnk" style={{ marginTop: 10 }} onClick={() => go("prodavac", a.owner)}>Svi oglasi prodavača ({nOwn})</button>}
       {tel && <a className="cm" href={"tel:" + tel} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, textDecoration: "none", color: "#8a90a6" }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</a>}
       {wide && !mine && !a.sold && tel && <div className="dcon"><a className="cb2 call" href={"tel:" + tel}><Ic n="phone" s={20} />Nazovi {fmtTel(a.phone)}</a>
         <div className="row"><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer"><Ic n="chat" s={18} />WhatsApp</a><a className="cb2 vb" href={vbUrl}><Ic n="chat" s={18} />Viber</a></div></div>}
-      {a.ownerEmail && <a className="btn g" style={{ marginTop: 12, marginBottom: 0 }} href={mailUrl}><Ic n="mail" s={18} />Pošalji email</a>}</div>;
+      {!mine && !a.sold && <button className="btn g" style={{ marginTop: 12, marginBottom: 0 }} onClick={msgTo}><Ic n="chat" s={18} />Pošalji poruku</button>}</div>;
     const safe = <div className="note safe"><Ic n="shield" s={20} /><span><b>Kupuj sigurno</b>Nikad ne plaćaj unaprijed prije nego što vidiš vozilo i dokumente. Pregledaj vozilo uživo, po mogućnosti u servisu.</span></div>;
     const simBox = sim.length > 0 && <><div className="sec" style={{ padding: "10px 2px 10px" }}>Slični oglasi</div>
       <div className="rail2">{sim.map(x => <div key={x.id} className="mc" onClick={() => go("ad", x.id)}><div className="mph">{x.photos[0] ? <img src={x.photos[0]} alt={title(x)} /> : CE(x)}</div><div className="mb"><b>{eur(x.price)}</b><span>{title(x)}</span><small>{x.year} · {x.km.toLocaleString("hr-HR")} km</small></div></div>)}</div></>;
     if (wide) return <div className="wrap dlay"><div className="dmain">{gal}{specBox}{descBox}{simBox}</div><aside className="dside">{head}{soldNote}{own}{seller}{safe}</aside></div>;
     return (<>{gal}
       <div className="pad">{head}{soldNote}{own}{specBox}{descBox}{seller}{safe}{simBox}</div>
-      {!mine && !a.sold && (tel || a.ownerEmail) && <div className="cbar">
+      {!mine && !a.sold && <div className="cbar">
+        <button className="cb2 ms" onClick={msgTo} aria-label="Poruka"><Ic n="send" s={20} /><small>Poruka</small></button>
         {tel ? <><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Ic n="chat" s={20} /><small>WhatsApp</small></a>
           <a className="cb2 vb" href={vbUrl} aria-label="Viber"><Ic n="chat" s={20} /><small>Viber</small></a>
           <a className="cb2 call" href={"tel:" + tel}><Ic n="phone" s={20} />Nazovi</a></>
-          : <a className="cb2 call" href={mailUrl}><Ic n="mail" s={20} />Pošalji email</a>}
+          : <button className="cb2 call" onClick={msgTo}><Ic n="chat" s={20} />Pošalji poruku</button>}
       </div>}
     </>);
   };
@@ -391,27 +443,34 @@ export default function App() {
     delAd: async a => { if (!window.confirm(`Obrisati oglas ${a.make} ${a.model}? To se ne može poništiti.`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say("Brisanje nije uspjelo: " + e.message); } },
     saveProfile: async f => { const m = await sb.updateProfile(me, f); setMe(m); setAds(x => x.map(a => a.owner === m.id ? { ...a, ownerName: m.name, owner_name: m.name } : a)); say("Profil je spremljen ✅"); },
     changePass: async (cur, nw) => { await sb.changePass(me.email, cur, nw); say("Lozinka je promijenjena ✅"); },
-    logout: () => { sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); },
+    push,
+    logout: async () => { await pushOff(sb.removePush.bind(sb)).catch(() => { }); sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); },
     deleteAccount: async () => { try { await sb.deleteAccount(me.id); setAds(x => x.filter(a => a.owner !== me.id)); setMe(null); setFavs([]); say("Račun je obrisan"); go("home", undefined, true); } catch (e) { say(e.message); } },
   };
 
-  return (<div className={"app" + (wide ? " wide" : "")}><style>{CSS + LEGAL_CSS + PROFILE_CSS + DARK_CSS}</style>
+  return (<div className={"app" + (wide ? " wide" : "")}><style>{CSS + LEGAL_CSS + PROFILE_CSS + MSG_CSS + GAL_CSS + DARK_CSS}</style>
     {wide && v !== "oglas" && v !== "uredi" && <header className="dtop"><div className="dti">
       <button className="logo" onClick={() => go("home")}>Vozi<b>.hr</b></button>
       {v !== "home" && v !== "trazi" ? <div className="srch dsr"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div> : <span style={{ flex: 1 }} />}
-      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k ? "on" : ""} onClick={() => go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}</button>)}</nav>
+      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}</button>)}</nav>
       <button className="btn o s" onClick={() => need("oglas")}><Ic n="plus" s={18} w={2.6} />Predaj oglas</button></div></header>}
-    {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></div>
+    {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><span style={{ display: "flex", gap: 8 }}><button className="ib" aria-label="Favoriti" onClick={() => go("favoriti")}><Ic n="heart" fill={favs.length ? "currentColor" : "none"} /></button><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></span></div>
       <div className="h1">Pronađi savršeno vozilo</div><div className="h1s">{pl(ads.filter(a => !a.sold).length)} diljem Hrvatske</div>
       <div className="row"><div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div><button className="btn s" style={{ background: "#d4f53c", color: "#0e1438" }} onClick={() => go("trazi")}>Traži</button></div></div>
       <div className="wrap"><div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>
       <button className="promo" onClick={() => need("oglas")}><i><Ic n="plus" s={22} w={2.4} /></i><span><b>Prodaješ vozilo?</b><small>Objavi oglas besplatno za 2 minute</small></span><span className="go"><Ic n="arrow" s={20} /></span></button>
       <div className="sec">Novi oglasi</div>{!ads.length && none("search", "Još nema oglasa. Budi prvi!")}<div className="cards">{ads.filter(a => !a.sold).sort((a, b) => b.created - a.created).slice(0, wide ? 12 : 8).map(a => <Card key={a.id} a={a} />)}</div></div></>}
     {v === "trazi" && <><div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}>Pretraži oglase</div></div><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="wrap slay"><aside className="filt"><Chips />
-      <div className="pad" style={{ paddingBottom: 0 }}><div className="row"><select className="sel" value={sort} onChange={e => setSort(e.target.value)}><option value="new">Najnovije</option><option value="pa">Cijena ↑</option><option value="pd">Cijena ↓</option><option value="km">Najmanje km</option></select>
-        <select className="sel" value={fuel} onChange={e => setFuel(e.target.value)}><option value="">Sva goriva</option>{["Dizel", "Benzin", "Hibrid", "Električni", "Plin"].map(x => <option key={x}>{x}</option>)}</select></div>
-        <input className="in" type="number" inputMode="numeric" placeholder="Maksimalna cijena (€)" value={pmax} onChange={e => setPmax(e.target.value)} />
-        <div className="cm" style={{ marginBottom: 10 }}>{found(list.length)} {(q || cat || pmax || fuel || body) ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => { setQ(""); setCat(0); setPmax(""); setFuel(""); setBody(""); }}>· Očisti filtere</a> : null}</div></div>
+      <div className="pad" style={{ paddingBottom: 0 }}><div className="row"><select className="sel" value={sort} onChange={e => setSort(e.target.value)}><option value="new">Najnovije</option><option value="pa">Cijena ↑</option><option value="pd">Cijena ↓</option><option value="km">Najmanje km</option><option value="yd">Najnovije godište</option></select>
+        {!wide && <button className={"fbtn" + (fOpen ? " on" : "")} onClick={() => setFOpen(!fOpen)}><Ic n="gear" s={16} />Filteri{nF > 0 && <em>{nF}</em>}</button>}</div>
+        {(wide || fOpen) && (() => { const yrs = Array.from({ length: new Date().getFullYear() - 1959 }, (_, k) => new Date().getFullYear() - k), cities = [...new Set(ads.map(a => a.city).filter(Boolean))].sort((x, y) => x.localeCompare(y, "hr"));
+          const S = (k, l, opts) => <label className="fl"><span>{l}</span><select className="sel" value={fl[k]} onChange={e => setF(k, e.target.value)}>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
+          const N = (k, l) => <label className="fl"><span>{l}</span><input className="in" type="number" inputMode="numeric" min="0" value={fl[k]} onChange={e => setF(k, e.target.value)} placeholder="€" /></label>;
+          return <div className="fgrid">{N("pmin", "Cijena od")}{N("pmax", "Cijena do")}
+            {S("ymin", "Godište od", [["", "Sva"], ...yrs.map(y => [y, y])])}{S("ymax", "Godište do", [["", "Sva"], ...yrs.map(y => [y, y])])}
+            {S("kmax", "Kilometraža do", [["", "Sve"], ...[10000, 25000, 50000, 75000, 100000, 150000, 200000, 300000].map(k => [k, k.toLocaleString("hr-HR") + " km"])])}{S("city", "Grad", [["", "Svi gradovi"], ...cities.map(c => [c, c])])}
+            {S("fuel", "Gorivo", [["", "Sva goriva"], ...FUELS.map(x => [x, x])])}{S("gear", "Mjenjač", [["", "Svi"], ...GEARS.map(x => [x, x])])}</div>; })()}
+        <div className="cm" style={{ marginBottom: 10 }}>{found(list.length)} {(q || cat || nF || body) ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => { setQ(""); setCat(0); setFl(F0); setBody(""); }}>· Očisti filtere</a> : null}</div></div>
       </aside><section>{list.length ? <div className="cards">{list.map(a => <Card key={a.id} a={a} />)}</div> : none("search", "Nema rezultata")}</section></div></>}
     {v === "ad" && <Detail />}
     {v === "oglas" && (me ? <PostForm me={me} onBack={() => goBack()} onPublish={publish} /> : <Auth />)}
@@ -422,9 +481,12 @@ export default function App() {
     {v === "uvjeti" && <><Head t="Uvjeti korištenja" back="home" /><Terms /></>}
     {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = ads.filter(a => favs.includes(a.id)); return l.length ? <div className="wrap" style={{ paddingTop: 12 }}><div className="cards">{l.map(a => <Card key={a.id} a={a} />)}</div></div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
     {v === "profil" && (me ? <Profile me={me} ads={ads} favs={favs} theme={theme} pickTheme={pickTheme} go={go} thumb={a => a.photos[0] ? <img src={a.photos[0]} alt="" /> : CE(a)} api={profApi} /> : <Auth />)}
+    {v === "poruke" && (me ? <><Head t="Poruke" /><Inbox me={me} convs={convs} loaded={convLoaded} go={go} push={push} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={26} />} /></> : <Auth />)}
+    {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} push={push} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b) => { const m = await sb.sendMsg(c, b); loadConvs(); return m; }, markRead: async c => { await sb.markRead(c); loadConvs(); }, say }} /> : <Auth />)}
     {v === "prodavac" && <Seller id={view.id} ads={ads} me={me} loaded={loaded} back={() => goBack()} Card={Card} />}
-    {!wide && !((v === "oglas" || v === "uredi") && me) && v !== "ad" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
+    {!wide && !((v === "oglas" || v === "uredi") && me) && v !== "ad" && v !== "razgovor" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
       <button className="plus" aria-label="Predaj oglas" onClick={() => need("oglas")}><Ic n="plus" s={26} w={2.6} /></button>
-      {[["favoriti", "heart", "Favoriti"], ["profil", "user", "Profil"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}</div>}
+      {[["poruke", "chat", "Poruke"], ["profil", "user", "Profil"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k || (k === "poruke" && v === "razgovor") ? " on" : "")} onClick={() => k === "poruke" ? need(k) : go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} />{k === "poruke" && nUnread > 0 && <em className="nb">{nUnread}</em>}</span>{l}</button>)}</div>}
+    {lb && <Lightbox {...lb} onClose={closeLb} />}
     {toast && <div className="toast" role="status">{toast}</div>}</div>);
 }

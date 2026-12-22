@@ -15,11 +15,14 @@ export const Privacy = () => (<div className="legal">
     <li><b>Račun:</b> korisničko ime, email adresa, broj telefona i lozinka. Lozinka se sprema šifrirana i nitko je ne može pročitati.</li>
     <li><b>Oglasi:</b> podaci o vozilu, cijena, grad, opis, fotografije i kontakt telefon koje sam upišeš.</li>
     <li><b>Favoriti:</b> popis oglasa koje spremiš.</li>
+    <li><b>Poruke:</b> poruke koje razmijeniš s drugim korisnicima o oglasima. Vide ih samo sudionici razgovora.</li>
+    <li><b>Obavijesti:</b> ako uključiš obavijesti, spremamo tehničku adresu tvog uređaja za slanje obavijesti o novim porukama. Isključivanjem obavijesti ili odjavom ona se briše.</li>
+    <li><b>Pregledi:</b> broj pregleda oglasa, bez podataka o tome tko je oglas pogledao.</li>
   </ul>
   <h2>3. Zašto ih koristimo</h2>
-  <p>Podatke koristimo samo da bi aplikacija radila: za prijavu, objavu i uređivanje oglasa, spremanje favorita te da te kupci mogu kontaktirati. Pravna osnova je izvršenje usluge koju si zatražio otvaranjem računa (čl. 6. st. 1. t. (b) GDPR-a). Ne šaljemo reklamne poruke.</p>
+  <p>Podatke koristimo samo da bi aplikacija radila: za prijavu, objavu i uređivanje oglasa, spremanje favorita, slanje poruka te da te kupci mogu kontaktirati. Pravna osnova je izvršenje usluge koju si zatražio otvaranjem računa (čl. 6. st. 1. t. (b) GDPR-a). Ne šaljemo reklamne poruke.</p>
   <h2>4. Što je javno vidljivo</h2>
-  <p>U tvojim oglasima svi posjetitelji vide korisničko ime, grad, fotografije, opis i telefon iz oglasa. Kupcima je dostupna i tvoja email adresa preko gumba „Pošalji email“. Ostale podatke ne prikazujemo.</p>
+  <p>U tvojim oglasima svi posjetitelji vide korisničko ime, grad, fotografije, opis i telefon iz oglasa. Tvoja email adresa nije javna. Ostale podatke ne prikazujemo.</p>
   <h2>5. Kome dajemo podatke</h2>
   <p>Podatke ne prodajemo niti ih dajemo trećima za oglašavanje. Koristimo pružatelje usluga koji ih obrađuju u naše ime:</p>
   <ul>
@@ -28,7 +31,7 @@ export const Privacy = () => (<div className="legal">
   </ul>
   <p>Ti pružatelji mogu imati poslužitelje izvan EU; u tom slučaju prijenos se temelji na standardnim ugovornim klauzulama Europske komisije.</p>
   <h2>6. Koliko dugo čuvamo podatke</h2>
-  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Račun možeš sam obrisati u Profilu (Obriši račun): tada se odmah brišu račun, svi tvoji oglasi, fotografije i favoriti. Ako to ne možeš sam, javi nam se i obrisat ćemo ga u roku od 30 dana.</p>
+  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Račun možeš sam obrisati u Profilu (Obriši račun): tada se odmah brišu račun, svi tvoji oglasi, fotografije, favoriti i razgovori. Ako to ne možeš sam, javi nam se i obrisat ćemo ga u roku od 30 dana.</p>
   <h2>7. Kolačići i spremanje na uređaju</h2>
   <p>Ne koristimo kolačiće za praćenje, analitiku ni oglašavanje. U memoriji preglednika (localStorage) spremamo samo podatke o prijavi, da ostaneš prijavljen, i odabranu temu (svijetla ili tamna). To je nužno za rad aplikacije i ne traži pristanak.</p>
   <h2>8. Tvoja prava</h2>

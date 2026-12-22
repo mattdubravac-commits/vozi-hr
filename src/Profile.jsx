@@ -82,7 +82,7 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
       <div className="ptabs"><button className={tab === "act" ? "on" : ""} onClick={() => setTab("act")}>Aktivni ({act.length})</button><button className={tab === "sold" ? "on" : ""} onClick={() => setTab("sold")}>Prodani ({sold.length})</button></div>
       {list.length ? list.map(a => <div key={a.id} className="mrow">
         <div className="mtop" onClick={() => go("ad", a.id)}><div className="mth">{thumb(a)}</div>
-          <div className="mi2"><b>{a.make} {a.model}</b><div className="mp">{eur(a.price)}</div><small><span className={"pill" + (a.sold ? " sold" : "")}>{a.sold ? "PRODANO" : "AKTIVAN"}</span>{api.ago(a.created)}</small></div></div>
+          <div className="mi2"><b>{a.make} {a.model}</b><div className="mp">{eur(a.price)}</div><small><span className={"pill" + (a.sold ? " sold" : "")}>{a.sold ? "PRODANO" : "AKTIVAN"}</span>{api.ago(a.created)}{a.views > 0 && <><Ic n="eye" s={13} />{a.views}</>}</small></div></div>
         <div className="mact"><button onClick={() => go("uredi", a.id)}><Ic n="edit" s={15} />Uredi</button><button onClick={() => api.setSold(a)}><Ic n={a.sold ? "undo" : "tag"} s={15} />{a.sold ? "U prodaju" : "Prodano"}</button><button className="red" onClick={() => api.delAd(a)}><Ic n="trash" s={15} />Obriši</button></div>
       </div>) : <div className="pempty">{tab === "act" ? "Nemaš aktivnih oglasa." : "Još nemaš prodanih oglasa."}</div>}
       {mine.length > 0 && <button className="publ" onClick={() => go("prodavac", me.id)}><Ic n="eye" s={16} />Kako kupci vide moj profil</button>}
@@ -93,6 +93,10 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
         <button onClick={() => openSheet("pass")}><span className="si2"><Ic n="lock" s={18} /></span><span className="sx">Promijeni lozinku</span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button onClick={() => go("favoriti")}><span className="si2"><Ic n="heart" s={18} /></span><span className="sx">Favoriti<small>{favs.length} {n2(favs.length, "spremljen oglas", "spremljena oglasa", "spremljenih oglasa")}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
       </div>
+      <div className="sttl">OBAVIJESTI</div>
+      <div className="slist">{api.push.state === "unsupported" ? <div className="sblock"><b style={{ fontWeight: 600 }}>Obavijesti o porukama</b><div className="cm" style={{ marginTop: 4 }}>{api.push.ios ? "Na iPhoneu dodaj Vozi.hr na početni zaslon (Podijeli → Dodaj na početni zaslon), otvori ga s početnog zaslona i ovdje uključi obavijesti." : "Ovaj preglednik ne podržava obavijesti."}</div></div>
+        : <div style={{ cursor: "default" }}><span className="si2"><Ic n="bell" s={18} /></span><span className="sx">Obavijesti o porukama<small>{api.push.state === "denied" ? "Blokirane u postavkama preglednika" : api.push.state === "on" ? "Uključene na ovom uređaju" : "Javimo ti kad stigne nova poruka"}</small></span>
+          <button className={"tgl" + (api.push.state === "on" ? " on" : "")} aria-label="Obavijesti o porukama" disabled={api.push.state === "denied"} onClick={() => (api.push.state === "on" ? api.push.off() : api.push.on())} /></div>}</div>
       <div className="sttl">IZGLED</div>
       <div className="slist"><div className="sblock"><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div></div>
@@ -103,7 +107,7 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
         <button className="red" onClick={api.logout}><span className="si2"><Ic n="out" s={18} /></span><span className="sx">Odjavi se</span></button>
       </div>
       {!delAsk ? <button className="adel" onClick={() => setDelAsk(true)}><Ic n="trash" s={16} />Obriši račun</button> : <div className="box delbox"><b>Obrisati račun?</b>
-        <p>Trajno se brišu tvoj račun, {mine.length ? api.pl(mine.length) : "oglasi"}, fotografije i favoriti. To se ne može poništiti.</p>
+        <p>Trajno se brišu tvoj račun, {mine.length ? api.pl(mine.length) : "oglasi"}, fotografije, favoriti i poruke. To se ne može poništiti.</p>
         <button className="btn delyes" disabled={delBusy} onClick={async () => { setDelBusy(true); try { await api.deleteAccount(); } finally { setDelBusy(false); } }}>{delBusy ? "Brisanje…" : "Da, obriši račun"}</button>
         <button className="btn g" style={{ marginBottom: 0 }} onClick={() => setDelAsk(false)}>Odustani</button></div>}
     </div>
