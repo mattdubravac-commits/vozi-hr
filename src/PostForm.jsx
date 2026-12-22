@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { openLayer, closeLayer } from "./nav.js";
-import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize, COLORS, EQUIP, KS } from "./data.js";
+import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize, COLORS, EQUIP, KS, adQuality } from "./data.js";
 
 const STEPS = ["Osnovni podaci", "Detalji vozila", "Više informacija"];
 const CITIES = ["Bjelovar", "Čakovec", "Đakovo", "Dubrovnik", "Gospić", "Kaštela", "Karlovac", "Knin", "Koprivnica", "Križevci", "Krk", "Kutina", "Makarska", "Metković", "Nova Gradiška", "Opatija", "Osijek", "Poreč", "Požega", "Pula", "Rijeka", "Rovinj", "Samobor", "Šibenik", "Sinj", "Sisak", "Slavonski Brod", "Solin", "Split", "Trogir", "Umag", "Varaždin", "Velika Gorica", "Vinkovci", "Virovitica", "Vodice", "Vukovar", "Zadar", "Zagreb", "Zaprešić"];
@@ -16,6 +16,11 @@ const digits = v => String(v).replace(/\D/g, "").slice(0, 9);
 const fmt = v => (v === "" ? "" : Number(v).toLocaleString("hr-HR"));
 
 const CSS = `
+.pf-q{background:#fff;border-radius:16px;padding:14px 14px 8px;margin-top:14px}.pf-qh{display:flex;gap:12px;align-items:center}.pf-qh b{display:block;font-size:15px}.pf-qh small{display:block;font-size:13px;color:var(--mut)}
+.pf-q .qsc{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:#fff3d6;color:#8a5a00}.pf-q .qsc.lo{background:#fde2e2;color:#a3242b}.pf-q .qsc.hi{background:#e3f7e8;color:#17703a}
+.pf-qbar{height:6px;border-radius:3px;background:#edf0f5;margin:12px 0 6px;overflow:hidden}.pf-qbar i{display:block;height:100%;background:#f0a500;border-radius:3px;transition:width .3s}.pf-qbar i.lo{background:#e5484d}.pf-qbar i.hi{background:#22a559}
+.pf-q>button{display:flex;gap:8px;align-items:flex-start;width:100%;border:0;border-top:1px solid #eef0f5;background:none;padding:10px 2px;font:inherit;font-size:13.5px;text-align:left;color:#2952e3;cursor:pointer;line-height:1.35}.pf-q>button svg{flex:none;margin-top:1px}
+html.dark .pf-q{background:#1c1f2b}html.dark .pf-qbar{background:#2a2f40}html.dark .pf-q>button{border-color:#2a2f40;color:#8fa8ff}html.dark .pf-q .qsc{background:#3a2f12;color:#ffd77a}html.dark .pf-q .qsc.lo{background:#3d1f24;color:#ff9aa2}html.dark .pf-q .qsc.hi{background:#173322;color:#7be0a0}
 .pf-top{position:sticky;top:0;z-index:40;background:#fff;box-shadow:0 1px 0 #e8eaf0}
 .pf-tb{display:flex;align-items:center;gap:14px;padding:14px 16px 6px;font-weight:700;font-size:18px;color:#1a1a2e}.pf-tb button{border:0;background:none;padding:4px;display:flex;color:#1a1a2e;cursor:pointer}
 .pf-st{display:flex;padding:10px 18px 14px}.pf-st>div{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
@@ -239,6 +244,9 @@ export default function PostForm({ me, onBack, onPublish, initial, copy }) {
             <div className="tags"><span><Ic n="cal" s={14} />{f.month ? String(f.month).padStart(2, "0") + "/" : ""}{f.year}</span><span><Ic n="gauge" s={14} />{fmt(f.km || 0)} km</span><span><Ic n="fuel" s={14} />{f.fuel}</span><span><Ic n="gear" s={14} />{f.gear}</span></div>
             <div className="foot"><span><Ic n="pin" s={14} />{f.city}</span><span><Ic n="camera" s={14} />{ph.length} foto</span></div></div>
         </div>
+        {(q => <div className="pf-q"><div className="pf-qh"><span className={"qsc" + (q.score >= 80 ? " hi" : q.score < 50 ? " lo" : "")}>{q.score}%</span><span><b>{q.score >= 80 ? "Odličan oglas!" : q.score >= 50 ? "Dobar oglas – može i bolje" : "Oglas bi mogao proći nezapaženo"}</b><small>{q.tips.length ? "Potpuniji oglasi dobivaju više poziva i poruka." : "Kupci će imati sve informacije koje trebaju."}</small></span></div>
+          <div className="pf-qbar"><i style={{ width: q.score + "%" }} className={q.score >= 80 ? "hi" : q.score < 50 ? "lo" : ""} /></div>
+          {q.tips.slice(0, 4).map(t => <button key={t.t} onClick={() => toStep(t.step)}><Ic n="plus" s={15} w={2.6} /><span>{t.t}</span></button>)}</div>)(adQuality({ cat: f.cat, photos: ph.length, km: f.km, desc: f.desc, vin: f.vin, kw: f.kw, color: f.color, equip: f.equip.length, body: f.body, stanje: f.service || f.garage || f.noacc }))}
         <div className="pf-sum">
           {[[0, "Osnovni podaci", `${cat[2]} · ${f.make} ${f.model} · ${f.year}`], [1, "Detalji vozila", [BN[f.body], f.fuel, f.gear, f.version.trim(), +f.kw ? `${f.kw} kW` : "", f.color, f.equip.length ? `oprema: ${f.equip.length}` : ""].filter(Boolean).join(" · ")], [2, "Fotografije", ph.length ? `${ph.length} fotografij${ph.length === 1 ? "a" : ph.length < 5 ? "e" : "a"}` : "Bez fotografija"], [2, "Kontakt", `${f.city} · ${f.phone}`], [2, "Opis", f.desc.trim() ? f.desc.trim().slice(0, 60) + (f.desc.trim().length > 60 ? "…" : "") : "Bez opisa"]].map(([s, l, v], i) =>
             <div key={i}><span><small>{l}</small><b>{v}</b></span><button onClick={() => toStep(s)}>Uredi</button></div>)}
