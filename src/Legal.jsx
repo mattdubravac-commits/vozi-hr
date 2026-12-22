@@ -16,6 +16,7 @@ export const Privacy = () => (<div className="legal">
     <li><b>Oglasi:</b> podaci o vozilu, cijena, grad, opis, fotografije i kontakt telefon koje sam upišeš.</li>
     <li><b>Favoriti:</b> popis oglasa koje spremiš.</li>
     <li><b>Poruke:</b> poruke koje razmijeniš s drugim korisnicima o oglasima. Vide ih samo sudionici razgovora.</li>
+    <li><b>Obavijesti:</b> ako uključiš obavijesti, spremamo tehničku adresu tvog uređaja za slanje obavijesti o novim porukama. Isključivanjem obavijesti ili odjavom ona se briše.</li>
     <li><b>Pregledi:</b> broj pregleda oglasa, bez podataka o tome tko je oglas pogledao.</li>
   </ul>
   <h2>3. Zašto ih koristimo</h2>

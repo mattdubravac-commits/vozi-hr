@@ -27,8 +27,11 @@ export const MSG_CSS = `
 .qmsg{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;position:fixed;bottom:66px;left:50%;transform:translateX(-50%);width:100%;max-width:760px}.qmsg button{white-space:nowrap;border:1.5px solid #d6dbe8;background:#fff;border-radius:18px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:#2b3142}
 html.dark .crow,html.dark .chad,html.dark .bub:not(.me){background:#1c1f2b!important;color:#eef0f6}html.dark .crow .cx span{color:#9aa1b5}html.dark .crow.unr .cx span{color:#fff}html.dark .chat{background:#12141c}html.dark .chh{background:#1c1f2b}html.dark .comp{background:rgba(18,20,28,.96);border-color:#2a2f40}html.dark .comp textarea{background:#1c1f2b;border-color:#2a2f40}html.dark .bub.me{background:#d4f53c;color:#0e1438}html.dark .chad small{color:#d4f53c}html.dark .qmsg button{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark .crow .cth,html.dark .chad .cth{background:#262a38}html.dark .crow .cth i{border-color:#1c1f2b}`;
 
-export function Inbox({ me, convs, loaded, go, thumb }) {
-  return <div className="inbox">
+// Poziv za uključivanje obavijesti
+export const PushBanner = ({ push, text }) => push && (push.state === "off" || (push.state === "unsupported" && push.ios)) ? <div className="pban"><Ic n="bell" s={24} /><span><b>Uključi obavijesti</b>{push.state === "unsupported" ? "Na iPhoneu dodaj Vozi.hr na početni zaslon (Podijeli → Dodaj na početni zaslon) pa uključi obavijesti." : text}</span>{push.state === "off" && <button onClick={push.on}>Uključi</button>}</div> : null;
+
+export function Inbox({ me, convs, loaded, go, thumb, push }) {
+  return <div className="inbox"><PushBanner push={push} text="Javit ćemo ti na mobitel čim ti netko pošalje poruku, i kad je aplikacija zatvorena." />
     {!loaded ? <div className="mhint">Učitavanje…</div> : !convs.length ? <div className="empty"><div><Ic n="chat" s={34} /></div><b>Još nemaš poruka</b><div className="cm" style={{ marginTop: 6 }}>Kad nekome pošalješ upit za vozilo ili tebi netko pošalje, razgovor će biti ovdje.</div></div>
       : convs.map(c => { const o = other(c, me), nw = unread(c, me); return <button key={c.id} className={"crow" + (nw ? " unr" : "")} onClick={() => go("razgovor", c.id)}>
         <span className="cth">{thumb(c)}<i>{initials(o.name)}</i></span>
@@ -39,7 +42,7 @@ export function Inbox({ me, convs, loaded, go, thumb }) {
 
 const QUICK = ["Je li vozilo još dostupno?", "Je li cijena fiksna?", "Kada mogu pogledati vozilo?", "Ima li servisnu knjigu?"];
 
-export function Chat({ me, conv, back, openAd, thumb, api }) {
+export function Chat({ me, conv, back, openAd, thumb, api, push }) {
   const [list, setList] = useState(null); const [txt, setTxt] = useState(""); const [busy, setBusy] = useState(false); const end = useRef(); const n = useRef(0);
   useEffect(() => {
     if (!conv) return; let live = true;
@@ -58,7 +61,7 @@ export function Chat({ me, conv, back, openAd, thumb, api }) {
   return <div className="chat">
     <div className="chh"><button className="ib" aria-label="Natrag" onClick={back}><Ic n="back" /></button><span className="av">{initials(o.name)}</span><span><b>{o.name}</b><small>{o.role}</small></span></div>
     <button className="chad" onClick={() => conv.ad_id && openAd(conv.ad_id)}><span className="cth">{thumb(conv)}</span><span><b>{conv.ad_title || "Oglas je obrisan"}</b>{conv.ad_price ? <small>{eur(conv.ad_price)}</small> : null}</span></button>
-    <div className="msgs">
+    <div className="msgs">{list && list.length > 0 && <PushBanner push={push} text="Da ti javimo kad stigne odgovor." />}
       {list === null ? <div className="mhint">Učitavanje…</div> : !list.length && <div className="mhint">Napiši poruku za {conv.ad_title}.<br />Ne šalji novac unaprijed i dogovori pregled vozila uživo.</div>}
       {(list || []).map(m => { const d = new Date(m.created_at).toLocaleDateString("hr-HR", { day: "numeric", month: "long" }); const show = d !== day; day = d;
         return <div key={m.id} style={{ display: "contents" }}>{show && <div className="mday">{d}</div>}<div className={"bub" + (m.sender === me.id ? " me" : "")}>{m.body}<time>{new Date(m.created_at).toLocaleTimeString("hr-HR", { hour: "2-digit", minute: "2-digit" })}</time></div></div>; })}
