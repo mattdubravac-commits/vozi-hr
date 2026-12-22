@@ -64,7 +64,7 @@ const sb = {
   setPass(password) { return this.req("/auth/v1/user", { method: "PUT", json: { password } }); },
   async signIn(email, password) { return this.save(await this.req("/auth/v1/token?grant_type=password", { method: "POST", json: { email, password } })); },
   out() { ls.set("vozi_sb", null); },
-  async ads() { return (await this.req("/rest/v1/ads?select=*&order=created_at.desc")).map(map); },
+  adsRaw() { return this.req("/rest/v1/ads?select=*&order=created_at.desc"); },
   // Nova objava (id prazan) ili spremanje promjena postojećeg oglasa (id zadan)
   async saveAd(f, photos, me, id, prev) {
     const urls = [];
@@ -258,7 +258,8 @@ history.scrollRestoration = "manual";
 const LINK = /(access_token|error_description)=/.test(location.hash) ? Object.fromEntries(new URLSearchParams(location.hash.replace(/^#\/?/, ""))) : null;
 
 export default function App() {
-  const [ads, setAds] = useState([]);
+  // Zadnji popis oglasa pamti se na uređaju: pri ponovnom otvaranju prikazuje se odmah, a svježi stižu u pozadini
+  const [ads, setAds] = useState(() => (ls.get("vozi_ads", null)?.rows || []).map(map));
   const [me, setMe] = useState(() => sb.session()?.me || null);
   // Tema: "auto" prati postavke mobitela, "light"/"dark" ručno
   const [theme, setTheme] = useState(() => ls.get("vozi_theme", "auto"));
@@ -273,7 +274,7 @@ export default function App() {
   const [favs, setFavs] = useState([]); const [ext, setExt] = useState({});
   useEffect(() => { sb.providers().then(setExt); }, []); 
   const [view, setView] = useState(() => { const v = history.state?.view || fromPath(); history.replaceState({ ...history.state, view: v, idx: history.state?.idx || 0 }, "", toPath(v)); return v; });
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(() => !!ls.get("vozi_ads", null)?.rows?.length);
   useEffect(() => setViewHandler(st => { const v = st?.view || fromPath(); setView(v); const y = st?.y || 0; requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))); }), []);
   const [q, setQ] = useState(""); const [cat, setCat] = useState(0); const [sort, setSort] = useState("new"); const [body, setBody] = useState("");
   // Filteri pretrage
@@ -293,7 +294,13 @@ export default function App() {
   });
   // Korak natrag kao tipka natrag; ako je link otvoren izravno, idi na zamjenski ekran
   const goBack = (n = "home", id) => unwind(() => (history.state?.idx > 0 ? history.back() : go(n, id, true)));
-  const loadAds = async () => { try { setAds(await sb.ads()); } catch { say("Ne mogu učitati oglase."); } finally { setLoaded(true); } };
+  const loadAds = async () => {
+    try {
+      const rows = await sb.adsRaw(); setAds(rows.map(map));
+      const top = rows.slice(0, 300); // do ~300 najnovijih; ako nema mjesta, bez opisa
+      if (!ls.set("vozi_ads", { t: Date.now(), rows: top })) ls.set("vozi_ads", { t: Date.now(), rows: top.map(x => ({ ...x, descr: "" })) });
+    } catch { if (!ads.length) say("Ne mogu učitati oglase."); } finally { setLoaded(true); }
+  };
   const loadFavs = async () => { if (!sb.session()) return setFavs([]); try { setFavs(await sb.favs()); } catch { } };
   useEffect(() => { loadAds(); }, []);
   useEffect(() => { loadFavs(); }, [me?.id]);
@@ -630,7 +637,7 @@ export default function App() {
     {v === "profil" && (me ? <Profile me={me} ads={ads} favs={favs} theme={theme} pickTheme={pickTheme} go={go} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={profApi} /> : <Auth />)}
     {v === "poruke" && (me ? <><Head t="Poruke" /><Inbox me={me} convs={convs} loaded={convLoaded} go={go} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={26} />} /></> : <Auth />)}
     {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b) => { const m = await sb.sendMsg(c, b); loadConvs(); return m; }, markRead: async c => { await sb.markRead(c); loadConvs(); }, say, blocks, block: blockUser, report: (u, name) => openRep({ user: u, label: name }), review: (u, name) => openRv({ seller: u, name }) }} /> : <Auth />)}
-    {v === "admin" && (me && isAdmin ? <><Head t="Administracija" back="profil" /><Admin ads={ads} go={go} title={title} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={{ reports: sb.reports.bind(sb), setReport: sb.setReport.bind(sb), visits: sb.visits.bind(sb), feature: adminFeature, verify: async (u, on) => { await sb.verifyPhone(u, on); loadProfs(); say(on ? "Telefon je označen kao potvrđen" : "Oznaka potvrde je uklonjena"); }, profs, users: sb.adminUsers.bind(sb), ban: async (u, on) => { await sb.adminBan(u, on); say(on ? "Korisnik je blokiran" : "Korisnik je odblokiran"); setAds(await sb.ads()); }, delAd: async a => { if (!window.confirm(`Obrisati oglas ${title(a)}?`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say(e.message); } } }} /></> : <><Head t="Administracija" back="home" /><div className="empty">Nemaš pristup.</div></>)}
+    {v === "admin" && (me && isAdmin ? <><Head t="Administracija" back="profil" /><Admin ads={ads} go={go} title={title} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={{ reports: sb.reports.bind(sb), setReport: sb.setReport.bind(sb), visits: sb.visits.bind(sb), feature: adminFeature, verify: async (u, on) => { await sb.verifyPhone(u, on); loadProfs(); say(on ? "Telefon je označen kao potvrđen" : "Oznaka potvrde je uklonjena"); }, profs, users: sb.adminUsers.bind(sb), ban: async (u, on) => { await sb.adminBan(u, on); say(on ? "Korisnik je blokiran" : "Korisnik je odblokiran"); loadAds(); }, delAd: async a => { if (!window.confirm(`Obrisati oglas ${title(a)}?`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say(e.message); } } }} /></> : <><Head t="Administracija" back="home" /><div className="empty">Nemaš pristup.</div></>)}
     {v === "statistika" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && (a.owner === me.id || isAdmin) ? <><Head t={"Statistika · " + title(a)} back="profil" /><div className="wrap" style={{ paddingTop: 14, paddingBottom: 30 }}><div className="box"><Stats ad={a} load={sb.stats.bind(sb)} /></div></div></> : <><Head t="Statistika" back="home" /><div className="empty">{loaded ? "Nemaš pristup." : "Učitavanje…"}</div></>; })()}
     {v === "prodavac" && <Seller id={view.id} ads={live} me={me} loaded={loaded} back={() => goBack()} Card={Card} prof={profs[view.id]} rating={rates[view.id]} resp={resp[view.id] !== undefined ? respText(resp[view.id]) : ""}
       reviews={<SellerReviews seller={view.id} name={(profs[view.id]?.biz && profs[view.id].company) || live.find(a => a.owner === view.id)?.ownerName || "prodavač"} me={me} isAdmin={isAdmin} stamp={rvStamp} onWrite={openRv} api={{ list: sb.reviews.bind(sb), can: sb.canReview.bind(sb), del: async id => { await sb.delReview(id); loadRates(); } }} />} />}

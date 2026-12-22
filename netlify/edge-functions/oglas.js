@@ -4,7 +4,12 @@ const SB = "https://hgbluiwxtnobawjyjody.supabase.co", KEY = "sb_publishable_gCY
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const num = n => Math.round(+n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
+// Samo pretraživači i aplikacije za pregled linka trebaju ove podatke; ljudima se stranica šalje odmah,
+// a aplikacija sama postavi naslov i opis
+const BOT = /bot|crawl|spider|slurp|facebookexternalhit|facebot|whatsapp|viber|telegram|skype|slack|discord|twitter|linkedin|pinterest|embedly|quora|vkshare|redditbot|applebot|bingpreview|google|yandex|baidu|duckduck|preview|lighthouse|headless/i;
+
 export default async (req, context) => {
+  if (!BOT.test(req.headers.get("user-agent") || "")) return; // nastavlja na običnu (keširanu) stranicu
   const res = await context.next();
   try {
     const id = new URL(req.url).pathname.split("/")[2] || "";
