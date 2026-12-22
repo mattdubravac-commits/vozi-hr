@@ -1,15 +1,11 @@
-import { lang } from "./i18n.js";
 // Politika privatnosti i Uvjeti korištenja
 const OWNER = "Mato Dubravac", MAIL = "info@vozila.hr", DATE = "22. prosinca 2026.";
 const M = () => <a href={"mailto:" + MAIL}>{MAIL}</a>;
 
-export const LEGAL_CSS = `.ennote{background:#e7ecfd;color:#1a3fbf;border-radius:12px;padding:10px 12px;font-size:13.5px}html.dark .ennote{background:#22305e;color:#a9bbff}.legal{padding:18px 18px 110px;max-width:760px;margin:0 auto;line-height:1.6;font-size:15px;color:#2b3142}.legal h2{font-size:17px;margin:24px 0 6px;color:#0e1438}.legal p{margin:0 0 10px}.legal ul{margin:0 0 10px;padding-left:20px}.legal li{margin-bottom:4px}.legal a{color:#2952e3;font-weight:600}.legal .upd{font-size:13px;color:#7a8194;margin-bottom:6px}
+export const LEGAL_CSS = `.legal{padding:18px 18px 110px;max-width:760px;margin:0 auto;line-height:1.6;font-size:15px;color:#2b3142}.legal h2{font-size:17px;margin:24px 0 6px;color:#0e1438}.legal p{margin:0 0 10px}.legal ul{margin:0 0 10px;padding-left:20px}.legal li{margin-bottom:4px}.legal a{color:#2952e3;font-weight:600}.legal .upd{font-size:13px;color:#7a8194;margin-bottom:6px}
 html.dark .legal{color:#c9cede}html.dark .legal h2{color:#fff}html.dark .legal a{color:#d4f53c}html.dark .legal .upd{color:#7d8399}`;
 
-// Na engleskoj verziji pravni tekstovi ostaju na hrvatskom (mjerodavna verzija)
-const EnNote = () => <p className="ennote">This document is legally binding in Croatian and is shown in its original language. Questions? Write to info@vozila.hr.</p>;
-
-export const Privacy = () => (<div className="legal" translate={lang === "en" ? "no" : undefined}>{lang === "en" && <EnNote />}
+export const Privacy = () => (<div className="legal">
   <p className="upd">Vrijedi od {DATE}</p>
   <p>Ova politika objašnjava koje osobne podatke Vozi.hr prikuplja, zašto i koja su tvoja prava.</p>
   <h2>1. Tko obrađuje podatke</h2>
@@ -51,7 +47,7 @@ export const Privacy = () => (<div className="legal" translate={lang === "en" ? 
   <p>Ako promijenimo ovu politiku, novi datum pisat će na vrhu, a o većim promjenama obavijestit ćemo te emailom.</p>
 </div>);
 
-export const Terms = () => (<div className="legal" translate={lang === "en" ? "no" : undefined}>{lang === "en" && <EnNote />}
+export const Terms = () => (<div className="legal">
   <p className="upd">Vrijede od {DATE}</p>
   <h2>1. O usluzi</h2>
   <p>Vozi.hr je besplatna platforma za oglase vozila, dijelova i opreme. Uslugu pruža {OWNER} (<M />). Otvaranjem računa prihvaćaš ove uvjete.</p>
