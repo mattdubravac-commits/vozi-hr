@@ -1,0 +1,68 @@
+// Politika privatnosti i Uvjeti korištenja
+const OWNER = "Mato Dubravac", MAIL = "info@vozila.hr", DATE = "22. prosinca 2026.";
+const M = () => <a href={"mailto:" + MAIL}>{MAIL}</a>;
+
+export const LEGAL_CSS = `.legal{padding:18px 18px 110px;max-width:760px;margin:0 auto;line-height:1.6;font-size:15px;color:#2b3142}.legal h2{font-size:17px;margin:24px 0 6px;color:#0e1438}.legal p{margin:0 0 10px}.legal ul{margin:0 0 10px;padding-left:20px}.legal li{margin-bottom:4px}.legal a{color:#2952e3;font-weight:600}.legal .upd{font-size:13px;color:#7a8194;margin-bottom:6px}
+html.dark .legal{color:#c9cede}html.dark .legal h2{color:#fff}html.dark .legal a{color:#d4f53c}html.dark .legal .upd{color:#7d8399}`;
+
+export const Privacy = () => (<div className="legal">
+  <p className="upd">Vrijedi od {DATE}</p>
+  <p>Ova politika objašnjava koje osobne podatke Vozi.hr prikuplja, zašto i koja su tvoja prava.</p>
+  <h2>1. Tko obrađuje podatke</h2>
+  <p>Voditelj obrade je {OWNER}, kontakt: <M />.</p>
+  <h2>2. Koje podatke prikupljamo</h2>
+  <ul>
+    <li><b>Račun:</b> korisničko ime, email adresa, broj telefona i lozinka. Lozinka se sprema šifrirana i nitko je ne može pročitati.</li>
+    <li><b>Oglasi:</b> podaci o vozilu, cijena, grad, opis, fotografije i kontakt telefon koje sam upišeš.</li>
+    <li><b>Favoriti:</b> popis oglasa koje spremiš.</li>
+  </ul>
+  <h2>3. Zašto ih koristimo</h2>
+  <p>Podatke koristimo samo da bi aplikacija radila: za prijavu, objavu i uređivanje oglasa, spremanje favorita te da te kupci mogu kontaktirati. Pravna osnova je izvršenje usluge koju si zatražio otvaranjem računa (čl. 6. st. 1. t. (b) GDPR-a). Ne šaljemo reklamne poruke.</p>
+  <h2>4. Što je javno vidljivo</h2>
+  <p>U tvojim oglasima svi posjetitelji vide korisničko ime, grad, fotografije, opis i telefon iz oglasa. Kupcima je dostupna i tvoja email adresa preko gumba „Pošalji email“. Ostale podatke ne prikazujemo.</p>
+  <h2>5. Kome dajemo podatke</h2>
+  <p>Podatke ne prodajemo niti ih dajemo trećima za oglašavanje. Koristimo pružatelje usluga koji ih obrađuju u naše ime:</p>
+  <ul>
+    <li><b>Supabase</b> – baza podataka, prijava i spremanje fotografija,</li>
+    <li><b>Netlify</b> – posluživanje stranice.</li>
+  </ul>
+  <p>Ti pružatelji mogu imati poslužitelje izvan EU; u tom slučaju prijenos se temelji na standardnim ugovornim klauzulama Europske komisije.</p>
+  <h2>6. Koliko dugo čuvamo podatke</h2>
+  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Kad zatražiš brisanje računa, brišemo račun i sve tvoje oglase u roku od 30 dana.</p>
+  <h2>7. Kolačići i spremanje na uređaju</h2>
+  <p>Ne koristimo kolačiće za praćenje, analitiku ni oglašavanje. U memoriji preglednika (localStorage) spremamo samo podatke o prijavi, da ostaneš prijavljen, i odabranu temu (svijetla ili tamna). To je nužno za rad aplikacije i ne traži pristanak.</p>
+  <h2>8. Tvoja prava</h2>
+  <p>Imaš pravo na pristup svojim podacima, ispravak, brisanje, ograničenje obrade, prenosivost i prigovor. Za bilo što od toga, uključujući brisanje računa, javi se na <M />. Odgovorit ćemo najkasnije u roku od mjesec dana.</p>
+  <p>Ako smatraš da su ti prava povrijeđena, možeš podnijeti pritužbu Agenciji za zaštitu osobnih podataka (AZOP), <a href="https://azop.hr" target="_blank" rel="noreferrer">azop.hr</a>.</p>
+  <h2>9. Izmjene</h2>
+  <p>Ako promijenimo ovu politiku, novi datum pisat će na vrhu, a o većim promjenama obavijestit ćemo te emailom.</p>
+</div>);
+
+export const Terms = () => (<div className="legal">
+  <p className="upd">Vrijede od {DATE}</p>
+  <h2>1. O usluzi</h2>
+  <p>Vozi.hr je besplatna platforma za oglase vozila, dijelova i opreme. Uslugu pruža {OWNER} (<M />). Otvaranjem računa prihvaćaš ove uvjete.</p>
+  <h2>2. Račun</h2>
+  <ul>
+    <li>Moraš imati najmanje 18 godina.</li>
+    <li>Podaci koje upišeš moraju biti točni, a broj telefona tvoj.</li>
+    <li>Odgovoran si za čuvanje svoje lozinke i za sve što se objavi s tvog računa.</li>
+  </ul>
+  <h2>3. Pravila za oglase</h2>
+  <ul>
+    <li>Oglašavaj samo vozila i dijelove koje imaš pravo prodati.</li>
+    <li>Podaci (godina, kilometraža, stanje, cijena) moraju biti istiniti i odgovarati vozilu na fotografijama.</li>
+    <li>Koristi vlastite fotografije ili one za koje imaš dopuštenje.</li>
+    <li>Jedno vozilo – jedan oglas. Kad prodaš vozilo, označi oglas kao prodan ili ga obriši.</li>
+    <li>Zabranjeni su lažni oglasi, ukradena vozila, prijevare, uvredljiv sadržaj i oglasi koji nisu vezani uz vozila.</li>
+  </ul>
+  <h2>4. Kupoprodaja</h2>
+  <p>Vozi.hr samo povezuje kupce i prodavače i nije strana u kupoprodaji. Ne provjeravamo vozila niti jamčimo za točnost oglasa. Prije kupnje pregledaj vozilo i dokumente uživo i nikad ne plaćaj unaprijed.</p>
+  <h2>5. Uklanjanje sadržaja</h2>
+  <p>Možemo bez najave ukloniti oglas ili ugasiti račun koji krši ove uvjete. Sumnjiv oglas prijavi na <M />.</p>
+  <h2>6. Odgovornost</h2>
+  <p>Trudimo se da usluga radi bez prekida, ali ne odgovaramo za štetu nastalu zbog privremene nedostupnosti, gubitka podataka ili dogovora između korisnika, osim ako je prouzročena namjerno ili krajnjom nepažnjom.</p>
+  <h2>7. Izmjene i mjerodavno pravo</h2>
+  <p>Uvjete možemo mijenjati; novi datum pisat će na vrhu. Na ove uvjete primjenjuje se pravo Republike Hrvatske.</p>
+  <p>Kako postupamo s osobnim podacima piše u Politici privatnosti.</p>
+</div>);
