@@ -32,7 +32,7 @@ export const PushBanner = ({ push, text }) => push && (push.state === "off" || (
 
 export function Inbox({ me, convs, loaded, go, thumb, push }) {
   return <div className="inbox"><PushBanner push={push} text="Javit ćemo ti na mobitel čim ti netko pošalje poruku, i kad je aplikacija zatvorena." />
-    {!loaded ? <div className="mhint">Učitavanje…</div> : !convs.length ? <div className="empty"><div><Ic n="chat" s={34} /></div><b>Još nemaš poruka</b><div className="cm" style={{ marginTop: 6 }}>Kad nekome pošalješ upit za vozilo ili tebi netko pošalje, razgovor će biti ovdje.</div></div>
+    {!loaded ? <div className="mhint">Učitavanje…</div> : !convs.length ? null
       : convs.map(c => { const o = other(c, me), nw = unread(c, me); return <button key={c.id} className={"crow" + (nw ? " unr" : "")} onClick={() => go("razgovor", c.id)}>
         <span className="cth">{thumb(c)}<i>{initials(o.name)}</i></span>
         <span className="cx"><b><span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{o.name}</span><time>{when(c.last_at)}</time></b><small>{c.ad_title || "Oglas je obrisan"}{c.ad_price ? " · " + eur(c.ad_price) : ""}</small><span>{c.last_text ? (c.last_sender === me.id ? "Ti: " : "") + c.last_text : "Nema poruka"}</span></span>
