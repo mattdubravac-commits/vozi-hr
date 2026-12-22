@@ -147,7 +147,7 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .authw{background:#fff;margin:-34px 12px 0;border-radius:22px;padding:6px 22px 24px;box-shadow:0 10px 30px rgba(20,30,70,.08);position:relative}
 .atabs{display:flex;border-bottom:1.5px solid #e6e9f0;margin:0 0 22px}.atabs button{flex:1;border:0;background:none;font:inherit;font-weight:700;font-size:16px;color:#8a90a2;padding:16px 0 13px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px}.atabs button.on{color:#0e1438;border-color:#0e1438}
 .ah{font-size:28px;font-weight:800;margin:6px 0 6px;letter-spacing:-.5px;color:#0e1438;line-height:1.15}.asub{color:#5b6275;margin:0 0 22px;font-size:15px;line-height:1.45}
-.af{position:relative}.af>svg{position:absolute;left:15px;top:16px;color:#8a90a2;pointer-events:none}.af .in{padding:15px 46px 15px 46px}.af .eye{position:absolute;right:5px;top:7px;border:0;background:none;padding:8px;color:#8a90a2;cursor:pointer;display:flex}
+.af{position:relative}.af>svg{position:absolute;left:15px;top:16px;color:#8a90a2;pointer-events:none}.af .in{padding:16px 16px;font-size:16px;border-radius:14px}.af input[type=password],.af input[autocomplete$=password]{padding-right:48px}.af .eye{position:absolute;right:6px;top:8px;border:0;background:none;padding:8px;color:#8a90a2;cursor:pointer;display:flex}
 .btn.ab{background:#d4f53c;color:#0e1438;display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;font-size:16px;margin-top:6px;border-radius:14px}.btn.ab:disabled{opacity:.6}
 .alink{border:0;background:none;font:inherit;color:#2952e3;font-weight:700;cursor:pointer;padding:0}.authw>.alink{display:block;margin:18px auto 2px;font-size:15px}
 .anote{font-size:12.5px;color:#7a8194;margin:2px 0 14px;line-height:1.45}
@@ -241,7 +241,7 @@ export default function App() {
         if (view.n === "auth") go(view.id && view.id !== "auth" ? view.id : "home", undefined, true);
       } catch (e) { setErr(e.message); } finally { setBusy(false); }
     };
-    const F = ({ k, l, ic, ...p }) => <><label className="lb">{l}</label><div className="af"><Ic n={ic} s={20} /><input className="in" value={f[k]} onChange={s(k)} onKeyDown={e => e.key === "Enter" && submit()} {...p} />{k === "pass" && <button type="button" className="eye" aria-label={show ? "Sakrij lozinku" : "Prikaži lozinku"} onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button>}</div></>;
+    const F = ({ k, l, ...p }) => <><label className="lb">{l}</label><div className="af"><input className="in" value={f[k]} onChange={s(k)} onKeyDown={e => e.key === "Enter" && submit()} {...p} />{k === "pass" && <button type="button" className="eye" aria-label={show ? "Sakrij lozinku" : "Prikaži lozinku"} onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button>}</div></>;
     const H = { in: ["Dobro došli", "Prijavi se na svoj račun."], up: ["Otvori besplatan račun", "Objavljuj oglase i spremaj favorite – bez naknade."], reset: ["Zaboravljena lozinka", "Upiši email računa i poslat ćemo ti link za novu lozinku."], sent: ["Provjeri email", sent] }[mode];
     return (<><div className="hd ahd"><div className="top">{view.n === "auth" ? <button className="ib" aria-label="Natrag" onClick={() => goBack()}><Ic n="back" /></button> : <span />}<div className="logo">Vozi<b>.hr</b></div><span style={{ width: 40 }} /></div></div>
       <div className="authw">
@@ -249,10 +249,10 @@ export default function App() {
         {mode === "sent" && <div className="aok"><Ic n="mail" s={30} /></div>}
         <h1 className="ah">{H[0]}</h1><p className="asub">{H[1]}</p>
         {mode === "sent" ? <><p className="asub" style={{ fontSize: 13 }}>Ne vidiš ga? Provjeri i mapu Neželjena pošta (spam).</p><button className="btn ab" onClick={() => to("in")}>Natrag na prijavu</button></> : <>
-          {mode === "up" && F({ k: "name", l: "KORISNIČKO IME", ic: "user", autoComplete: "username", autoCapitalize: "none" })}
-          {F({ k: "email", l: "EMAIL", ic: "mail", type: "email", autoComplete: "email", inputMode: "email" })}
-          {mode === "up" && F({ k: "phone", l: "TELEFON (OPCIONALNO)", ic: "phone", autoComplete: "tel", inputMode: "tel" })}
-          {mode !== "reset" && F({ k: "pass", l: "LOZINKA", ic: "lock", type: show ? "text" : "password", placeholder: mode === "up" ? "Najmanje 6 znakova" : "Tvoja lozinka", autoComplete: mode === "in" ? "current-password" : "new-password" })}
+          {mode === "up" && F({ k: "name", l: "KORISNIČKO IME", autoComplete: "username", autoCapitalize: "none" })}
+          {mode === "up" && F({ k: "phone", l: "TELEFON", placeholder: "+385 9x xxx xxxx", autoComplete: "tel", inputMode: "tel" })}
+          {F({ k: "email", l: "EMAIL", type: "email", autoComplete: "email", inputMode: "email" })}
+          {mode !== "reset" && F({ k: "pass", l: "LOZINKA", type: show ? "text" : "password", placeholder: mode === "up" ? "Najmanje 6 znakova" : "Tvoja lozinka", autoComplete: mode === "in" ? "current-password" : "new-password" })}
           {mode === "up" && <p className="anote">Korisničko ime i telefon prikazuju se kupcima u tvojim oglasima. Ne koristimo kolačiće za praćenje ni analitiku.</p>}
           {err && <div className="err">{err}</div>}
           <button className="btn ab" disabled={busy} onClick={submit}>{busy ? "Trenutak…" : { in: "Prijava", up: "Otvori račun", reset: "Pošalji link" }[mode]}<Ic n="arrow" s={20} /></button>
@@ -273,7 +273,7 @@ export default function App() {
     const save = async () => { if (p.length < 6) return setErr("Lozinka mora imati barem 6 znakova."); setBusy(true); try { await sb.setPass(p); say("Lozinka je promijenjena ✅"); go("home", undefined, true); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
     return (<><div className="hd ahd"><div className="top"><span style={{ width: 40 }} /><div className="logo">Vozi<b>.hr</b></div><span style={{ width: 40 }} /></div></div>
       <div className="authw"><h1 className="ah">Nova lozinka</h1><p className="asub">{me ? "Upiši novu lozinku za " + me.email + "." : "Link nije valjan ili je istekao."}</p>
-        {me && <><label className="lb">NOVA LOZINKA</label><div className="af"><Ic n="lock" s={20} /><input className="in" type={show ? "text" : "password"} value={p} onChange={e => setP(e.target.value)} placeholder="Najmanje 6 znakova" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinku" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div>
+        {me && <><label className="lb">NOVA LOZINKA</label><div className="af"><input className="in" type={show ? "text" : "password"} value={p} onChange={e => setP(e.target.value)} placeholder="Najmanje 6 znakova" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinku" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div>
           {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>Spremi lozinku<Ic n="arrow" s={20} /></button></>}
         {!me && <button className="btn ab" onClick={() => go("auth", undefined, true)}>Na prijavu</button>}</div></>);
   };
