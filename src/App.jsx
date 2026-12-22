@@ -361,7 +361,7 @@ export default function App() {
     const waUrl = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(msg)}`, vbUrl = `viber://chat?number=%2B${intl(a.phone)}`, mailUrl = `mailto:${a.ownerEmail}?subject=${encodeURIComponent("Upit: " + title(a))}&body=${encodeURIComponent(msg)}`;
     const seller = <div className="box"><div className="bt">Prodavač</div><div className="seller" style={{ cursor: "pointer" }} onClick={() => go("prodavac", a.owner)}><span className="av">{initials}</span><span style={{ flex: 1 }}><b>{a.ownerName || "Privatni prodavač"}</b><small>Privatni prodavač · {pl(nOwn)}</small></span><span style={{ transform: "rotate(180deg)", display: "flex", color: "#b5bac8" }}><Ic n="back" s={18} /></span></div>
       {nOwn > 1 && <button className="lnk" style={{ marginTop: 10 }} onClick={() => go("prodavac", a.owner)}>Svi oglasi prodavača ({nOwn})</button>}
-      {tel && <div className="cm" style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12 }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</div>}
+      {tel && <a className="cm" href={"tel:" + tel} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, textDecoration: "none", color: "#8a90a6" }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</a>}
       {wide && !mine && !a.sold && tel && <div className="dcon"><a className="cb2 call" href={"tel:" + tel}><Ic n="phone" s={20} />Nazovi {fmtTel(a.phone)}</a>
         <div className="row"><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer"><Ic n="chat" s={18} />WhatsApp</a><a className="cb2 vb" href={vbUrl}><Ic n="chat" s={18} />Viber</a></div></div>}
       {a.ownerEmail && <a className="btn g" style={{ marginTop: 12, marginBottom: 0 }} href={mailUrl}><Ic n="mail" s={18} />Pošalji email</a>}</div>;
