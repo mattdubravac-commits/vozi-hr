@@ -11,7 +11,7 @@ import { Profile, Seller, PROFILE_CSS, initials as ini } from "./Profile.jsx";
 import { Inbox, Chat, MSG_CSS, unread } from "./Messages.jsx";
 import { Lightbox, GAL_CSS } from "./Gallery.jsx";
 const BulkImport = lazy(() => import("./Import.jsx").then(m => ({ default: m.BulkImport })));
-import { Stats, Admin, EXTRA_CSS, ReportSheet, InstallBanner, FeatureInfo, ReviewSheet, SellerReviews, Stars } from "./Extras.jsx";
+import { Stats, Admin, EXTRA_CSS, ReportSheet, FeatureInfo, ReviewSheet, SellerReviews, Stars } from "./Extras.jsx";
 
 const CE = a => <div className="vph"><Vehicle k={a.cat === 1 && BN[a.body] ? a.body : (CATS.find(c => c[0] === a.cat) || CATS[0])[3]} /></div>;
 const SEED = [];
@@ -648,6 +648,5 @@ export default function App() {
     {rep && <ReportSheet target={rep} onClose={closeRep} onSend={async (reason, note) => { await sb.report({ ad_id: rep.ad_id || null, reported_user: rep.user || null, reason, note: note || null }); say("Hvala! Prijava je poslana administratoru."); closeRep(); }} />}
     {feat && <FeatureInfo onClose={closeFeat} />}
     {rv && <ReviewSheet target={rv} onClose={closeRv} onSave={async (st, body) => { await sb.saveReview(rv.seller, st, body); say("Hvala na ocjeni! ⭐"); closeRv(); loadRates(); setRvStamp(x => x + 1); }} />}
-    {v === "home" && <InstallBanner />}
     {toast && <div className="toast" role="status">{toast}</div>}</div>);
 }
