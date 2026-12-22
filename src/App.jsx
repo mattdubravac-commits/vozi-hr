@@ -1,15 +1,18 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
-import { CATS, BODY, BN, eur, FUELS, GEARS, COLORS, KS } from "./data.js";
+import { CATS, BODY, BN, eur, FUELS, GEARS, COLORS, KS, pwCheck } from "./data.js";
+import { PwMeter } from "./Profile.jsx";
+import { lang, setLang } from "./i18n.js";
 import { setViewHandler, unwind, openLayer, closeLayer } from "./nav.js";
-import PostForm from "./PostForm.jsx";
+const PostForm = lazy(() => import("./PostForm.jsx")); // učitava se tek kad zatreba
 import { DARK_CSS } from "./dark.js";
 import { Privacy, Terms, LEGAL_CSS } from "./Legal.jsx";
 import { Profile, Seller, PROFILE_CSS, initials as ini } from "./Profile.jsx";
 import { Inbox, Chat, MSG_CSS, unread } from "./Messages.jsx";
 import { Lightbox, GAL_CSS } from "./Gallery.jsx";
-import { LoanCalc, Stats, Admin, EXTRA_CSS, ReportSheet, InstallBanner, FeatureInfo } from "./Extras.jsx";
+const BulkImport = lazy(() => import("./Import.jsx").then(m => ({ default: m.BulkImport })));
+import { LoanCalc, Stats, Admin, EXTRA_CSS, ReportSheet, InstallBanner, FeatureInfo, ReviewSheet, SellerReviews, Stars } from "./Extras.jsx";
 
 const CE = a => <div className="vph"><Vehicle k={a.cat === 1 && BN[a.body] ? a.body : (CATS.find(c => c[0] === a.cat) || CATS[0])[3]} /></div>;
 const SEED = [];
@@ -19,7 +22,7 @@ const ls = {
   set: (k, v) => { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 const SB = "https://hgbluiwxtnobawjyjody.supabase.co", KEY = "sb_publishable_gCYDIZIcvFNw1n1XN1Aa_A_oE52oKfd";
-const tr = m => /invalid login/i.test(m) ? "Pogrešan email ili lozinka." : /already|registered/i.test(m) ? "Račun s ovim emailom već postoji." : /rate limit/i.test(m) ? "Previše pokušaja, pokušaj kasnije." : /not confirmed/i.test(m) ? "Potvrdi email pa se prijavi." : m;
+const tr = m => /pwned|leaked|known to be weak|easy to guess|weak_password/i.test(m) ? "Ova lozinka se pojavila u curenju podataka na internetu ili je prelagana. Odaberi drugu." : /password should be at least|password.*characters/i.test(m) ? "Lozinka je prekratka." : /invalid login/i.test(m) ? "Pogrešan email ili lozinka." : /already|registered/i.test(m) ? "Račun s ovim emailom već postoji." : /rate limit/i.test(m) ? "Previše pokušaja, pokušaj kasnije." : /not confirmed/i.test(m) ? "Potvrdi email pa se prijavi." : m;
 // Sličica 480px za popis oglasa (iz lokalne ili već spremljene fotografije)
 const makeThumb = src => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => { const s = Math.min(1, 480 / Math.max(i.width, i.height)), c = document.createElement("canvas"); c.width = Math.round(i.width * s); c.height = Math.round(i.height * s); c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : no(new Error("thumb")), "image/jpeg", 0.72); }; i.onerror = no; i.src = src; });
 const img0 = a => a.thumb || a.photos[0];
@@ -115,6 +118,12 @@ const sb = {
   msgs(c) { return this.req(`/rest/v1/messages?select=*&conv=eq.${c}&order=created_at.asc&limit=500`); },
   async sendMsg(c, body) { return (await this.req("/rest/v1/messages", { method: "POST", json: { conv: c, body }, headers: { Prefer: "return=representation" } }))[0]; },
   markRead(c) { return this.req("/rest/v1/rpc/mark_read", { method: "POST", json: { c } }).catch(() => { }); },
+  async bulkAds(rows) { return (await this.req("/rest/v1/ads", { method: "POST", json: rows, headers: { Prefer: "return=representation" } })).map(map); },
+  reviews(s) { return this.req(`/rest/v1/reviews?seller=eq.${s}&select=*&order=created_at.desc`); },
+  async ratings() { try { return await this.req("/rest/v1/reviews?select=seller,stars"); } catch { return []; } },
+  async canReview(s) { return !!(await this.req("/rest/v1/rpc/can_review", { method: "POST", json: { s } })); },
+  saveReview(seller, stars, body) { return this.req("/rest/v1/reviews?on_conflict=seller,author", { method: "POST", json: { seller, stars, body: body || null }, headers: { Prefer: "resolution=merge-duplicates" } }); },
+  delReview(id) { return this.req(`/rest/v1/reviews?id=eq.${id}`, { method: "DELETE" }); },
   report(o) { return this.req("/rest/v1/reports", { method: "POST", json: o }); },
   reports() { return this.req("/rest/v1/reports?select=*&order=created_at.desc&limit=200"); },
   setReport(id, status) { return this.req(`/rest/v1/reports?id=eq.${id}`, { method: "PATCH", json: { status } }); },
@@ -129,6 +138,7 @@ const sb = {
   visits() { return this.req("/rest/v1/rpc/admin_visits", { method: "POST", json: {} }); },
   track(sid, path, ref, mobile) { return fetch(SB + "/rest/v1/rpc/track", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_sid: sid, p_path: path, p_ref: ref, p_mobile: mobile }), keepalive: true }).catch(() => { }); },
   renew(id) { return this.req("/rest/v1/rpc/renew_ad", { method: "POST", json: { ad: id } }); },
+  contact(id, kind) { this.req("/rest/v1/rpc/add_contact", { method: "POST", json: { ad: id, kind } }).catch(() => { }); },
   stats(id) { return this.req("/rest/v1/rpc/ad_stats", { method: "POST", json: { ad: id } }); },
   async isAdmin() { try { return !!(await this.req("/rest/v1/rpc/is_admin", { method: "POST", json: {} })); } catch { return false; } },
   adminUsers() { return this.req("/rest/v1/rpc/admin_users", { method: "POST", json: {} }); },
@@ -154,7 +164,7 @@ const intl = p => { const d = telD(p); return d.startsWith("+") ? d.slice(1) : d
 const title = a => `${a.make} ${a.model}`;
 const hash = async s => { try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); } catch { return s; } };
 
-const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;background:#f2f4f7}#root{width:100%;max-width:none;text-align:left;border:0;display:block;min-height:0}.app{font-family:'Segoe UI',system-ui,sans-serif;max-width:480px;margin:0 auto;min-height:100vh;background:#f2f4f7;color:#1a1a2e;padding-bottom:84px}
+const CSS = `*{box-sizing:border-box}:root{color-scheme:light;--mut:#62697f}html.dark{--mut:#9aa1b5}body{margin:0;background:#f2f4f7}#root{width:100%;max-width:none;text-align:left;border:0;display:block;min-height:0}.app{font-family:'Segoe UI',system-ui,sans-serif;max-width:480px;margin:0 auto;min-height:100vh;background:#f2f4f7;color:#1a1a2e;padding-bottom:84px}
 .hd{background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;padding:18px 16px 20px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .logo{font-size:24px;font-weight:800;letter-spacing:-.5px}.logo b{color:#d4f53c}.ib{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .row{display:flex;gap:8px}.in,.sel,.ta{width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid #e0e4ee;font:inherit;font-size:15px;background:#fff;margin-bottom:12px;outline:none}.in:focus,.sel:focus,.ta:focus{border-color:#2952e3}
@@ -168,13 +178,13 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .cb{padding:12px 14px 14px}.ct{font-weight:700;font-size:16px}.cp{font-weight:800;color:#2952e3;font-size:18px;margin:3px 0 5px}.cm{font-size:12px;color:#888}.hrt{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.95);color:#1a1a2e;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center}.hrt.on{color:#e11d48}
 .price{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.96);color:#1a3fbf;font-weight:800;font-size:16px;padding:6px 11px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}.new{position:absolute;left:10px;top:10px;background:#d4f53c;color:#0e1438;font-size:11px;font-weight:800;padding:4px 9px;border-radius:8px;letter-spacing:.5px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.tags span{display:inline-flex;align-items:center;gap:4px;background:#f1f3f9;color:#4a5170;font-size:12px;font-weight:600;padding:5px 8px;border-radius:8px}
-.foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8a90a6;border-top:1px solid #f0f2f7;padding-top:9px}.foot span{display:inline-flex;align-items:center;gap:4px}
-.srch{position:relative;flex:1;color:#8a90a6}.srch svg{position:absolute;left:13px;top:50%;transform:translateY(-50%)}.srch .in{padding-left:40px}
-.promo{margin:14px 12px 2px;background:#fff;border-radius:16px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(20,30,70,.06);cursor:pointer;border:0;width:calc(100% - 24px);font:inherit;text-align:left}.promo i{width:42px;height:42px;border-radius:12px;background:#f4fccf;color:#6b8a00;display:flex;align-items:center;justify-content:center;flex:none}.promo b{display:block;font-size:14px}.promo small{color:#8a90a6;font-size:12px}.promo .go{margin-left:auto;color:#2952e3}
+.foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);border-top:1px solid #f0f2f7;padding-top:9px}.foot span{display:inline-flex;align-items:center;gap:4px}
+.srch{position:relative;flex:1;color:var(--mut)}.srch svg{position:absolute;left:13px;top:50%;transform:translateY(-50%)}.srch .in{padding-left:40px}
+.promo{margin:14px 12px 2px;background:#fff;border-radius:16px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(20,30,70,.06);cursor:pointer;border:0;width:calc(100% - 24px);font:inherit;text-align:left}.promo i{width:42px;height:42px;border-radius:12px;background:#f4fccf;color:#6b8a00;display:flex;align-items:center;justify-content:center;flex:none}.promo b{display:block;font-size:14px}.promo small{color:var(--mut);font-size:12px}.promo .go{margin-left:auto;color:#2952e3}
 .pad{padding:14px}.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 12px 4px}.chip{white-space:nowrap;padding:8px 14px;border-radius:20px;border:1.5px solid #e0e4ee;background:#fff;font:inherit;font-size:13px;cursor:pointer}.chip.on{background:#2952e3;color:#fff;border-color:#2952e3}
 .box{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px}.lb{font-size:11px;font-weight:700;color:#555;letter-spacing:1px;margin-bottom:6px;display:block}.bt{font-size:13px;font-weight:700;color:#2952e3;text-transform:uppercase;margin-bottom:12px}
 .err{color:#d6203a;font-size:13px;margin:-6px 0 12px}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid #e8eaf0;display:flex;align-items:center;height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);z-index:50}
-.ni{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11px;color:#999;cursor:pointer}.ni.on{color:#2952e3;font-weight:700}.ni span{display:flex;height:24px;align-items:center}.plus{width:54px;height:54px;border-radius:18px;border:0;background:#d4f53c;color:#0e1438;margin-top:-20px;box-shadow:0 6px 16px rgba(160,190,20,.45);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ni{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;font-size:11px;color:var(--mut);cursor:pointer}.ni.on{color:#2952e3;font-weight:700}.ni span{display:flex;height:24px;align-items:center}.plus{width:54px;height:54px;border-radius:18px;border:0;background:#d4f53c;color:#0e1438;margin-top:-20px;box-shadow:0 6px 16px rgba(160,190,20,.45);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:99;max-width:90%}
 .gal{width:100%;height:240px;background:#e8ecf7;display:flex;align-items:center;justify-content:center;font-size:80px}.gal img{width:100%;height:100%;object-fit:cover}.th{display:flex;gap:6px;padding:8px;overflow-x:auto;background:#fff}.th img{width:64px;height:48px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid transparent}.th img.on{border-color:#2952e3}
 .sp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sp div{background:#f6f7fb;border-radius:10px;padding:10px}.sp small{display:block;color:#888;font-size:11px}.sp b{font-size:14px}.pg{display:flex;gap:8px;flex-wrap:wrap}.pg div{position:relative}.pg img{width:78px;height:78px;object-fit:cover;border-radius:10px}.pg button{position:absolute;top:-6px;right:-6px;border:0;background:#d6203a;color:#fff;border-radius:50%;width:22px;height:22px;cursor:pointer}
@@ -193,10 +203,10 @@ button.cb2{border:0;font:inherit;cursor:pointer}.cbar .cb2.wa,.cbar .cb2.vb,.cba
 .fbtn{flex:none;display:flex;align-items:center;gap:6px;border:1.5px solid #e0e4ee;background:#fff;border-radius:12px;padding:0 14px;font:inherit;font-weight:700;font-size:14px;color:#2b3142;cursor:pointer;margin-bottom:12px}.fbtn.on{border-color:#0e1438}.fbtn em{font-style:normal;background:#d4f53c;color:#0e1438;border-radius:10px;padding:1px 7px;font-size:12px}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.fl span{display:block;font-size:11px;font-weight:700;color:#7a8194;letter-spacing:.5px;margin-bottom:4px;text-transform:uppercase}.fl .sel,.fl .in{margin-bottom:10px}
 .ni>span{position:relative}.nb{position:absolute;top:-4px;right:-10px;font-style:normal;background:#d6203a;color:#fff;font-size:10.5px;font-weight:800;border-radius:10px;padding:1px 5px;min-width:17px;text-align:center;border:2px solid #fff}
-html.dark .fbtn{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark .fbtn.on{border-color:#d4f53c}html.dark .fl span{color:#8a90a2}html.dark .nb{border-color:#181b25}
-.seller{display:flex;align-items:center;gap:12px}.seller b{display:block;font-size:16px}.seller small{color:#8a90a6;font-size:12.5px}.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+html.dark .fbtn{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark .fbtn.on{border-color:#d4f53c}html.dark .fl span{color:var(--mut)}html.dark .nb{border-color:#181b25}
+.seller{display:flex;align-items:center;gap:12px}.seller b{display:block;font-size:16px}.seller small{color:var(--mut);font-size:12.5px}.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .rail2{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 14px;scrollbar-width:none}.rail2::-webkit-scrollbar{display:none}
-.mc{flex:0 0 46%;background:#fff;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 3px 12px rgba(20,30,70,.07)}.mph{height:100px}.mph img{width:100%;height:100%;object-fit:cover}.mph .vph .veh{width:80%}.mb{padding:9px 10px 11px}.mb b{display:block;color:#2952e3;font-size:15px}.mb span{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mb small{color:#8a90a6;font-size:11.5px}
+.mc{flex:0 0 46%;background:#fff;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 3px 12px rgba(20,30,70,.07)}.mph{height:100px}.mph img{width:100%;height:100%;object-fit:cover}.mph .vph .veh{width:80%}.mb{padding:9px 10px 11px}.mb b{display:block;color:#2952e3;font-size:15px}.mb span{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mb small{color:var(--mut);font-size:11.5px}
 .cbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid #e8eaf0;z-index:50}
 .cb2{border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;padding:13px 10px}.cb2 small{font-size:11px;font-weight:700}.cb2.wa,.cb2.vb{flex-direction:column;gap:2px;padding:7px 12px;flex:0 0 76px}.cb2.wa{background:#e3f8ea;color:#128c4a!important}.cb2.vb{background:#efeafe;color:#6a4fd8!important}.cb2.call{flex:1;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff!important}
 .cards.mine{margin:0 -12px}.h1{font-size:22px;font-weight:700}.h1s{font-size:13px;opacity:.8;margin:4px 0 14px}.dtop{display:none}
@@ -222,18 +232,18 @@ html.dark .fbtn{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark 
 .wide .ahd .top{visibility:hidden}.wide .authw{max-width:460px;margin:-30px auto 0}.wide .afoot{padding-bottom:40px}
 .wide .toast{bottom:30px}
 }
-.empty{text-align:center;padding:60px 20px;color:#999}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}
+.empty{text-align:center;padding:60px 20px;color:var(--mut)}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}
 .ahd{padding:14px 16px 50px}.ahd .top{margin:0}.ahd .logo{font-size:24px}
 .authw{background:#fff;margin:-34px 12px 0;border-radius:22px;padding:6px 22px 24px;box-shadow:0 10px 30px rgba(20,30,70,.08);position:relative}
-.atabs{display:flex;border-bottom:1.5px solid #e6e9f0;margin:0 0 22px}.atabs button{flex:1;border:0;background:none;font:inherit;font-weight:700;font-size:16px;color:#8a90a2;padding:16px 0 13px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px}.atabs button.on{color:#0e1438;border-color:#0e1438}
+.atabs{display:flex;border-bottom:1.5px solid #e6e9f0;margin:0 0 22px}.atabs button{flex:1;border:0;background:none;font:inherit;font-weight:700;font-size:16px;color:var(--mut);padding:16px 0 13px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px}.atabs button.on{color:#0e1438;border-color:#0e1438}
 .ah{font-size:28px;font-weight:800;margin:6px 0 6px;letter-spacing:-.5px;color:#0e1438;line-height:1.15}.asub{color:#5b6275;margin:0 0 22px;font-size:15px;line-height:1.45}
-.af{position:relative}.af>svg{position:absolute;left:15px;top:16px;color:#8a90a2;pointer-events:none}.af .in{padding:16px 16px;font-size:16px;border-radius:14px}.af input[type=password],.af input[autocomplete$=password]{padding-right:48px}.af .eye{position:absolute;right:6px;top:8px;border:0;background:none;padding:8px;color:#8a90a2;cursor:pointer;display:flex}
+.af{position:relative}.af>svg{position:absolute;left:15px;top:16px;color:var(--mut);pointer-events:none}.af .in{padding:16px 16px;font-size:16px;border-radius:14px}.af input[type=password],.af input[autocomplete$=password]{padding-right:48px}.af .eye{position:absolute;right:6px;top:8px;border:0;background:none;padding:8px;color:var(--mut);cursor:pointer;display:flex}
 .btn.ab{background:#d4f53c;color:#0e1438;display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;font-size:16px;margin-top:6px;border-radius:14px}.btn.ab:disabled{opacity:.6}
 .alink{border:0;background:none;font:inherit;color:#2952e3;font-weight:700;cursor:pointer;padding:0}.authw>.alink{display:block;margin:18px auto 2px;font-size:15px}
 .anote{font-size:12.5px;color:#7a8194;margin:2px 0 14px;line-height:1.45}
 .afoot{text-align:center;padding:22px 16px 110px;color:#5b6275;font-size:15px;display:flex;flex-direction:column;gap:18px;align-items:center}
 .abrowse{border:0;background:none;font:inherit;font-weight:600;color:#3a4156;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:15px}
-.lsheet{position:fixed;inset:0;z-index:80;background:#f2f4f7;overflow:auto}.lsh{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;font-size:17px}.lsheet .legal{padding-bottom:40px}html.dark .lsheet{background:#12141c}html.dark .lsh{background:#1c1f2b}.adel{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px auto 10px;border:0;background:none;font:inherit;font-size:14px;color:#8a90a2;cursor:pointer;padding:8px}.delbox{border:1.5px solid #f3c2ca}.delbox p{font-size:14px;color:#5b6275;margin:6px 0 14px;line-height:1.45}.btn.delyes{background:#d6203a;color:#fff}html.dark .delbox{border-color:#5a2630!important}html.dark .delbox p{color:#9aa1b5}.aor{display:flex;align-items:center;gap:12px;color:#8a90a2;font-size:13px;margin:20px 0 14px}.aor:before,.aor:after{content:"";flex:1;height:1px;background:#e6e9f0}.agoog{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:15px;border:1.5px solid #dfe3ec;border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:16px;color:#1f2433;cursor:pointer}html.dark .agoog{background:#12141c!important;border-color:#2a2f40!important;color:#fff!important}html.dark .aor:before,html.dark .aor:after{background:#2a2f40}.acheck{display:flex;gap:10px;align-items:center;font-size:15px;margin:4px 0 10px;cursor:pointer}.acheck input{width:22px;height:22px;accent-color:#0e1438;margin:0;flex:none}.alegal{font-size:13px;color:#8a90a2}.alegal .alink{font-weight:600}.anote .alink{font-size:inherit}.aok{width:62px;height:62px;border-radius:50%;background:#eef8c4;color:#4d6100;display:flex;align-items:center;justify-content:center;margin:22px 0 8px}`;
+.lsheet{position:fixed;inset:0;z-index:80;background:#f2f4f7;overflow:auto}.lsh{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;font-size:17px}.lsheet .legal{padding-bottom:40px}html.dark .lsheet{background:#12141c}html.dark .lsh{background:#1c1f2b}.adel{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px auto 10px;border:0;background:none;font:inherit;font-size:14px;color:var(--mut);cursor:pointer;padding:8px}.delbox{border:1.5px solid #f3c2ca}.delbox p{font-size:14px;color:#5b6275;margin:6px 0 14px;line-height:1.45}.btn.delyes{background:#d6203a;color:#fff}html.dark .delbox{border-color:#5a2630!important}html.dark .delbox p{color:#9aa1b5}.aor{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:20px 0 14px}.aor:before,.aor:after{content:"";flex:1;height:1px;background:#e6e9f0}.agoog{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:15px;border:1.5px solid #dfe3ec;border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:16px;color:#1f2433;cursor:pointer}html.dark .agoog{background:#12141c!important;border-color:#2a2f40!important;color:#fff!important}html.dark .aor:before,html.dark .aor:after{background:#2a2f40}.acheck{display:flex;gap:10px;align-items:center;font-size:15px;margin:4px 0 10px;cursor:pointer}.acheck input{width:22px;height:22px;accent-color:#0e1438;margin:0;flex:none}.alegal{font-size:13px;color:var(--mut)}.alegal .alink{font-weight:600}.anote .alink{font-size:inherit}.aok{width:62px;height:62px;border-radius:50%;background:#eef8c4;color:#4d6100;display:flex;align-items:center;justify-content:center;margin:22px 0 8px}`;
 
 // Adrese ekrana (/oglas/123) – da tipka natrag i dijeljeni linkovi rade (Netlify: public/_redirects)
 const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", lozinka: "nova-lozinka", privatnost: "privatnost", uvjeti: "uvjeti", prodavac: "prodavac", poruke: "poruke", razgovor: "razgovor", favoriti: "favoriti", profil: "profil", admin: "admin", statistika: "statistika" };
@@ -294,6 +304,12 @@ export default function App() {
   const loadProfs = () => sb.profiles().then(l => setProfs(Object.fromEntries(l.map(x => [x.id, x]))));
   useEffect(() => { loadProfs(); }, []);
   useEffect(() => { if (me) sb.myProfile(me.id).then(setMyProf); else setMyProf(null); }, [me?.id]);
+  // Ocjene prodavača
+  const [rates, setRates] = useState({}); const [rv, setRv] = useState(null); const [rvStamp, setRvStamp] = useState(0);
+  const loadRates = () => sb.ratings().then(l => { const m = {}; l.forEach(r => { const x = m[r.seller] || (m[r.seller] = { t: 0, n: 0 }); x.t += r.stars; x.n++; }); Object.values(m).forEach(x => { x.avg = x.t / x.n; }); setRates(m); });
+  useEffect(() => { loadRates(); }, []);
+  const openRv = async o => { if (!me) return go("auth"); let mine = o.mine; if (mine === undefined) { try { mine = (await sb.reviews(o.seller)).find(r => r.author === me.id); } catch { /* bez postojeće */ } } const k = openLayer(() => setRv(null)); setRv({ ...o, mine, k }); };
+  const closeRv = () => { if (rv) closeLayer(rv.k); setRv(null); };
   // Prijava oglasa ili korisnika
   const [rep, setRep] = useState(null);
   const openRep = o => { if (!me) { say("Prijavi se da pošalješ prijavu."); return go("auth"); } const k = openLayer(() => setRep(null)); setRep({ ...o, k }); };
@@ -310,6 +326,8 @@ export default function App() {
   }, [view.n, view.id]);
   // Instalacija aplikacije (Android: gumb; iPhone: upute)
   useEffect(() => { navigator.serviceWorker?.register("/sw.js").catch(() => { }); }, []);
+  // Obrazac za oglas učita se u pozadini kad je preglednik slobodan, da se otvori odmah
+  useEffect(() => { const f = () => import("./PostForm.jsx"); const id = window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500); return () => window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id); }, []);
   // Administrator i blokirani korisnici
   const [isAdmin, setIsAdmin] = useState(false), [blocks, setBlocks] = useState([]);
   useEffect(() => { if (!me) { setIsAdmin(false); setBlocks([]); return; } sb.isAdmin().then(setIsAdmin); sb.blocks().then(setBlocks); }, [me?.id]);
@@ -358,7 +376,7 @@ export default function App() {
   const Card = ({ a }) => (
     <div className={"card" + (a.sold ? " is-sold" : "") + (a.featured && !a.sold ? " is-feat" : "")} onClick={() => go("ad", a.id)}>
       <div className="ph">{a.photos[0] ? <img src={img0(a)} alt={title(a)} loading="lazy" decoding="async" /> : CE(a)}<div className="price">{eur(a.price)}</div>{a.oldPrice > a.price && !a.sold && <div className="drop">↓ Snižena cijena</div>}{a.featured && !a.sold && <div className="feat"><Ic n="star" s={12} fill="currentColor" />Istaknuto</div>}{a.sold ? <div className="new sold">PRODANO</div> : Date.now() - a.created < 2 * 864e5 && <div className="new">NOVO</div>}</div>
-      <div className="cb"><div className="ct">{title(a)}</div>
+      <div className="cb"><div className="ct" translate="no">{title(a)}</div>
         <div className="tags"><span><Ic n="cal" s={14} />{a.year}</span><span><Ic n="gauge" s={14} />{a.km.toLocaleString("hr-HR")} km</span><span><Ic n="fuel" s={14} />{a.fuel}</span>{a.gear && <span><Ic n="gear" s={14} />{a.gear}</span>}</div>
         <div className="foot"><span><Ic n="pin" s={14} />{a.city}{profs[a.owner]?.biz && <b className="bizb">Autokuća</b>}</span><span><Ic n="clock" s={14} />{ago(a.created)}</span></div></div>
       {a.owner !== me?.id && <button className={"hrt" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={e => { e.stopPropagation(); toggleFav(a.id); }}><Ic n="heart" s={19} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button>}
@@ -367,12 +385,13 @@ export default function App() {
   const Row = ({ a }) => (
     <div className={"rcard" + (a.sold ? " is-sold" : "") + (a.featured && !a.sold ? " is-feat" : "")} onClick={() => go("ad", a.id)}>
       <div className="rph">{a.photos[0] ? <img src={img0(a)} alt={title(a)} loading="lazy" decoding="async" /> : CE(a)}{a.sold ? <i className="rb2 s">PRODANO</i> : a.featured ? <i className="rb2 f"><Ic n="star" s={10} fill="currentColor" />Istaknuto</i> : Date.now() - a.created < 2 * 864e5 && <i className="rb2 n">NOVO</i>}</div>
-      <div className="rbd"><div className="rt">{title(a)}</div>
+      <div className="rbd"><div className="rt" translate="no">{title(a)}</div>
         <div className="rs">{[a.year + ".", a.km.toLocaleString("hr-HR") + " km", a.fuel, a.gear].filter(Boolean).join(" · ")}</div>
         <div className="rp">{eur(a.price)}{a.oldPrice > a.price && !a.sold && <s>{eur(a.oldPrice)}</s>}</div>
         <div className="rf"><span><Ic n="pin" s={13} />{a.city}{profs[a.owner]?.biz && <b className="bizb">Autokuća</b>}</span><span>{ago(a.created)}</span></div></div>
       {a.owner !== me?.id && <button className={"rh" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={e => { e.stopPropagation(); toggleFav(a.id); }}><Ic n="heart" s={18} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button>}
     </div>);
+  const LangBtn = () => <button className="ib lng" translate="no" title={lang === "en" ? "Hrvatski" : "English"} aria-label={lang === "en" ? "Hrvatski" : "English"} onClick={() => setLang(lang === "en" ? "hr" : "en")}>{lang === "en" ? "HR" : "EN"}</button>;
   const Head = ({ t, back }) => <div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}><span style={{ display: "flex", alignItems: "center", gap: 10 }}>{back && <span style={{ cursor: "pointer", display: "flex" }} onClick={() => goBack(back)}><Ic n="back" /></span>}{t}</span></div></div></div>;
 
   // AUTH – prijava, registracija, zaboravljena lozinka
@@ -387,7 +406,8 @@ export default function App() {
       const email = f.email.trim().toLowerCase();
       if (mode === "up") { const nm = f.name.trim().replace(/\s+/g, " "); if (!/^[\p{L}\d._-]+( [\p{L}\d._-]+)*$/u.test(nm) || nm.length < 3 || nm.length > 30) return setErr("Korisničko ime: 3–30 znakova – slova, brojevi, razmak i . _ -"); }
       if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("Unesi ispravan email.");
-      if (mode !== "reset" && f.pass.length < 6) return setErr("Lozinka mora imati barem 6 znakova.");
+      if (mode === "in" && !f.pass) return setErr("Upiši lozinku.");
+      if (mode === "up" && pwCheck(f.pass)) return setErr(pwCheck(f.pass));
       if (mode === "up" && !agree) return setErr("Za otvaranje računa prihvati Uvjete korištenja.");
       setErr(""); setBusy(true);
       try {
@@ -398,7 +418,7 @@ export default function App() {
         if (view.n === "auth") { const [tn, tid] = (view.id && view.id !== "auth" ? view.id : "home").split("~"); go(tn, tid, true); }
       } catch (e) { setErr(e.message); } finally { setBusy(false); }
     };
-    const F = ({ k, l, ...p }) => <><label className="lb">{l}</label><div className="af"><input className="in" value={f[k]} onChange={s(k)} onKeyDown={e => e.key === "Enter" && submit()} {...p} />{k === "pass" && <button type="button" className="eye" aria-label={show ? "Sakrij lozinku" : "Prikaži lozinku"} onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button>}</div></>;
+    const F = ({ k, l, ...p }) => <><label className="lb" htmlFor={"af-" + k}>{l}</label><div className="af"><input id={"af-" + k} className="in" value={f[k]} onChange={s(k)} onKeyDown={e => e.key === "Enter" && submit()} {...p} />{k === "pass" && <button type="button" className="eye" aria-label={show ? "Sakrij lozinku" : "Prikaži lozinku"} onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button>}</div></>;
     const H = { in: ["Dobro došli", "Prijavi se na svoj račun."], up: ["Otvori besplatan račun", "Objavljuj oglase i spremaj favorite – bez naknade."], reset: ["Zaboravljena lozinka", "Upiši email računa i poslat ćemo ti link za novu lozinku."], sent: ["Provjeri email", sent] }[mode];
     return (<><div className="hd ahd"><div className="top">{view.n === "auth" ? <button className="ib" aria-label="Natrag" onClick={() => goBack()}><Ic n="back" /></button> : <span />}<div className="logo">Vozi<b>.hr</b></div><span style={{ width: 40 }} /></div></div>
       <div className="authw">
@@ -409,7 +429,8 @@ export default function App() {
           {mode === "up" && F({ k: "name", l: "KORISNIČKO IME", autoComplete: "username", autoCapitalize: "none" })}
           {mode === "up" && F({ k: "phone", l: "TELEFON", placeholder: "+385 9x xxx xxxx", autoComplete: "tel", inputMode: "tel" })}
           {F({ k: "email", l: "EMAIL", type: "email", autoComplete: "email", inputMode: "email" })}
-          {mode !== "reset" && F({ k: "pass", l: "LOZINKA", type: show ? "text" : "password", placeholder: mode === "up" ? "Najmanje 6 znakova" : "Tvoja lozinka", autoComplete: mode === "in" ? "current-password" : "new-password" })}
+          {mode !== "reset" && F({ k: "pass", l: "LOZINKA", type: show ? "text" : "password", placeholder: mode === "up" ? "Najmanje 8 znakova, slovo i broj" : "Tvoja lozinka", autoComplete: mode === "in" ? "current-password" : "new-password" })}
+          {mode === "up" && <PwMeter p={f.pass} />}
           {mode === "up" && <><label className="acheck"><input type="checkbox" checked={agree} onChange={e => { setAgree(e.target.checked); setErr(""); }} /><span>Prihvaćam <button type="button" className="alink" onClick={() => openDoc("uvjeti")}>Uvjete korištenja</button>.</span></label>
             <p className="anote">Kako postupamo s tvojim podacima piše u <button type="button" className="alink" onClick={() => openDoc("privatnost")}>Politici privatnosti</button>. Ne koristimo kolačiće za praćenje ni analitiku.</p></>}
           {err && <div className="err">{err}</div>}
@@ -433,10 +454,10 @@ export default function App() {
   // NOVA LOZINKA (iz linka u emailu)
   const NewPass = () => {
     const [p, setP] = useState(""); const [show, setShow] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-    const save = async () => { if (p.length < 6) return setErr("Lozinka mora imati barem 6 znakova."); setBusy(true); try { await sb.setPass(p); say("Lozinka je promijenjena ✅"); go("home", undefined, true); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
+    const save = async () => { if (pwCheck(p)) return setErr(pwCheck(p)); setBusy(true); try { await sb.setPass(p); say("Lozinka je promijenjena ✅"); go("home", undefined, true); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
     return (<><div className="hd ahd"><div className="top"><span style={{ width: 40 }} /><div className="logo">Vozi<b>.hr</b></div><span style={{ width: 40 }} /></div></div>
       <div className="authw"><h1 className="ah">Nova lozinka</h1><p className="asub">{me ? "Upiši novu lozinku za " + me.email + "." : "Link nije valjan ili je istekao."}</p>
-        {me && <><label className="lb">NOVA LOZINKA</label><div className="af"><input className="in" type={show ? "text" : "password"} value={p} onChange={e => setP(e.target.value)} placeholder="Najmanje 6 znakova" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinku" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div>
+        {me && <><label className="lb">NOVA LOZINKA</label><div className="af"><input className="in" type={show ? "text" : "password"} value={p} onChange={e => setP(e.target.value)} placeholder="Najmanje 8 znakova, slovo i broj" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinku" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div><PwMeter p={p} />
           {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>Spremi lozinku<Ic n="arrow" s={20} /></button></>}
         {!me && <button className="btn ab" onClick={() => go("auth", undefined, true)}>Na prijavu</button>}</div></>);
   };
@@ -469,7 +490,7 @@ export default function App() {
     const long = a.desc.length > 280 || a.desc.split("\n").length > 6;
     const dt = a.details || {};
     const specs = [["cal", a.regMonth ? "Prva registracija" : "Godina", a.regMonth ? String(a.regMonth).padStart(2, "0") + "/" + a.year : a.year], ["gauge", "Kilometraža", a.km.toLocaleString("hr-HR") + " km"], ["fuel", "Gorivo", a.fuel], ["gear", "Mjenjač", a.gear], ["grid", "Kategorija", CATS.find(c => c[0] === a.cat)[2]], ...(BN[a.body] ? [["car", "Karoserija", BN[a.body]]] : []), ...(dt.kw ? [["gauge", "Snaga", `${dt.kw} kW (${KS(dt.kw)} KS)`]] : []), ...(dt.color ? [["tag", "Boja", dt.color]] : []), ...(dt.doors ? [["car", "Broj vrata", dt.doors]] : []), ...(dt.owners ? [["user", "Broj vlasnika", dt.owners >= 4 ? "4 ili više" : dt.owners]] : []), ...(dt.reg ? [["cal", "Registriran do", dt.reg]] : []), ["pin", "Grad", a.city]].filter(x => x[2]);
-    const flags = [dt.service && "Servisna knjiga", dt.garage && "Garažiran", dt.noacc && "Nije udaren"].filter(Boolean);
+    const flags = [dt.vin && "VIN upisan", dt.service && "Servisna knjiga", dt.garage && "Garažiran", dt.noacc && "Nije udaren"].filter(Boolean);
     const initials = ini(a.ownerName);
     const gal = <><div className="gwrap">{a.photos.length ? <div ref={gt} className={"gal gtrack" + (a.sold ? " is-sold" : "")} onScroll={e => setI(Math.round(e.target.scrollLeft / e.target.clientWidth))}>{a.photos.map((p, j) => <img key={j} src={p} alt={title(a)} loading={j ? "lazy" : "eager"} decoding="async" onClick={() => openLb({ photos: a.photos, start: j, alt: title(a) })} />)}</div> : <div className={"gal" + (a.sold ? " is-sold" : "")}>{CE(a)}</div>}
       {a.sold && <div className="soldb"><Ic n="tag" s={16} />PRODANO</div>}
@@ -491,22 +512,23 @@ export default function App() {
       : isAdmin && <div className="box own"><div className="bt">Administrator</div><button className="btn g" onClick={() => go("statistika", a.id)}><Ic n="eye" s={18} />Statistika oglasa</button><button className="btn g" onClick={() => adminFeature(a, a.featured ? 0 : 7)}><Ic n="star" s={18} />{a.featured ? "Ukloni isticanje" : "Istakni 7 dana"}</button><button className="lnk red" onClick={del}><Ic n="trash" s={16} />Obriši oglas (admin)</button></div>;
     const loan = !a.sold && a.cat !== 4 && a.price >= 1000 && <LoanCalc price={a.price} />;
     const specBox = <div className="box"><div className="bt">Specifikacije</div><div className="sp">{specs.map(([ic, k, v]) => <div key={k}><span className="si"><Ic n={ic} s={18} /></span><span><small>{k}</small><b>{v}</b></span></div>)}</div>
+      {dt.vin && <div className="vin"><span><small>Broj šasije (VIN)</small><b>{dt.vin}</b></span><button className="lnk" onClick={() => { navigator.clipboard?.writeText(dt.vin).then(() => say("VIN je kopiran"), () => { }); }}>Kopiraj</button></div>}
       {flags.length > 0 && <div className="flg">{flags.map(x => <span key={x}><Ic n="check" s={14} w={3} />{x}</span>)}</div>}</div>;
     const eqBox = a.equip?.length > 0 && <div className="box"><div className="bt">Oprema ({a.equip.length})</div><div className="eqg">{a.equip.map(x => <span key={x}><Ic n="check" s={15} w={2.6} />{x}</span>)}</div></div>;
     const bp = profs[a.owner];
     const repBtn = !mine && <button className="lnk rep" onClick={() => openRep({ ad_id: a.id, label: title(a) })}><Ic n="flag" s={15} />Prijavi oglas</button>;
-    const descBox = a.desc && <div className="box"><div className="bt">Opis</div><div className={"desc" + (long && !more ? " clamp" : "")}>{a.desc}</div>{long && <button className="lnk" onClick={() => setMore(!more)}>{more ? "Prikaži manje" : "Prikaži više"}<Ic n="down" s={16} w={2.4} /></button>}</div>;
+    const descBox = a.desc && <div className="box"><div className="bt">Opis</div><div className={"desc" + (long && !more ? " clamp" : "")} translate="no">{a.desc}</div>{long && <button className="lnk" onClick={() => setMore(!more)}>{more ? "Prikaži manje" : "Prikaži više"}<Ic n="down" s={16} w={2.4} /></button>}</div>;
     const msgTo = async () => {
       if (!me) { say("Prijavi se da pošalješ poruku."); return go("auth", "ad~" + a.id); }
-      try { const c = await sb.startConv(a.id, me.id); setConvs(x => x.some(y => y.id === c.id) ? x : [c, ...x]); go("razgovor", c.id); } catch (e) { say(e.message); }
+      try { const c = await sb.startConv(a.id, me.id); sb.contact(a.id, "msg"); setConvs(x => x.some(y => y.id === c.id) ? x : [c, ...x]); go("razgovor", c.id); } catch (e) { say(e.message); }
     };
     const waUrl = `https://wa.me/${intl(a.phone)}?text=${encodeURIComponent(msg)}`, vbUrl = `viber://chat?number=%2B${intl(a.phone)}`;
-    const seller = <div className="box"><div className="bt">Prodavač</div><div className="seller" style={{ cursor: "pointer" }} onClick={() => go("prodavac", a.owner)}>{bp?.biz && bp.logo ? <img className="av logo" src={bp.logo} alt="" /> : <span className="av">{initials}</span>}<span style={{ flex: 1, minWidth: 0 }}><b>{bp?.biz && bp.company ? bp.company : a.ownerName || "Privatni prodavač"}{bp?.phone_verified && <Ic n="badge" s={16} />}</b><small>{bp?.biz ? "Autokuća" : "Privatni prodavač"} · {pl(nOwn)}</small></span><span style={{ transform: "rotate(180deg)", display: "flex", color: "#b5bac8" }}><Ic n="back" s={18} /></span></div>
+    const seller = <div className="box"><div className="bt">Prodavač</div><div className="seller" style={{ cursor: "pointer" }} onClick={() => go("prodavac", a.owner)}>{bp?.biz && bp.logo ? <img className="av logo" src={bp.logo} alt="" /> : <span className="av">{initials}</span>}<span style={{ flex: 1, minWidth: 0 }}><b>{bp?.biz && bp.company ? bp.company : a.ownerName || "Privatni prodavač"}{bp?.phone_verified && <Ic n="badge" s={16} />}</b><small>{bp?.biz ? "Autokuća" : "Privatni prodavač"} · {pl(nOwn)}</small>{rates[a.owner] && <small className="srt"><Stars v={rates[a.owner].avg} s={13} /> {rates[a.owner].avg.toLocaleString("hr-HR", { maximumFractionDigits: 1 })} ({rates[a.owner].n})</small>}</span><span style={{ transform: "rotate(180deg)", display: "flex", color: "#b5bac8" }}><Ic n="back" s={18} /></span></div>
       {nOwn > 1 && <button className="lnk" style={{ marginTop: 10 }} onClick={() => go("prodavac", a.owner)}>Svi oglasi prodavača ({nOwn})</button>}
       {bp?.biz && (bp.address || bp.hours) && <div className="bizi">{bp.address && <span><Ic n="pin" s={14} />{bp.address}</span>}{bp.hours && <span><Ic n="clock" s={14} />{bp.hours}</span>}</div>}
       {bp?.phone_verified && <div className="vtel"><Ic n="badge" s={15} />Potvrđen broj telefona</div>}
-      {tel && <a className="cm" href={"tel:" + tel} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, textDecoration: "none", color: "#8a90a6" }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</a>}
-      {wide && !mine && !a.sold && tel && <div className="dcon"><a className="cb2 call" href={"tel:" + tel}><Ic n="phone" s={20} />Nazovi {fmtTel(a.phone)}</a>
+      {tel && <a className="cm" href={"tel:" + tel} onClick={() => !mine && sb.contact(a.id, "call")} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, textDecoration: "none", color: "var(--mut)" }}><Ic n="phone" s={15} />{fmtTel(a.phone)}</a>}
+      {wide && !mine && !a.sold && tel && <div className="dcon"><a className="cb2 call" href={"tel:" + tel} onClick={() => sb.contact(a.id, "call")}><Ic n="phone" s={20} />Nazovi {fmtTel(a.phone)}</a>
         <div className="row"><a className="cb2 wa" href={waUrl} target="_blank" rel="noreferrer"><Ic n="chat" s={18} />WhatsApp</a><a className="cb2 vb" href={vbUrl}><Ic n="chat" s={18} />Viber</a></div></div>}
       {!mine && !a.sold && <button className="btn g" style={{ marginTop: 12, marginBottom: 0 }} onClick={msgTo}><Ic n="chat" s={18} />Pošalji poruku</button>}</div>;
     const safe = <div className="note safe"><Ic n="shield" s={20} /><span><b>Kupuj sigurno</b>Nikad ne plaćaj unaprijed prije nego što vidiš vozilo i dokumente. Pregledaj vozilo uživo, po mogućnosti u servisu.</span></div>;
@@ -523,6 +545,7 @@ export default function App() {
 
   const profApi = {
     fmtTel, ago, pl, isAdmin, myProf,
+    importer: done => <Suspense fallback={<div className="cm" style={{ textAlign: "center", padding: 20 }}>Učitavanje…</div>}><BulkImport me={me} onImport={async rows => { const l = await sb.bulkAds(rows); setAds(x => [...l, ...x]); }} onDone={n => { say(`Uvezeno: ${pl(n)} ✅`); done(); }} /></Suspense>,
     saveBiz: async (p, logoData) => { let logo = p.logo; if (logoData) logo = await sb.uploadLogo(me.id, logoData); const r = await sb.saveProfileBiz(me.id, { ...p, logo }); setMyProf(r[0] || null); loadProfs(); say("Podaci su spremljeni ✅"); },
     phoneSend: async ph => { await sb.phoneSend(ph); },
     phoneVerify: async (ph, code) => { await sb.phoneVerify(ph, code); setMyProf(await sb.myProfile(me.id)); loadProfs(); say("Broj telefona je potvrđen ✅"); },
@@ -539,9 +562,9 @@ export default function App() {
     {wide && v !== "oglas" && v !== "uredi" && <header className="dtop"><div className="dti">
       <button className="logo" onClick={() => go("home")}>Vozi<b>.hr</b></button>
       {v !== "home" && v !== "trazi" ? <div className="srch dsr"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div> : <span style={{ flex: 1 }} />}
-      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}</button>)}</nav>
+      <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}</button>)}</nav><LangBtn />
       <button className="btn o s" onClick={() => need("oglas")}><Ic n="plus" s={18} w={2.6} />Predaj oglas</button></div></header>}
-    {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><span style={{ display: "flex", gap: 8 }}><button className="ib" aria-label="Favoriti" onClick={() => go("favoriti")}><Ic n="heart" fill={favs.length ? "currentColor" : "none"} /></button><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></span></div>
+    {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><span style={{ display: "flex", gap: 8 }}><LangBtn /><button className="ib" aria-label="Favoriti" onClick={() => go("favoriti")}><Ic n="heart" fill={favs.length ? "currentColor" : "none"} /></button><button className="ib" aria-label="Profil" onClick={() => go(me ? "profil" : "auth")}><Ic n="user" /></button></span></div>
       <div className="h1">Pronađi savršeno vozilo</div><div className="h1s">{pl(live.filter(a => !a.sold).length)} diljem Hrvatske</div>
       <div className="row"><div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div><button className="btn s" style={{ background: "#d4f53c", color: "#0e1438" }} onClick={() => go("trazi")}>Traži</button></div></div>
       <div className="wrap"><div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>
@@ -575,8 +598,10 @@ export default function App() {
           <div className="wrap fsb">{fGrid()}</div><div className="fsf"><button className="btn ab" onClick={closeF}>Prikaži {pl(list.length)}</button></div></div>}</>;
     })()}
     {v === "ad" && <Detail />}
+    <Suspense fallback={<div className="empty">Učitavanje…</div>}>
     {v === "oglas" && (me ? <PostForm me={me} onBack={() => goBack()} onPublish={publish} /> : <Auth />)}
     {v === "uredi" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && a.owner === me.id ? <PostForm key={a.id} me={me} initial={a} onBack={() => goBack("ad", a.id)} onPublish={saveEdit(a.id)} /> : <Detail />; })()}
+    </Suspense>
     {v === "auth" && <Auth />}
     {v === "lozinka" && <NewPass />}
     {v === "privatnost" && <><Head t="Politika privatnosti" back="home" /><Privacy /></>}
@@ -584,16 +609,18 @@ export default function App() {
     {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = live.filter(a => favs.includes(a.id)); return l.length ? <div className="wrap" style={{ paddingTop: 12 }}><div className="cards">{l.map(a => <Card key={a.id} a={a} />)}</div></div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
     {v === "profil" && (me ? <Profile me={me} ads={ads} favs={favs} theme={theme} pickTheme={pickTheme} go={go} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={profApi} /> : <Auth />)}
     {v === "poruke" && (me ? <><Head t="Poruke" /><Inbox me={me} convs={convs} loaded={convLoaded} go={go} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={26} />} /></> : <Auth />)}
-    {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b) => { const m = await sb.sendMsg(c, b); loadConvs(); return m; }, markRead: async c => { await sb.markRead(c); loadConvs(); }, say, blocks, block: blockUser, report: (u, name) => openRep({ user: u, label: name }) }} /> : <Auth />)}
+    {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b) => { const m = await sb.sendMsg(c, b); loadConvs(); return m; }, markRead: async c => { await sb.markRead(c); loadConvs(); }, say, blocks, block: blockUser, report: (u, name) => openRep({ user: u, label: name }), review: (u, name) => openRv({ seller: u, name }) }} /> : <Auth />)}
     {v === "admin" && (me && isAdmin ? <><Head t="Administracija" back="profil" /><Admin ads={ads} go={go} title={title} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={{ reports: sb.reports.bind(sb), setReport: sb.setReport.bind(sb), visits: sb.visits.bind(sb), feature: adminFeature, verify: async (u, on) => { await sb.verifyPhone(u, on); loadProfs(); say(on ? "Telefon je označen kao potvrđen" : "Oznaka potvrde je uklonjena"); }, profs, users: sb.adminUsers.bind(sb), ban: async (u, on) => { await sb.adminBan(u, on); say(on ? "Korisnik je blokiran" : "Korisnik je odblokiran"); setAds(await sb.ads()); }, delAd: async a => { if (!window.confirm(`Obrisati oglas ${title(a)}?`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say(e.message); } } }} /></> : <><Head t="Administracija" back="home" /><div className="empty">Nemaš pristup.</div></>)}
     {v === "statistika" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && (a.owner === me.id || isAdmin) ? <><Head t={"Statistika · " + title(a)} back="profil" /><div className="wrap" style={{ paddingTop: 14, paddingBottom: 30 }}><div className="box"><Stats ad={a} load={sb.stats.bind(sb)} /></div></div></> : <><Head t="Statistika" back="home" /><div className="empty">{loaded ? "Nemaš pristup." : "Učitavanje…"}</div></>; })()}
-    {v === "prodavac" && <Seller id={view.id} ads={live} me={me} loaded={loaded} back={() => goBack()} Card={Card} prof={profs[view.id]} />}
+    {v === "prodavac" && <Seller id={view.id} ads={live} me={me} loaded={loaded} back={() => goBack()} Card={Card} prof={profs[view.id]} rating={rates[view.id]}
+      reviews={<SellerReviews seller={view.id} name={(profs[view.id]?.biz && profs[view.id].company) || live.find(a => a.owner === view.id)?.ownerName || "prodavač"} me={me} isAdmin={isAdmin} stamp={rvStamp} onWrite={openRv} api={{ list: sb.reviews.bind(sb), can: sb.canReview.bind(sb), del: async id => { await sb.delReview(id); loadRates(); } }} />} />}
     {!wide && !((v === "oglas" || v === "uredi") && me) && v !== "ad" && v !== "razgovor" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
       <button className="plus" aria-label="Predaj oglas" onClick={() => need("oglas")}><Ic n="plus" s={26} w={2.6} /></button>
       {[["poruke", "chat", "Poruke"], ["profil", "user", "Profil"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k || (k === "poruke" && v === "razgovor") ? " on" : "")} onClick={() => k === "poruke" ? need(k) : go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} />{k === "poruke" && nUnread > 0 && <em className="nb">{nUnread}</em>}</span>{l}</button>)}</div>}
     {lb && <Lightbox {...lb} onClose={closeLb} />}
     {rep && <ReportSheet target={rep} onClose={closeRep} onSend={async (reason, note) => { await sb.report({ ad_id: rep.ad_id || null, reported_user: rep.user || null, reason, note: note || null }); say("Hvala! Prijava je poslana administratoru."); closeRep(); }} />}
     {feat && <FeatureInfo onClose={closeFeat} />}
+    {rv && <ReviewSheet target={rv} onClose={closeRv} onSave={async (st, body) => { await sb.saveReview(rv.seller, st, body); say("Hvala na ocjeni! ⭐"); closeRv(); loadRates(); setRvStamp(x => x + 1); }} />}
     {v === "home" && <InstallBanner />}
     {toast && <div className="toast" role="status">{toast}</div>}</div>);
 }

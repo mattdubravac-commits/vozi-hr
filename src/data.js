@@ -62,3 +62,8 @@ export const EQUIP = [
   ["Ostalo", ["LED svjetla", "Xenon svjetla", "Alu felge", "Kuka za vuču", "Zimske gume", "4x4 pogon", "Panoramski krov"]],
 ];
 export const KS = kw => Math.round(kw * 1.35962);
+
+// Provjera nove lozinke: barem 8 znakova, slovo i broj, nije s popisa najčešćih
+const WEAK = ["12345678", "123456789", "1234567890", "password", "password1", "lozinka1", "lozinka123", "qwertz12", "qwerty12", "qwerty123", "abc12345", "11111111", "00000000", "iloveyou1", "zagreb123", "hrvatska1", "vozi1234", "automobil1"];
+export const pwCheck = p => p.length < 8 ? "Lozinka mora imati barem 8 znakova." : !/\p{L}/u.test(p) || !/\d/.test(p) ? "Lozinka mora sadržavati barem jedno slovo i jedan broj." : WEAK.includes(p.toLowerCase()) ? "Ova lozinka je previše česta. Odaberi drugu." : "";
+export const pwScore = p => !p ? 0 : pwCheck(p) ? 1 : (p.length >= 12) + /[A-ZČĆŽŠĐ]/.test(p) + /[^\p{L}\d]/u.test(p) >= 2 ? 3 : 2;

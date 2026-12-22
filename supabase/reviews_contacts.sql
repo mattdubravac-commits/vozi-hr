@@ -1,0 +1,7 @@
+-- Sažetak migracije reviews_contacts (već primijenjeno na projektu)
+-- 1) ad_views_daily.calls / msgs + add_contact(ad, kind) – klikovi na "Nazovi" i "Pošalji poruku"
+--    (vlasnikovi klikovi se ne broje); ad_stats vraća i calls, msgs te po danima c, m
+-- 2) reviews (seller, author, author_name, stars 1–5, body ≤ 1000, unique(seller, author))
+--    can_review(s): ocijeniti smije samo kupac s kojim je prodavač razgovarao (prodavač mu je odgovorio)
+--    author_name postavlja okidač iz računa; čitanje javno; briše autor ili administrator
+-- 3) delete_account briše i ocjene korisnika (dane i primljene)

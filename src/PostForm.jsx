@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { openLayer, closeLayer } from "./nav.js";
@@ -27,35 +27,37 @@ const CSS = `
 .pf-f{margin-bottom:18px}.pf-l{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#1a1a2e;margin:0 2px 8px}.pf-l em{font-style:normal;font-weight:500;color:#9aa0b5;font-size:12.5px}
 .pf-in,.pf-sel{width:100%;min-height:54px;padding:14px 16px;border-radius:14px;border:1.5px solid #d5dae6;font:inherit;font-size:16px;background:#fff;outline:none;color:#1a1a2e;transition:border-color .15s,box-shadow .15s,background .15s}
 .pf-in:focus{border-color:#2952e3;box-shadow:0 0 0 4px rgba(41,82,227,.12)}.pf-in.bad{border-color:#d6203a}
-.pf-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left}.pf-sel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-sel .pl{color:#8a90a6}.pf-sel svg{color:#1a1a2e;flex:none}
+.pf-sel{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left}.pf-sel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf-sel .pl{color:var(--mut)}.pf-sel svg{color:#1a1a2e;flex:none}
 .pf-sel:disabled,.pf-in:disabled{background:#e9ecf2;border-color:#e0e4ee;cursor:not-allowed}.pf-sel:disabled .pl,.pf-sel:disabled svg,.pf-in:disabled::placeholder{color:#a6acbd}
 .pf-u{position:relative}.pf-u>span{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:#7a8199;font-weight:600;pointer-events:none}.pf-u .pf-in{padding-right:50px}
 .pf-e{color:#d6203a;font-size:12.5px;margin:6px 2px 0;font-weight:600}
 .pf-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed #b9c4ea;background:#f5f7ff;border-radius:16px;padding:24px 16px;cursor:pointer;color:#2952e3;text-align:center;margin-bottom:12px}.pf-drop i{width:52px;height:52px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(41,82,227,.15)}.pf-drop b{font-size:15px}.pf-drop small{color:#7a8199;font-size:12.5px}
+.pf-h{font-size:12px;color:var(--mut);margin-top:6px}
 .pf-ph{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.pf-ph div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#e8ecf7}.pf-ph div:first-child{grid-column:span 2;grid-row:span 2}.pf-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .pf-ph .rm{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(14,20,56,.7);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pf-ph .hd2{position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:9px;border:0;background:rgba(14,20,56,.7);color:#fff;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.pf-ph.dragging .hd2{cursor:grabbing}.pf-ph div.drg{outline:3px solid #2952e3;outline-offset:2px;opacity:.85;transform:scale(.97)}.pf-ph div{transition:transform .12s}
 .pf-ph .cv{position:absolute;left:6px;bottom:6px;border:0;border-radius:8px;padding:5px 8px;font:inherit;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;background:rgba(255,255,255,.92);color:#2b3050}.pf-ph .cv.on{background:#d4f53c;color:#0e1438}
 .pf-ta{min-height:130px;resize:vertical;line-height:1.5}
 .pf-tgs{display:flex;flex-wrap:wrap;gap:7px}.pf-tg{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #e1e5ef;background:#fff;color:#2b3142;border-radius:20px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.pf-tg.on{background:#2952e3;border-color:#2952e3;color:#fff}
-.pf-eq{margin-bottom:12px}.pf-eq small{display:block;font-size:12px;font-weight:700;color:#8a90a6;margin:2px 0 7px}
+.pf-eq{margin-bottom:12px}.pf-eq small{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:2px 0 7px}
 .pf-2{display:block}.pf-seg{display:flex;gap:6px}.pf-seg button{flex:1;border:1.5px solid #e1e5ef;background:#fff;border-radius:12px;padding:11px 0;font:inherit;font-weight:700;cursor:pointer;color:#2b3142}.pf-seg button.on{background:#2952e3;border-color:#2952e3;color:#fff}
 html.dark .pf-tg,html.dark .pf-seg button{background:#1c1f2b;border-color:#2c3040;color:#e6e8f0}html.dark .pf-tg.on,html.dark .pf-seg button.on{background:#d4f53c;border-color:#d4f53c;color:#0e1438}
 .pf-tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pf-tips button{border:0;background:#eef1ff;color:#2952e3;border-radius:20px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
-.pf-sum{background:#fff;border-radius:16px;padding:4px 16px;margin-top:14px}.pf-sum>div{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f2f7;gap:12px}.pf-sum>div:last-child{border:0}.pf-sum small{display:block;color:#8a90a6;font-size:12px}.pf-sum b{font-size:14px}.pf-sum button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;font-size:13px;cursor:pointer;flex:none}
+.pf-sum{background:#fff;border-radius:16px;padding:4px 16px;margin-top:14px}.pf-sum>div{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f2f7;gap:12px}.pf-sum>div:last-child{border:0}.pf-sum small{display:block;color:var(--mut);font-size:12px}.pf-sum b{font-size:14px}.pf-sum button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;font-size:13px;cursor:pointer;flex:none}
 .pf-h2{font-size:21px;margin:2px 2px 4px;letter-spacing:-.3px}.pf-sub{color:#7a8199;font-size:13px;margin:0 2px 14px}
 .pf-act{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(242,244,247,.95);backdrop-filter:blur(8px);padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:50}
 .pf-act button{width:100%;border:0;border-radius:14px;padding:17px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;transition:background .2s,color .2s}
 .pf-act button:disabled{background:#dfe2ea;color:#9aa0b5;cursor:not-allowed}.pf-act button.pub{background:#d4f53c;color:#0e1438}
 .pk{position:fixed;inset:0;z-index:100;background:#fff;display:flex;flex-direction:column;max-width:480px;margin:0 auto;animation:pkin .22s ease-out}@keyframes pkin{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 .pk-h{display:flex;align-items:center;gap:14px;padding:16px;font-weight:700;font-size:18px}.pk-h button{border:0;background:none;padding:4px;display:flex;cursor:pointer;color:#1a1a2e}
-.pk-s{padding:0 16px 8px;position:relative;color:#8a90a6}.pk-s svg{position:absolute;left:30px;top:15px}.pk-s input{width:100%;padding:13px 14px 13px 42px;border-radius:12px;border:1.5px solid #e0e4ee;background:#f5f6fa;font:inherit;font-size:15px;outline:none}.pk-s input:focus{border-color:#2952e3;background:#fff}
+.pk-s{padding:0 16px 8px;position:relative;color:var(--mut)}.pk-s svg{position:absolute;left:30px;top:15px}.pk-s input{width:100%;padding:13px 14px 13px 42px;border-radius:12px;border:1.5px solid #e0e4ee;background:#f5f6fa;font:inherit;font-size:15px;outline:none}.pk-s input:focus{border-color:#2952e3;background:#fff}
 .pk-l{flex:1;overflow-y:auto;padding:0 16px 30px;-webkit-overflow-scrolling:touch}
 .pk-sec{color:#7a8199;font-size:14px;font-weight:600;padding:18px 4px 10px;border-bottom:1px solid #eceef4}
 .pk-r{display:flex;align-items:center;gap:16px;width:100%;border:0;border-bottom:1px solid #eceef4;background:none;font:inherit;font-size:16px;color:#1a1a2e;padding:14px 4px;cursor:pointer;text-align:left}.pk-r:active{background:#f5f7ff}
 .pk-ic{width:56px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}.pk-ic .veh{width:56px}
 .pk-rd{width:24px;height:24px;border-radius:50%;border:2px solid #b3b9c9;flex:none;display:flex;align-items:center;justify-content:center}.pk-r.on .pk-rd{border-color:#2952e3}.pk-r.on .pk-rd:after{content:"";width:12px;height:12px;border-radius:50%;background:#2952e3}.pk-r.on{font-weight:700}
 .pk-cu{display:flex;gap:8px;padding:16px 0}.pk-cu input{flex:1;padding:13px 14px;border-radius:12px;border:1.5px solid #d5dae6;font:inherit;font-size:16px;outline:none}.pk-cu input:focus{border-color:#2952e3}.pk-cu button{border:0;border-radius:12px;background:#2952e3;color:#fff;font:inherit;font-weight:700;padding:0 18px;cursor:pointer}.pk-cu button:disabled{background:#dfe2ea;color:#9aa0b5}
-.pk-no{color:#8a90a6;padding:20px 4px;font-size:14px}.pkb{display:none}
+.pk-no{color:var(--mut);padding:20px 4px;font-size:14px}.pkb{display:none}
 @media (min-width:900px){
 .pf-wrap{max-width:720px;margin:0 auto}.pf-top{border-radius:0 0 20px 20px}.pf{padding:26px 24px 120px}.pf-act{max-width:720px;padding-left:24px;padding-right:24px}
 .pkb{display:block;position:fixed;inset:0;z-index:99;background:rgba(10,12,20,.55);backdrop-filter:blur(3px);animation:pkf .2s}@keyframes pkf{from{opacity:0}}
@@ -97,7 +99,7 @@ const Field = ({ label, opt, err, children }) => (
 );
 
 // Dodatni podaci (snaga, boja…) spremaju se u ads.details
-const D0 = (d = {}) => ({ kw: d.kw ? String(d.kw) : "", color: d.color || "", doors: d.doors ? String(d.doors) : "", owners: d.owners ? String(d.owners) : "", reg: d.reg || "", service: !!d.service, garage: !!d.garage, noacc: !!d.noacc });
+const D0 = (d = {}) => ({ kw: d.kw ? String(d.kw) : "", color: d.color || "", doors: d.doors ? String(d.doors) : "", owners: d.owners ? String(d.owners) : "", reg: d.reg || "", vin: d.vin || "", service: !!d.service, garage: !!d.garage, noacc: !!d.noacc });
 const Tg = ({ on, onClick, children }) => <button type="button" className={"pf-tg" + (on ? " on" : "")} onClick={onClick}>{on && <Ic n="check" s={14} w={3} />}{children}</button>;
 export default function PostForm({ me, onBack, onPublish, initial }) {
   const ed = !!initial; // uređivanje postojećeg oglasa
@@ -118,6 +120,7 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
   const ok = s => filled(s) === 1;
 
   const next = () => {
+    if (step === 1 && f.vin && !/^[A-HJ-NPR-Z0-9]{17}$/.test(f.vin)) { setErr({ vin: "Broj šasije ima točno 17 znakova (slova i brojke, bez I, O i Q)." }); return; }
     if (step === 2) {
       const e = {}; if (!/^[+\d\s/()-]{6,}$/.test(f.phone)) e.phone = "Unesi ispravan broj telefona.";
       setErr(e); if (e.phone) return;
@@ -134,12 +137,18 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
     setPh(p => [...p, ...out]); setBusy(false); e.target.value = "";
   };
   const cover = i => setPh(p => [p[i], ...p.filter((_, j) => j !== i)]);
+  // Preslagivanje fotografija povlačenjem ručke (radi i prstom i mišem)
+  const dragI = useRef(null); const [drag, setDrag] = useState(null);
+  const dDown = (i, e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); dragI.current = i; setDrag(i); };
+  const dMove = e => { const i = dragI.current; if (i === null) return; const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-pi]"); if (!el) return; const j = +el.dataset.pi; if (j === i) return; setPh(p => { const a = [...p]; const [x] = a.splice(i, 1); a.splice(j, 0, x); return a; }); dragI.current = j; setDrag(j); };
+  const dUp = () => { dragI.current = null; setDrag(null); };
+  const move = (i, d) => setPh(p => { const j = i + d; if (j < 0 || j >= p.length) return p; const a = [...p]; [a[i], a[j]] = [a[j], a[i]]; return a; });
   const tip = t => set("desc", (f.desc && !/\s$/.test(f.desc) ? f.desc + (/[.!?]$/.test(f.desc) ? " " : ", ") : f.desc) + t);
 
   const model = [f.model, f.version.trim()].filter(Boolean).join(" ");
   const publish = async () => {
     setBusy(true);
-    const details = Object.fromEntries(Object.entries({ kw: +f.kw || 0, color: f.color, doors: +f.cat === 1 ? +f.doors || 0 : 0, owners: +f.owners || 0, reg: f.reg.trim(), service: f.service, garage: f.garage, noacc: f.noacc }).filter(([, v]) => v));
+    const details = Object.fromEntries(Object.entries({ kw: +f.kw || 0, color: f.color, doors: +f.cat === 1 ? +f.doors || 0 : 0, owners: +f.owners || 0, reg: f.reg.trim(), vin: f.vin, service: f.service, garage: f.garage, noacc: f.noacc }).filter(([, v]) => v));
     try { await onPublish({ ...f, details, equip: f.equip, cat: +f.cat, body: +f.cat === 1 ? f.body : "", year: +f.year, month: +f.month || 0, km: +f.km || 0, price: +f.price, make: f.make.trim(), model: model.trim(), city: f.city.trim(), desc: f.desc.trim() }, ph); }
     finally { setBusy(false); }
   };
@@ -197,6 +206,7 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
             {+f.cat === 1 && <Field label="Broj vrata" opt><div className="pf-seg">{["2", "3", "4", "5"].map(x => <button type="button" key={x} className={f.doors === x ? "on" : ""} onClick={() => set("doors", f.doors === x ? "" : x)}>{x}</button>)}</div></Field>}
             <Field label="Broj vlasnika" opt><div className="pf-seg">{["1", "2", "3", "4"].map(x => <button type="button" key={x} className={f.owners === x ? "on" : ""} onClick={() => set("owners", f.owners === x ? "" : x)}>{x === "4" ? "4+" : x}</button>)}</div></Field>
           </div>
+          <Field label="Broj šasije (VIN)" opt err={err.vin}><input className="pf-in" value={f.vin} maxLength={17} autoCapitalize="characters" autoCorrect="off" spellCheck={false} onChange={e => set("vin", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17))} placeholder="17 znakova, npr. WVWZZZ1KZAW000000" style={{ fontFamily: "ui-monospace,Menlo,monospace", letterSpacing: ".5px" }} /><div className="pf-h">{f.vin.length}/17 · Oglasi s VIN-om dobivaju oznaku „VIN upisan” i kupcima ulijevaju više povjerenja.</div></Field>
           <Field label="Registriran do" opt><input className="pf-in" value={f.reg} maxLength={7} inputMode="numeric" onChange={e => { let v = e.target.value.replace(/[^\d]/g, "").slice(0, 6); if (v.length > 2) v = v.slice(0, 2) + "/" + v.slice(2); set("reg", v); }} placeholder="MM/GGGG, npr. 08/2027" /></Field>
           <Field label="Stanje" opt><div className="pf-tgs"><Tg on={f.service} onClick={() => set("service", !f.service)}>Servisna knjiga</Tg><Tg on={f.garage} onClick={() => set("garage", !f.garage)}>Garažiran</Tg><Tg on={f.noacc} onClick={() => set("noacc", !f.noacc)}>Nije udaren</Tg></div></Field>
           <Field label={`Oprema${f.equip.length ? ` (${f.equip.length})` : ""}`} opt>{EQUIP.map(([g, items]) => <div key={g} className="pf-eq"><small>{g}</small><div className="pf-tgs">{items.map(x => <Tg key={x} on={f.equip.includes(x)} onClick={() => set("equip", f.equip.includes(x) ? f.equip.filter(y => y !== x) : [...f.equip, x])}>{x}</Tg>)}</div></div>)}</Field>
@@ -205,8 +215,9 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
 
       {step === 2 && <>
         <Field label={`Fotografije (${ph.length}/${MAXPH})`} opt>
-          {ph.length < MAXPH && <label className="pf-drop"><i><Ic n="camera" s={26} /></i><b>{busy ? "Učitavam…" : ph.length ? "Dodaj još fotografija" : "Dodaj fotografije"}</b><small>Prva fotografija je naslovna</small><input type="file" accept="image/*" multiple hidden onChange={pick} /></label>}
-          {ph.length > 0 && <div className="pf-ph">{ph.map((p, i) => <div key={p.slice(-40) + i}><img src={p} alt="" />
+          {ph.length < MAXPH && <label className="pf-drop"><i><Ic n="camera" s={26} /></i><b>{busy ? "Učitavam…" : ph.length ? "Dodaj još fotografija" : "Dodaj fotografije"}</b><small>Prva je naslovna · povuci <b style={{ display: "inline" }}>⠿</b> za promjenu redoslijeda</small><input type="file" accept="image/*" multiple hidden onChange={pick} /></label>}
+          {ph.length > 0 && <div className={"pf-ph" + (drag !== null ? " dragging" : "")}>{ph.map((p, i) => <div key={p.slice(-60)} data-pi={i} className={drag === i ? "drg" : ""}><img src={p} alt={"Fotografija " + (i + 1)} draggable={false} />
+            {ph.length > 1 && <button className="hd2" aria-label={"Premjesti fotografiju " + (i + 1)} onPointerDown={e => dDown(i, e)} onPointerMove={dMove} onPointerUp={dUp} onPointerCancel={dUp} onKeyDown={e => { if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); move(i, -1); } if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); move(i, 1); } }}>⠿</button>}
             <button className="rm" aria-label="Ukloni" onClick={() => setPh(ph.filter((_, j) => j !== i))}><Ic n="x" s={14} w={2.6} /></button>
             <button className={"cv" + (i === 0 ? " on" : "")} onClick={() => cover(i)}><Ic n="star" s={12} fill={i === 0 ? "currentColor" : "none"} />{i === 0 ? "Naslovna" : "Postavi"}</button></div>)}</div>}
         </Field>

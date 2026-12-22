@@ -48,8 +48,8 @@ const P = {
   undo: ["M9 14 4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-3"],
   out: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"],
 };
-export const Ic = ({ n, s = 20, fill = "none", w = 2 }) => (
-  <svg width={s} height={s} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}>
+export const Ic = ({ n, s = 20, fill = "none", w = 2, className }) => (
+  <svg className={className} width={s} height={s} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none" }}>
     {P[n].map((d, i) => <path key={i} d={d} />)}
   </svg>
 );
