@@ -93,9 +93,6 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
         <button onClick={() => openSheet("pass")}><span className="si2"><Ic n="lock" s={18} /></span><span className="sx">Promijeni lozinku</span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button onClick={() => go("favoriti")}><span className="si2"><Ic n="heart" s={18} /></span><span className="sx">Favoriti<small>{favs.length} {n2(favs.length, "spremljen oglas", "spremljena oglasa", "spremljenih oglasa")}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
       </div>
-      <div className="sttl">OBAVIJESTI</div>
-      <div className="slist"><div style={{ cursor: "default" }}><span className="si2"><Ic n="bell" s={18} /></span><span className="sx">Nove poruke na email<small>{me.mail ? "Šaljemo na " + me.email + " kad imaš nepročitanu poruku" : "Isključeno – poruke vidiš samo u aplikaciji"}</small></span>
-        <button className={"tgl" + (me.mail ? " on" : "")} aria-label="Nove poruke na email" onClick={() => api.setMailNotify(!me.mail)} /></div></div>
       <div className="sttl">IZGLED</div>
       <div className="slist"><div className="sblock"><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div></div>
