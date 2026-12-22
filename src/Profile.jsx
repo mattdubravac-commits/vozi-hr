@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Ic } from "./icons.jsx";
 import { eur } from "./data.js";
 import { openLayer, closeLayer } from "./nav.js";
-import { PUSH_HELP } from "./Messages.jsx";
 
 const GEN = ["siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"];
 export const since = t => { const d = new Date(t); return GEN[d.getMonth()] + " " + d.getFullYear() + "."; };
@@ -95,10 +94,8 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
         <button onClick={() => go("favoriti")}><span className="si2"><Ic n="heart" s={18} /></span><span className="sx">Favoriti<small>{favs.length} {n2(favs.length, "spremljen oglas", "spremljena oglasa", "spremljenih oglasa")}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
       </div>
       <div className="sttl">OBAVIJESTI</div>
-      <div className="slist">{api.push.state === "unsupported" ? <div className="sblock"><b style={{ fontWeight: 600 }}>Obavijesti o porukama</b><div className="cm" style={{ marginTop: 4 }}>{api.push.ios ? "Na iPhoneu dodaj Vozi.hr na početni zaslon (Podijeli → Dodaj na početni zaslon), otvori ga s početnog zaslona i ovdje uključi obavijesti." : "Ovaj preglednik ne podržava obavijesti."}</div></div>
-        : <div style={{ cursor: "default" }}><span className="si2"><Ic n="bell" s={18} /></span><span className="sx">Obavijesti o porukama<small>{api.push.state === "denied" ? "Blokirane – uključi ih kako piše ispod" : api.push.state === "on" ? "Uključene na ovom uređaju" : "Javimo ti kad stigne nova poruka"}</small></span>
-          <button className={"tgl" + (api.push.state === "on" ? " on" : "")} aria-label="Obavijesti o porukama" onClick={() => (api.push.state === "on" ? api.push.off() : api.push.on())} /></div>}
-        {api.push.state === "denied" && <div className="sblock cm" style={{ lineHeight: 1.5, fontSize: 13 }}>{PUSH_HELP}</div>}</div>
+      <div className="slist"><div style={{ cursor: "default" }}><span className="si2"><Ic n="bell" s={18} /></span><span className="sx">Nove poruke na email<small>{me.mail ? "Šaljemo na " + me.email + " kad imaš nepročitanu poruku" : "Isključeno – poruke vidiš samo u aplikaciji"}</small></span>
+        <button className={"tgl" + (me.mail ? " on" : "")} aria-label="Nove poruke na email" onClick={() => api.setMailNotify(!me.mail)} /></div></div>
       <div className="sttl">IZGLED</div>
       <div className="slist"><div className="sblock"><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div></div>
