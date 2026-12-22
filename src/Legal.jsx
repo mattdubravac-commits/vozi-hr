@@ -28,11 +28,11 @@ export const Privacy = () => (<div className="legal">
   </ul>
   <p>Ti pružatelji mogu imati poslužitelje izvan EU; u tom slučaju prijenos se temelji na standardnim ugovornim klauzulama Europske komisije.</p>
   <h2>6. Koliko dugo čuvamo podatke</h2>
-  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Kad zatražiš brisanje računa, brišemo račun i sve tvoje oglase u roku od 30 dana.</p>
+  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Račun možeš sam obrisati u Profilu (Obriši račun): tada se odmah brišu račun, svi tvoji oglasi, fotografije i favoriti. Ako to ne možeš sam, javi nam se i obrisat ćemo ga u roku od 30 dana.</p>
   <h2>7. Kolačići i spremanje na uređaju</h2>
   <p>Ne koristimo kolačiće za praćenje, analitiku ni oglašavanje. U memoriji preglednika (localStorage) spremamo samo podatke o prijavi, da ostaneš prijavljen, i odabranu temu (svijetla ili tamna). To je nužno za rad aplikacije i ne traži pristanak.</p>
   <h2>8. Tvoja prava</h2>
-  <p>Imaš pravo na pristup svojim podacima, ispravak, brisanje, ograničenje obrade, prenosivost i prigovor. Za bilo što od toga, uključujući brisanje računa, javi se na <M />. Odgovorit ćemo najkasnije u roku od mjesec dana.</p>
+  <p>Imaš pravo na pristup svojim podacima, ispravak, brisanje, ograničenje obrade, prenosivost i prigovor. Račun možeš obrisati sam u Profilu. Za sve ostalo javi se na <M />. Odgovorit ćemo najkasnije u roku od mjesec dana.</p>
   <p>Ako smatraš da su ti prava povrijeđena, možeš podnijeti pritužbu Agenciji za zaštitu osobnih podataka (AZOP), <a href="https://azop.hr" target="_blank" rel="noreferrer">azop.hr</a>.</p>
   <h2>9. Izmjene</h2>
   <p>Ako promijenimo ovu politiku, novi datum pisat će na vrhu, a o većim promjenama obavijestit ćemo te emailom.</p>
