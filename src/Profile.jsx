@@ -41,8 +41,8 @@ const Sheet = ({ title, onClose, children }) => <div className="lsheet" role="di
 const EditProfile = ({ me, onSave, onDone }) => {
   const [f, setF] = useState({ name: me.name || "", phone: me.phone || "" }); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const save = async () => {
-    const name = f.name.trim(), phone = f.phone.trim();
-    if (!/^[\p{L}\d._ -]{3,30}$/u.test(name)) return setErr("Korisničko ime: 3–30 znakova (slova, brojevi, . _ -).");
+    const name = f.name.trim().replace(/\s+/g, " "), phone = f.phone.trim();
+    if (!/^[\p{L}\d._ -]{3,30}$/u.test(name)) return setErr("Korisničko ime: 3–30 znakova – slova, brojevi, razmak i . _ -");
     if (phone && !/^[+\d\s/()-]{6,}$/.test(phone)) return setErr("Unesi ispravan broj telefona.");
     setBusy(true); setErr("");
     try { await onSave({ name, phone }); onDone(); } catch (e) { setErr(e.message); } finally { setBusy(false); }

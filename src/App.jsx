@@ -340,14 +340,14 @@ export default function App() {
     const to = m => { setMode(m); setErr(""); };
     const submit = async () => {
       const email = f.email.trim().toLowerCase();
-      if (mode === "up" && !/^[\p{L}\d._-]{3,20}$/u.test(f.name.trim())) return setErr("Korisničko ime: 3–20 znakova, slova, brojevi i . _ - (bez razmaka).");
+      if (mode === "up") { const nm = f.name.trim().replace(/\s+/g, " "); if (!/^[\p{L}\d._-]+( [\p{L}\d._-]+)*$/u.test(nm) || nm.length < 3 || nm.length > 30) return setErr("Korisničko ime: 3–30 znakova – slova, brojevi, razmak i . _ -"); }
       if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("Unesi ispravan email.");
       if (mode !== "reset" && f.pass.length < 6) return setErr("Lozinka mora imati barem 6 znakova.");
       if (mode === "up" && !agree) return setErr("Za otvaranje računa prihvati Uvjete korištenja.");
       setErr(""); setBusy(true);
       try {
         if (mode === "reset") { await sb.recover(email); setSent("Poslali smo ti link za novu lozinku na " + email + "."); return to("sent"); }
-        const m = mode === "up" ? await sb.signUp(email, f.pass, f.name.trim(), f.phone.trim()) : await sb.signIn(email, f.pass);
+        const m = mode === "up" ? await sb.signUp(email, f.pass, f.name.trim().replace(/\s+/g, " "), f.phone.trim()) : await sb.signIn(email, f.pass);
         if (!m) { setSent("Poslali smo ti link za potvrdu računa na " + email + ". Klikni na njega i prijavljen/a si."); return to("sent"); }
         setMe(m); say(mode === "up" ? "Račun je kreiran 🎉" : "Dobrodošao/la, " + m.name.split(" ")[0]);
         if (view.n === "auth") { const [tn, tid] = (view.id && view.id !== "auth" ? view.id : "home").split("~"); go(tn, tid, true); }
