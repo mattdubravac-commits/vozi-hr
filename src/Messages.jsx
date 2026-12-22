@@ -40,7 +40,7 @@ export function Inbox({ me, convs, loaded, go, thumb }) {
 const QUICK = ["Je li vozilo još dostupno?", "Je li cijena fiksna?", "Kada mogu pogledati vozilo?", "Ima li servisnu knjigu?"];
 
 export function Chat({ me, conv, back, openAd, thumb, api }) {
-  const [list, setList] = useState(null); const [txt, setTxt] = useState(""); const [busy, setBusy] = useState(false); const end = useRef(); const n = useRef(0);
+  const [list, setList] = useState(null); const [txt, setTxt] = useState(""); const [busy, setBusy] = useState(false); const [menu, setMenu] = useState(false); const end = useRef(); const n = useRef(0);
   useEffect(() => {
     if (!conv) return; let live = true;
     const load = async () => { try { const m = await api.msgs(conv.id); if (!live) return; setList(m); if (m.length !== n.current) { n.current = m.length; api.markRead(conv.id); } } catch { if (live) setList(l => l || []); } };
@@ -48,15 +48,17 @@ export function Chat({ me, conv, back, openAd, thumb, api }) {
   }, [conv?.id]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [list?.length]);
   if (!conv) return <div className="chat"><div className="chh"><button className="ib" aria-label="Natrag" onClick={back}><Ic n="back" /></button><b>Razgovor</b></div><div className="mhint">Učitavanje…</div></div>;
-  const o = other(conv, me);
+  const o = other(conv, me), oid = conv.buyer === me.id ? conv.seller : conv.buyer, blocked = (api.blocks || []).includes(oid);
   const send = async t => {
     const body = (t ?? txt).trim(); if (!body || busy) return;
     setBusy(true);
-    try { const m = await api.send(conv.id, body); setList(l => [...(l || []), m]); n.current++; if (t == null) setTxt(""); } catch (e) { api.say(e.message); } finally { setBusy(false); }
+    try { const m = await api.send(conv.id, body); setList(l => [...(l || []), m]); n.current++; if (t == null) setTxt(""); } catch (e) { api.say(/security|policy|42501/i.test(e.message) ? "Ne možeš poslati poruku ovom korisniku." : e.message); } finally { setBusy(false); }
   };
   let day = "";
   return <div className="chat">
-    <div className="chh"><button className="ib" aria-label="Natrag" onClick={back}><Ic n="back" /></button><span className="av">{initials(o.name)}</span><span><b>{o.name}</b><small>{o.role}</small></span></div>
+    <div className="chh"><button className="ib" aria-label="Natrag" onClick={back}><Ic n="back" /></button><span className="av">{initials(o.name)}</span><span style={{ flex: 1 }}><b>{o.name}</b><small>{o.role}</small></span>
+      <button className="ib" aria-label="Više" onClick={() => setMenu(!menu)}><Ic n="more" w={3.2} /></button>
+      {menu && <div className="cmenu" onClick={() => setMenu(false)}>{blocked ? <button onClick={() => api.block(oid, false)}><Ic n="undo" s={18} />Odblokiraj korisnika</button> : <button className="red" onClick={() => window.confirm(`Blokirati korisnika ${o.name}? Više ti neće moći slati poruke, a ni ti njemu.`) && api.block(oid, true)}><Ic n="x" s={18} />Blokiraj korisnika</button>}</div>}</div>
     <button className="chad" onClick={() => conv.ad_id && openAd(conv.ad_id)}><span className="cth">{thumb(conv)}</span><span><b>{conv.ad_title || "Oglas je obrisan"}</b>{conv.ad_price ? <small>{eur(conv.ad_price)}</small> : null}</span></button>
     <div className="msgs">
       {list === null ? <div className="mhint">Učitavanje…</div> : !list.length && <div className="mhint">Napiši poruku za {conv.ad_title}.<br />Ne šalji novac unaprijed i dogovori pregled vozila uživo.</div>}
@@ -65,7 +67,7 @@ export function Chat({ me, conv, back, openAd, thumb, api }) {
       <div ref={end} />
     </div>
     {list && !list.length && conv.buyer === me.id && <div className="qmsg">{QUICK.map(q => <button key={q} onClick={() => send(q)}>{q}</button>)}</div>}
-    <div className="comp"><textarea rows={1} value={txt} maxLength={2000} placeholder="Napiši poruku…" onChange={e => { setTxt(e.target.value); e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 900px)").matches) { e.preventDefault(); send(); } }} />
-      <button aria-label="Pošalji" disabled={!txt.trim() || busy} onClick={() => send()}><Ic n="send" s={20} /></button></div>
+    {blocked ? <div className="blk">Blokirao/la si ovog korisnika.<button onClick={() => api.block(oid, false)}>Odblokiraj</button></div> : <div className="comp"><textarea rows={1} value={txt} maxLength={2000} placeholder="Napiši poruku…" onChange={e => { setTxt(e.target.value); e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; }} onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 900px)").matches) { e.preventDefault(); send(); } }} />
+      <button aria-label="Pošalji" disabled={!txt.trim() || busy} onClick={() => send()}><Ic n="send" s={20} /></button></div>}
   </div>;
 }

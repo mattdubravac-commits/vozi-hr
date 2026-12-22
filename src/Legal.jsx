@@ -16,7 +16,8 @@ export const Privacy = () => (<div className="legal">
     <li><b>Oglasi:</b> podaci o vozilu, cijena, grad, opis, fotografije i kontakt telefon koje sam upišeš.</li>
     <li><b>Favoriti:</b> popis oglasa koje spremiš.</li>
     <li><b>Poruke:</b> poruke koje razmijeniš s drugim korisnicima o oglasima. Vide ih samo sudionici razgovora.</li>
-    <li><b>Pregledi:</b> broj pregleda oglasa, bez podataka o tome tko je oglas pogledao.</li>
+    <li><b>Pregledi:</b> broj pregleda oglasa po danima, bez podataka o tome tko je oglas pogledao.</li>
+    <li><b>Blokirani korisnici:</b> popis korisnika koje si blokirao u porukama.</li>
   </ul>
   <h2>3. Zašto ih koristimo</h2>
   <p>Podatke koristimo samo da bi aplikacija radila: za prijavu, objavu i uređivanje oglasa, spremanje favorita, slanje poruka te da te kupci mogu kontaktirati. Pravna osnova je izvršenje usluge koju si zatražio otvaranjem računa (čl. 6. st. 1. t. (b) GDPR-a). Ne šaljemo reklamne poruke.</p>
@@ -56,6 +57,7 @@ export const Terms = () => (<div className="legal">
     <li>Podaci (godina, kilometraža, stanje, cijena) moraju biti istiniti i odgovarati vozilu na fotografijama.</li>
     <li>Koristi vlastite fotografije ili one za koje imaš dopuštenje.</li>
     <li>Jedno vozilo – jedan oglas. Kad prodaš vozilo, označi oglas kao prodan ili ga obriši.</li>
+    <li>Oglas je aktivan 60 dana. Nakon toga ga kupci ne vide dok ga ne obnoviš u Moj profil.</li>
     <li>Zabranjeni su lažni oglasi, ukradena vozila, prijevare, uvredljiv sadržaj i oglasi koji nisu vezani uz vozila.</li>
   </ul>
   <h2>4. Kupoprodaja</h2>
