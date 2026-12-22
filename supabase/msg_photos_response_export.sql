@@ -1,0 +1,7 @@
+-- Sažetak migracije msg_photos_response_export (već primijenjeno na projektu)
+-- 1) messages.photo (put "<id razgovora>/<datoteka>.jpg"); poruka smije biti samo fotografija
+--    privatno spremište msg-photos (do 5 MB, jpg/png/webp); čitaju i šalju samo sudionici razgovora
+--    (in_conv, can_send_conv; blokirani i blokirani korisnici ne mogu slati)
+--    on_message: za poruku bez teksta last_text = "📷 Fotografija"
+-- 2) response_stats(): medijan sati do prvog odgovora prodavača (180 dana, najmanje 2 razgovora)
+-- 3) my_ads_stats(): favoriti, razgovori i klikovi za vlastite oglase (izvoz u CSV)

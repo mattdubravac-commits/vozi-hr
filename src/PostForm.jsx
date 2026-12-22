@@ -101,8 +101,8 @@ const Field = ({ label, opt, err, children }) => (
 // Dodatni podaci (snaga, boja…) spremaju se u ads.details
 const D0 = (d = {}) => ({ kw: d.kw ? String(d.kw) : "", color: d.color || "", doors: d.doors ? String(d.doors) : "", owners: d.owners ? String(d.owners) : "", reg: d.reg || "", vin: d.vin || "", service: !!d.service, garage: !!d.garage, noacc: !!d.noacc });
 const Tg = ({ on, onClick, children }) => <button type="button" className={"pf-tg" + (on ? " on" : "")} onClick={onClick}>{on && <Ic n="check" s={14} w={3} />}{children}</button>;
-export default function PostForm({ me, onBack, onPublish, initial }) {
-  const ed = !!initial; // uređivanje postojećeg oglasa
+export default function PostForm({ me, onBack, onPublish, initial, copy }) {
+  const ed = !!initial && !copy; // uređivanje postojećeg oglasa (kopija se objavljuje kao novi oglas)
   const [step, setStep] = useState(0); // 0–2 koraci, 3 pregled
   const [f, setF] = useState(() => initial
     ? { ...D0(initial.details), equip: initial.equip || [], cat: initial.cat, make: initial.make || "", model: initial.model || "", year: initial.year || "", month: initial.regMonth || "", km: initial.km ? String(initial.km) : "", body: initial.body || "", fuel: initial.fuel || "", gear: initial.gear || "", version: "", price: initial.price ? String(initial.price) : "", city: initial.city || "", phone: initial.phone || me?.phone || "", desc: initial.desc || "" }
