@@ -1,0 +1,129 @@
+// Moj profil i javni profil prodavača
+import { useState } from "react";
+import { Ic } from "./icons.jsx";
+import { eur } from "./data.js";
+import { openLayer, closeLayer } from "./nav.js";
+
+const GEN = ["siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"];
+export const since = t => { const d = new Date(t); return GEN[d.getMonth()] + " " + d.getFullYear() + "."; };
+export const initials = n => (n || "P").trim().split(/[\s._-]+/).filter(Boolean).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+const n2 = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+
+export const PROFILE_CSS = `
+.phd{padding:16px 16px 22px}.phd .ptl{font-weight:700;font-size:18px;margin-bottom:16px;display:flex;align-items:center;gap:10px}.phd .ptl button{border:0;background:none;color:inherit;display:flex;padding:0;cursor:pointer}
+.pme{display:flex;align-items:center;gap:14px}.av.big{width:64px;height:64px;font-size:22px;background:#d4f53c;color:#0e1438;box-shadow:0 0 0 3px rgba(255,255,255,.25)}.pme b{display:block;font-size:20px;line-height:1.2}.pme small{display:block;opacity:.85;font-size:13.5px;margin-top:2px}.pme .addph{border:0;background:none;color:#d4f53c;font:inherit;font-size:13.5px;font-weight:700;padding:0;margin-top:3px;cursor:pointer}
+.pstats{display:flex;gap:8px;margin-top:18px}.pstats>*{flex:1;background:rgba(255,255,255,.12);border:0;border-radius:14px;padding:10px 6px;text-align:center;color:inherit;font:inherit}.pstats b{display:block;font-size:20px}.pstats span{font-size:12px;opacity:.85}
+.ptabs{display:flex;gap:6px;margin:4px 0 12px}.ptabs button{border:1.5px solid #e0e4ee;background:#fff;border-radius:20px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:#5b6275;cursor:pointer}.ptabs button.on{background:#0e1438;border-color:#0e1438;color:#fff}
+.psec{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}.psec b{font-size:19px}.psec button{border:0;background:#d4f53c;color:#0e1438;border-radius:20px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.mrow{background:#fff;border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 2px 10px rgba(20,30,70,.05)}.mtop{display:flex;gap:12px;cursor:pointer}.mth{width:96px;height:72px;border-radius:12px;overflow:hidden;flex:none;background:#e8ecf7;display:flex;align-items:center;justify-content:center}.mth img{width:100%;height:100%;object-fit:cover}.mth svg{width:86px}
+.mi2{min-width:0;flex:1}.mi2 b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi2 .mp{font-weight:800;color:#2952e3;font-size:16px;margin:2px 0}.mi2 small{color:#8a90a2;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;background:#eaf7d0;color:#3d6b00;letter-spacing:.3px}.pill.sold{background:#eceef3;color:#6b7186}
+.mact{display:flex;gap:6px;margin-top:10px;border-top:1px solid #eef0f5;padding-top:10px}.mact button{flex:1;border:0;background:#f2f4f7;border-radius:10px;padding:9px 4px;font:inherit;font-size:13px;font-weight:600;color:#2b3142;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}.mact button.red{color:#d6203a}
+.pempty{text-align:center;color:#8a90a2;font-size:14px;padding:22px 10px;background:#fff;border-radius:16px;margin-bottom:10px}
+.publ{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;font:inherit;font-weight:700;color:#2952e3;font-size:14px;margin:4px auto 18px;cursor:pointer}
+.slist{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:14px}.slist>button,.slist>div{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;border:0;border-bottom:1px solid #eef0f5;background:none;font:inherit;font-size:15px;color:#1f2433;text-align:left;cursor:pointer}.slist>*:last-child{border-bottom:0}.slist .si2{width:34px;height:34px;border-radius:10px;background:#f0f2f7;display:flex;align-items:center;justify-content:center;color:#3a4156;flex:none}.slist .sx{flex:1}.slist .sx small{display:block;color:#8a90a2;font-size:12.5px}.slist .chev{color:#b5bac8;transform:rotate(180deg);display:flex}.slist .red,.slist .red .si2{color:#d6203a}
+.slist .seg{margin-top:8px}.slist .sblock{display:block;cursor:default}
+.sttl{font-size:12px;font-weight:700;color:#8a90a2;letter-spacing:1px;margin:18px 4px 8px}
+.sheetf{padding:18px}.sheetf .btn{margin-top:8px}
+.sel2{text-align:center;padding:22px 16px 18px}.sel2 .av.big{margin:0 auto 10px}.sel2 b{font-size:21px;display:block}.sel2 small{display:block;opacity:.85;margin-top:3px}
+.wide .prof2{max-width:760px;margin:0 auto}.wide .phd>.ptl,.wide .phd>.pme,.wide .phd>.pstats{max-width:728px;margin-left:auto;margin-right:auto}
+html.dark .mrow,html.dark .slist,html.dark .pempty{background:#1c1f2b!important;box-shadow:none!important}html.dark .mi2 .mp{color:#d4f53c}html.dark .mact{border-color:#2a2f40}html.dark .mact button{background:#262a38;color:#e6e8f0}html.dark .mact button.red{color:#ff6b7f}
+html.dark .slist>button,html.dark .slist>div{color:#eef0f6;border-color:#2a2f40}html.dark .slist .si2{background:#262a38;color:#c9cede}html.dark .slist .red,html.dark .slist .red .si2{color:#ff6b7f}html.dark .ptabs button{background:#1c1f2b;border-color:#2a2f40;color:#9aa1b5}html.dark .ptabs button.on{background:#d4f53c;border-color:#d4f53c;color:#0e1438}html.dark .publ{color:#d4f53c}html.dark .pill{background:#2b3312;color:#d4f53c}html.dark .pill.sold{background:#262a38;color:#9aa1b5}html.dark .mth{background:#262a38}`;
+
+// Prozor preko cijelog ekrana; tipka natrag ga zatvara
+const useSheet = () => {
+  const [s, setS] = useState(null);
+  return [s, v => { setS(v); openLayer(() => setS(null)); }, () => { setS(null); closeLayer(); }];
+};
+const Sheet = ({ title, onClose, children }) => <div className="lsheet" role="dialog"><div className="lsh"><button className="ib" aria-label="Zatvori" onClick={onClose}><Ic n="x" /></button><b>{title}</b></div><div className="sheetf wrap">{children}</div></div>;
+
+const EditProfile = ({ me, onSave, onDone }) => {
+  const [f, setF] = useState({ name: me.name || "", phone: me.phone || "" }); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const name = f.name.trim(), phone = f.phone.trim();
+    if (!/^[\p{L}\d._ -]{3,30}$/u.test(name)) return setErr("Korisničko ime: 3–30 znakova (slova, brojevi, . _ -).");
+    if (phone && !/^[+\d\s/()-]{6,}$/.test(phone)) return setErr("Unesi ispravan broj telefona.");
+    setBusy(true); setErr("");
+    try { await onSave({ name, phone }); onDone(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  return <><label className="lb">KORISNIČKO IME</label><input className="in" value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="username" />
+    <label className="lb">TELEFON</label><input className="in" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="+385 9x xxx xxxx" inputMode="tel" autoComplete="tel" />
+    <label className="lb">EMAIL</label><input className="in" value={me.email} disabled />
+    <p className="anote">Korisničko ime vidi se u svim tvojim oglasima. Telefon u postojećim oglasima mijenjaš u svakom oglasu (Uredi oglas).</p>
+    {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>{busy ? "Spremanje…" : "Spremi promjene"}</button></>;
+};
+
+const ChangePass = ({ onSave, onDone }) => {
+  const [f, setF] = useState({ cur: "", nw: "" }); const [show, setShow] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!f.cur) return setErr("Upiši trenutnu lozinku."); if (f.nw.length < 6) return setErr("Nova lozinka mora imati barem 6 znakova.");
+    setBusy(true); setErr("");
+    try { await onSave(f.cur, f.nw); onDone(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const t = show ? "text" : "password";
+  return <><label className="lb">TRENUTNA LOZINKA</label><div className="af"><input className="in" type={t} value={f.cur} onChange={e => setF({ ...f, cur: e.target.value })} autoComplete="current-password" /></div>
+    <label className="lb">NOVA LOZINKA</label><div className="af"><input className="in" type={t} value={f.nw} onChange={e => setF({ ...f, nw: e.target.value })} placeholder="Najmanje 6 znakova" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinke" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div>
+    {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>{busy ? "Spremanje…" : "Promijeni lozinku"}</button></>;
+};
+
+export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
+  const mine = ads.filter(a => a.owner === me.id), act = mine.filter(a => !a.sold), sold = mine.filter(a => a.sold);
+  const [tab, setTab] = useState("act"); const [sheet, openSheet, closeSheet] = useSheet();
+  const [delAsk, setDelAsk] = useState(false); const [delBusy, setDelBusy] = useState(false);
+  const list = tab === "act" ? act : sold;
+  return <>
+    <div className="hd phd"><div className="ptl">Moj profil</div>
+      <div className="pme"><span className="av big">{initials(me.name)}</span><div style={{ minWidth: 0 }}><b>{me.name}</b><small>{me.email}</small>
+        {me.phone ? <small>{api.fmtTel(me.phone)}</small> : <button className="addph" onClick={() => openSheet("edit")}>+ Dodaj broj telefona</button>}
+        {me.since && <small>Član od {since(me.since)}</small>}</div></div>
+      <div className="pstats"><button onClick={() => setTab("act")}><b>{act.length}</b><span>{n2(act.length, "aktivan", "aktivna", "aktivnih")}</span></button><button onClick={() => setTab("sold")}><b>{sold.length}</b><span>{n2(sold.length, "prodan", "prodana", "prodanih")}</span></button><button onClick={() => go("favoriti")}><b>{favs.length}</b><span>{n2(favs.length, "favorit", "favorita", "favorita")}</span></button></div></div>
+    <div className="pad prof2">
+      <div className="psec"><b>Moji oglasi</b><button onClick={() => go("oglas")}><Ic n="plus" s={16} w={2.6} />Novi oglas</button></div>
+      <div className="ptabs"><button className={tab === "act" ? "on" : ""} onClick={() => setTab("act")}>Aktivni ({act.length})</button><button className={tab === "sold" ? "on" : ""} onClick={() => setTab("sold")}>Prodani ({sold.length})</button></div>
+      {list.length ? list.map(a => <div key={a.id} className="mrow">
+        <div className="mtop" onClick={() => go("ad", a.id)}><div className="mth">{thumb(a)}</div>
+          <div className="mi2"><b>{a.make} {a.model}</b><div className="mp">{eur(a.price)}</div><small><span className={"pill" + (a.sold ? " sold" : "")}>{a.sold ? "PRODANO" : "AKTIVAN"}</span>{api.ago(a.created)}</small></div></div>
+        <div className="mact"><button onClick={() => go("uredi", a.id)}><Ic n="edit" s={15} />Uredi</button><button onClick={() => api.setSold(a)}><Ic n={a.sold ? "undo" : "tag"} s={15} />{a.sold ? "U prodaju" : "Prodano"}</button><button className="red" onClick={() => api.delAd(a)}><Ic n="trash" s={15} />Obriši</button></div>
+      </div>) : <div className="pempty">{tab === "act" ? "Nemaš aktivnih oglasa." : "Još nemaš prodanih oglasa."}</div>}
+      {mine.length > 0 && <button className="publ" onClick={() => go("prodavac", me.id)}><Ic n="eye" s={16} />Kako kupci vide moj profil</button>}
+
+      <div className="sttl">RAČUN</div>
+      <div className="slist">
+        <button onClick={() => openSheet("edit")}><span className="si2"><Ic n="user" s={18} /></span><span className="sx">Uredi profil<small>Korisničko ime i telefon</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
+        <button onClick={() => openSheet("pass")}><span className="si2"><Ic n="lock" s={18} /></span><span className="sx">Promijeni lozinku</span><span className="chev"><Ic n="back" s={18} /></span></button>
+        <button onClick={() => go("favoriti")}><span className="si2"><Ic n="heart" s={18} /></span><span className="sx">Favoriti<small>{favs.length} {n2(favs.length, "spremljen oglas", "spremljena oglasa", "spremljenih oglasa")}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
+      </div>
+      <div className="sttl">IZGLED</div>
+      <div className="slist"><div className="sblock"><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
+        <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div></div>
+      <div className="sttl">OSTALO</div>
+      <div className="slist">
+        <button onClick={() => go("uvjeti")}><span className="si2"><Ic n="shield" s={18} /></span><span className="sx">Uvjeti korištenja</span><span className="chev"><Ic n="back" s={18} /></span></button>
+        <button onClick={() => go("privatnost")}><span className="si2"><Ic n="eye" s={18} /></span><span className="sx">Politika privatnosti</span><span className="chev"><Ic n="back" s={18} /></span></button>
+        <button className="red" onClick={api.logout}><span className="si2"><Ic n="out" s={18} /></span><span className="sx">Odjavi se</span></button>
+      </div>
+      {!delAsk ? <button className="adel" onClick={() => setDelAsk(true)}><Ic n="trash" s={16} />Obriši račun</button> : <div className="box delbox"><b>Obrisati račun?</b>
+        <p>Trajno se brišu tvoj račun, {mine.length ? api.pl(mine.length) : "oglasi"}, fotografije i favoriti. To se ne može poništiti.</p>
+        <button className="btn delyes" disabled={delBusy} onClick={async () => { setDelBusy(true); try { await api.deleteAccount(); } finally { setDelBusy(false); } }}>{delBusy ? "Brisanje…" : "Da, obriši račun"}</button>
+        <button className="btn g" style={{ marginBottom: 0 }} onClick={() => setDelAsk(false)}>Odustani</button></div>}
+    </div>
+    {sheet === "edit" && <Sheet title="Uredi profil" onClose={closeSheet}><EditProfile me={me} onSave={api.saveProfile} onDone={closeSheet} /></Sheet>}
+    {sheet === "pass" && <Sheet title="Promijeni lozinku" onClose={closeSheet}><ChangePass onSave={api.changePass} onDone={closeSheet} /></Sheet>}
+  </>;
+}
+
+// Javni profil prodavača: svi njegovi oglasi
+export function Seller({ id, ads, me, loaded, back, Card }) {
+  const list = ads.filter(a => String(a.owner) === String(id)), act = list.filter(a => !a.sold), sold = list.filter(a => a.sold);
+  const name = list[0]?.ownerName || "Privatni prodavač", first = Math.min(...list.map(a => a.created));
+  return <>
+    <div className="hd"><div className="ptl" style={{ fontWeight: 700, fontSize: 18, display: "flex", alignItems: "center", gap: 10 }}><button className="ib" aria-label="Natrag" onClick={back}><Ic n="back" /></button>Prodavač</div>
+      <div className="sel2"><span className="av big">{initials(name)}</span><b>{list.length ? name : loaded ? "Prodavač nije pronađen" : "Učitavanje…"}</b>
+        {list.length > 0 && <small>Privatni prodavač · oglašava od {since(first)}</small>}</div>
+      {list.length > 0 && <div className="pstats" style={{ maxWidth: 420, margin: "0 auto" }}><div><b>{act.length}</b><span>{n2(act.length, "aktivan oglas", "aktivna oglasa", "aktivnih oglasa")}</span></div><div><b>{sold.length}</b><span>{n2(sold.length, "prodano vozilo", "prodana vozila", "prodanih vozila")}</span></div></div>}</div>
+    <div className="wrap" style={{ paddingBottom: 100 }}>
+      {me && String(me.id) === String(id) && <div className="note safe" style={{ margin: "14px 12px 0" }}><Ic n="eye" s={18} /><span>Ovako kupci vide tvoj profil.</span></div>}
+      {act.length > 0 && <><div className="sec">Aktivni oglasi</div><div className="cards">{act.map(a => <Card key={a.id} a={a} />)}</div></>}
+      {sold.length > 0 && <><div className="sec">Prodano</div><div className="cards">{sold.map(a => <Card key={a.id} a={a} />)}</div></>}
+    </div></>;
+}
