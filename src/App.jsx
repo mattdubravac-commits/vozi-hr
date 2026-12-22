@@ -169,11 +169,12 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .abrowse{border:0;background:none;font:inherit;font-weight:600;color:#3a4156;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:15px}
 .lsheet{position:fixed;inset:0;z-index:80;background:#f2f4f7;overflow:auto}.lsh{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;font-size:17px}.lsheet .legal{padding-bottom:40px}html.dark .lsheet{background:#12141c}html.dark .lsh{background:#1c1f2b}.adel{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px auto 10px;border:0;background:none;font:inherit;font-size:14px;color:#8a90a2;cursor:pointer;padding:8px}.delbox{border:1.5px solid #f3c2ca}.delbox p{font-size:14px;color:#5b6275;margin:6px 0 14px;line-height:1.45}.btn.delyes{background:#d6203a;color:#fff}html.dark .delbox{border-color:#5a2630!important}html.dark .delbox p{color:#9aa1b5}.aor{display:flex;align-items:center;gap:12px;color:#8a90a2;font-size:13px;margin:20px 0 14px}.aor:before,.aor:after{content:"";flex:1;height:1px;background:#e6e9f0}.agoog{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:15px;border:1.5px solid #dfe3ec;border-radius:14px;background:#fff;font:inherit;font-weight:700;font-size:16px;color:#1f2433;cursor:pointer}html.dark .agoog{background:#12141c!important;border-color:#2a2f40!important;color:#fff!important}html.dark .aor:before,html.dark .aor:after{background:#2a2f40}.acheck{display:flex;gap:10px;align-items:center;font-size:15px;margin:4px 0 10px;cursor:pointer}.acheck input{width:22px;height:22px;accent-color:#0e1438;margin:0;flex:none}.alegal{font-size:13px;color:#8a90a2}.alegal .alink{font-weight:600}.anote .alink{font-size:inherit}.aok{width:62px;height:62px;border-radius:50%;background:#eef8c4;color:#4d6100;display:flex;align-items:center;justify-content:center;margin:22px 0 8px}`;
 
-// Adrese ekrana (#/oglas/123) – da tipka natrag i dijeljeni linkovi rade
+// Adrese ekrana (/oglas/123) – da tipka natrag i dijeljeni linkovi rade (Netlify: public/_redirects)
 const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", lozinka: "nova-lozinka", privatnost: "privatnost", uvjeti: "uvjeti", favoriti: "favoriti", profil: "profil" };
 const BACK = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
-const toHash = ({ n, id }) => "#/" + ROUTES[n] + (id && n !== "home" ? "/" + encodeURIComponent(id) : "");
-const fromHash = () => { const [p, id] = location.hash.replace(/^#\/?/, "").split("/"); const n = BACK[p || ""]; return n ? { n, id: id ? decodeURIComponent(id) : undefined } : { n: "home" }; };
+const toPath = ({ n, id }) => "/" + ROUTES[n] + (id && n !== "home" ? "/" + encodeURIComponent(id) : "");
+// Stari linkovi s #/ (npr. #/oglas/123) i dalje rade
+const fromPath = () => { const old = /^#\//.test(location.hash) ? location.hash.slice(1) : ""; const [p, id] = (old || location.pathname).replace(/^\/+/, "").split("/"); const n = BACK[p || ""]; return n ? { n, id: id ? decodeURIComponent(id) : undefined } : { n: "home" }; };
 history.scrollRestoration = "manual";
 // Link iz emaila (#access_token=…&type=recovery ili #error=…) – pročitaj prije nego se adresa zamijeni
 const LINK = /(access_token|error_description)=/.test(location.hash) ? Object.fromEntries(new URLSearchParams(location.hash.replace(/^#\/?/, ""))) : null;
@@ -193,17 +194,17 @@ export default function App() {
   const pickTheme = t => { setTheme(t); ls.set("vozi_theme", t); };
   const [favs, setFavs] = useState([]); const [ext, setExt] = useState({});
   useEffect(() => { sb.providers().then(setExt); }, []); const [delAsk, setDelAsk] = useState(false); const [delBusy, setDelBusy] = useState(false);
-  const [view, setView] = useState(() => { const v = history.state?.view || fromHash(); history.replaceState({ ...history.state, view: v, idx: history.state?.idx || 0 }, "", toHash(v)); return v; });
+  const [view, setView] = useState(() => { const v = history.state?.view || fromPath(); history.replaceState({ ...history.state, view: v, idx: history.state?.idx || 0 }, "", toPath(v)); return v; });
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => setViewHandler(st => { const v = st?.view || fromHash(); setView(v); const y = st?.y || 0; requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))); }), []);
+  useEffect(() => setViewHandler(st => { const v = st?.view || fromPath(); setView(v); const y = st?.y || 0; requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))); }), []);
   const [q, setQ] = useState(""); const [cat, setCat] = useState(0); const [sort, setSort] = useState("new"); const [pmax, setPmax] = useState(""); const [fuel, setFuel] = useState(""); const [body, setBody] = useState("");
   const [toast, setToast] = useState(""); const tm = useRef();
   const say = m => { setToast(m); clearTimeout(tm.current); tm.current = setTimeout(() => setToast(""), 2400); };
   // Novi ekran = novi unos u povijesti (replace: zamijeni trenutni, npr. nakon objave)
   const go = (n, id, replace) => unwind(() => {
     const v = { n, id }, st = history.state || {}, cur = st.view || {};
-    if (replace || (cur.n === n && cur.id === id)) history.replaceState({ ...st, layer: 0, view: v }, "", toHash(v));
-    else { history.replaceState({ ...st, y: window.scrollY }, ""); history.pushState({ view: v, idx: (st.idx || 0) + 1 }, "", toHash(v)); }
+    if (replace || (cur.n === n && cur.id === id)) history.replaceState({ ...st, layer: 0, view: v }, "", toPath(v));
+    else { history.replaceState({ ...st, y: window.scrollY }, ""); history.pushState({ view: v, idx: (st.idx || 0) + 1 }, "", toPath(v)); }
     setView(v); window.scrollTo(0, 0);
   });
   // Korak natrag kao tipka natrag; ako je link otvoren izravno, idi na zamjenski ekran
