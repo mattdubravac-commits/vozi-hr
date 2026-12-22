@@ -267,6 +267,8 @@ export default function App() {
   // Filteri pretrage
   const F0 = { pmin: "", pmax: "", ymin: "", ymax: "", kmax: "", fuel: "", gear: "", city: "", ksmin: "", color: "", noacc: "", service: "", biz: "" };
   const [fl, setFl] = useState(F0); const setF = (k, v) => setFl(o => ({ ...o, [k]: v })); const [fOpen, setFOpen] = useState(false);
+  const [lv, setLv] = useState(() => localStorage.getItem("vozi_view") || "list"); const setView2 = x => { setLv(x); localStorage.setItem("vozi_view", x); };
+  const openF = () => { const k = openLayer(() => setFOpen(false)); setFOpen({ k }); }; const closeF = () => { if (fOpen) closeLayer(fOpen.k); setFOpen(false); };
   const nF = Object.values(fl).filter(Boolean).length;
   const [toast, setToast] = useState(""); const tm = useRef();
   const say = m => { setToast(m); clearTimeout(tm.current); tm.current = setTimeout(() => setToast(""), 2400); };
@@ -360,6 +362,16 @@ export default function App() {
         <div className="tags"><span><Ic n="cal" s={14} />{a.year}</span><span><Ic n="gauge" s={14} />{a.km.toLocaleString("hr-HR")} km</span><span><Ic n="fuel" s={14} />{a.fuel}</span>{a.gear && <span><Ic n="gear" s={14} />{a.gear}</span>}</div>
         <div className="foot"><span><Ic n="pin" s={14} />{a.city}{profs[a.owner]?.biz && <b className="bizb">Autokuća</b>}</span><span><Ic n="clock" s={14} />{ago(a.created)}</span></div></div>
       {a.owner !== me?.id && <button className={"hrt" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={e => { e.stopPropagation(); toggleFav(a.id); }}><Ic n="heart" s={19} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button>}
+    </div>);
+  // Kompaktna kartica za popis rezultata (slika lijevo, podaci desno)
+  const Row = ({ a }) => (
+    <div className={"rcard" + (a.sold ? " is-sold" : "") + (a.featured && !a.sold ? " is-feat" : "")} onClick={() => go("ad", a.id)}>
+      <div className="rph">{a.photos[0] ? <img src={img0(a)} alt={title(a)} loading="lazy" decoding="async" /> : CE(a)}{a.sold ? <i className="rb2 s">PRODANO</i> : a.featured ? <i className="rb2 f"><Ic n="star" s={10} fill="currentColor" />Istaknuto</i> : Date.now() - a.created < 2 * 864e5 && <i className="rb2 n">NOVO</i>}</div>
+      <div className="rbd"><div className="rt">{title(a)}</div>
+        <div className="rs">{[a.year + ".", a.km.toLocaleString("hr-HR") + " km", a.fuel, a.gear].filter(Boolean).join(" · ")}</div>
+        <div className="rp">{eur(a.price)}{a.oldPrice > a.price && !a.sold && <s>{eur(a.oldPrice)}</s>}</div>
+        <div className="rf"><span><Ic n="pin" s={13} />{a.city}{profs[a.owner]?.biz && <b className="bizb">Autokuća</b>}</span><span>{ago(a.created)}</span></div></div>
+      {a.owner !== me?.id && <button className={"rh" + (favs.includes(a.id) ? " on" : "")} aria-label="Favorit" onClick={e => { e.stopPropagation(); toggleFav(a.id); }}><Ic n="heart" s={18} fill={favs.includes(a.id) ? "currentColor" : "none"} /></button>}
     </div>);
   const Head = ({ t, back }) => <div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}><span style={{ display: "flex", alignItems: "center", gap: 10 }}>{back && <span style={{ cursor: "pointer", display: "flex" }} onClick={() => goBack(back)}><Ic n="back" /></span>}{t}</span></div></div></div>;
 
@@ -536,10 +548,7 @@ export default function App() {
       <button className="promo" onClick={() => need("oglas")}><i><Ic n="plus" s={22} w={2.4} /></i><span><b>Prodaješ vozilo?</b><small>Objavi oglas besplatno za 2 minute</small></span><span className="go"><Ic n="arrow" s={20} /></span></button>
       {live.some(a => a.featured && !a.sold) && <><div className="sec"><Ic n="star" s={16} fill="currentColor" /> Istaknuti oglasi</div><div className="cards">{live.filter(a => a.featured && !a.sold).sort((a, b) => b.featuredUntil - a.featuredUntil).slice(0, 8).map(a => <Card key={a.id} a={a} />)}</div></>}
       <div className="sec">Novi oglasi</div>{!live.length && none("search", "Još nema oglasa. Budi prvi!")}<div className="cards">{live.filter(a => !a.sold).sort((a, b) => b.created - a.created).slice(0, wide ? 12 : 8).map(a => <Card key={a.id} a={a} />)}</div></div></>}
-    {v === "trazi" && <><div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}>Pretraži oglase</div></div><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="wrap slay"><aside className="filt"><Chips />
-      <div className="pad" style={{ paddingBottom: 0 }}><div className="row"><select className="sel" value={sort} onChange={e => setSort(e.target.value)}><option value="new">Najnovije</option><option value="pa">Cijena ↑</option><option value="pd">Cijena ↓</option><option value="km">Najmanje km</option><option value="yd">Najnovije godište</option></select>
-        {!wide && <button className={"fbtn" + (fOpen ? " on" : "")} onClick={() => setFOpen(!fOpen)}><Ic n="gear" s={16} />Filteri{nF > 0 && <em>{nF}</em>}</button>}</div>
-        {(wide || fOpen) && (() => { const yrs = Array.from({ length: new Date().getFullYear() - 1959 }, (_, k) => new Date().getFullYear() - k), cities = [...new Set(live.map(a => a.city).filter(Boolean))].sort((x, y) => x.localeCompare(y, "hr"));
+    {v === "trazi" && (() => { const fGrid = () => { const yrs = Array.from({ length: new Date().getFullYear() - 1959 }, (_, k) => new Date().getFullYear() - k), cities = [...new Set(live.map(a => a.city).filter(Boolean))].sort((x, y) => x.localeCompare(y, "hr"));
           const S = (k, l, opts) => <label className="fl"><span>{l}</span><select className="sel" value={fl[k]} onChange={e => setF(k, e.target.value)}>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
           const N = (k, l) => <label className="fl"><span>{l}</span><input className="in" type="number" inputMode="numeric" min="0" value={fl[k]} onChange={e => setF(k, e.target.value)} placeholder="€" /></label>;
           return <div className="fgrid">{N("pmin", "Cijena od")}{N("pmax", "Cijena do")}
@@ -547,9 +556,24 @@ export default function App() {
             {S("kmax", "Kilometraža do", [["", "Sve"], ...[10000, 25000, 50000, 75000, 100000, 150000, 200000, 300000].map(k => [k, k.toLocaleString("hr-HR") + " km"])])}{S("city", "Grad", [["", "Svi gradovi"], ...cities.map(c => [c, c])])}
             {S("fuel", "Gorivo", [["", "Sva goriva"], ...FUELS.map(x => [x, x])])}{S("gear", "Mjenjač", [["", "Svi"], ...GEARS.map(x => [x, x])])}
             {S("ksmin", "Snaga od", [["", "Sve"], ...[75, 100, 125, 150, 200, 250, 300].map(k => [k, k + " KS"])])}{S("color", "Boja", [["", "Sve boje"], ...COLORS.map(x => [x, x])])}
-            {S("biz", "Prodavač", [["", "Svi"], ["biz", "Autokuće"], ["priv", "Privatni"]])}<label className="fl"><span>Stanje</span><div className="fchk"><button className={fl.noacc ? "on" : ""} onClick={() => setF("noacc", fl.noacc ? "" : "1")}>Nije udaren</button><button className={fl.service ? "on" : ""} onClick={() => setF("service", fl.service ? "" : "1")}>Serv. knjiga</button></div></label></div>; })()}
-        <div className="cm" style={{ marginBottom: 10 }}>{found(list.length)} {(q || cat || nF || body) ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => { setQ(""); setCat(0); setFl(F0); setBody(""); }}>· Očisti filtere</a> : null}</div></div>
-      </aside><section>{list.length ? <div className="cards">{list.map(a => <Card key={a.id} a={a} />)}</div> : none("search", "Nema rezultata")}</section></div></>}
+            {S("biz", "Prodavač", [["", "Svi"], ["biz", "Autokuće"], ["priv", "Privatni"]])}<label className="fl"><span>Stanje</span><div className="fchk"><button className={fl.noacc ? "on" : ""} onClick={() => setF("noacc", fl.noacc ? "" : "1")}>Nije udaren</button><button className={fl.service ? "on" : ""} onClick={() => setF("service", fl.service ? "" : "1")}>Serv. knjiga</button></div></label></div>; };
+      const clear = () => { setQ(""); setCat(0); setFl(F0); setBody(""); };
+      const sortSel = <label className="ssel"><Ic n="sort" s={16} /><select value={sort} onChange={e => setSort(e.target.value)} aria-label="Poredaj"><option value="new">Najnovije</option><option value="pa">Najjeftinije</option><option value="pd">Najskuplje</option><option value="km">Najmanje km</option><option value="yd">Najnovije godište</option></select><Ic n="down" s={14} w={2.4} /></label>;
+      const k1 = n => (+n).toLocaleString("hr-HR"), act = [["pmin", "od " + k1(fl.pmin) + " €"], ["pmax", "do " + k1(fl.pmax) + " €"], ["ymin", "od " + fl.ymin + "."], ["ymax", "do " + fl.ymax + "."], ["kmax", "do " + k1(fl.kmax) + " km"], ["fuel", fl.fuel], ["gear", fl.gear], ["city", fl.city], ["ksmin", "od " + fl.ksmin + " KS"], ["color", fl.color], ["biz", fl.biz === "biz" ? "Autokuće" : "Privatni"], ["noacc", "Nije udaren"], ["service", "Servisna knjiga"]].filter(([k]) => fl[k]);
+      if (wide) return <><div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}>Pretraži oglase</div></div><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="wrap slay"><aside className="filt"><Chips />
+        <div className="pad" style={{ paddingBottom: 0 }}><div className="row"><select className="sel" value={sort} onChange={e => setSort(e.target.value)}><option value="new">Najnovije</option><option value="pa">Najjeftinije</option><option value="pd">Najskuplje</option><option value="km">Najmanje km</option><option value="yd">Najnovije godište</option></select></div>
+        {fGrid()}
+        <div className="cm" style={{ marginBottom: 10 }}>{found(list.length)} {(q || cat || nF || body) ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={clear}>· Očisti filtere</a> : null}</div></div>
+      </aside><section>{list.length ? <div className="cards">{list.map(a => <Card key={a.id} a={a} />)}</div> : none("search", "Nema rezultata")}</section></div></>;
+      return <><div className="shd"><div className="sht">Pretraži oglase</div>
+        <div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search" onKeyDown={e => e.key === "Enter" && e.target.blur()} />{q && <button className="sclr" aria-label="Obriši" onClick={() => setQ("")}><Ic n="x" s={16} /></button>}</div></div>
+        <div className="sbar"><Chips />
+          <div className="stb"><b>{pl(list.length)}</b><span className="sp2" />{sortSel}<button className="vtg" aria-label={lv === "list" ? "Prikaz u mreži" : "Prikaz u popisu"} onClick={() => setView2(lv === "list" ? "grid" : "list")}><Ic n={lv === "list" ? "grid" : "list"} s={17} /></button><button className={"fbt" + (nF ? " on" : "")} onClick={openF}><Ic n="sliders" s={17} />Filteri{nF > 0 && <em>{nF}</em>}</button></div>
+          {(act.length > 0 || body) && <div className="actf">{body && <button onClick={() => setBody("")}>{BN[body]}<Ic n="x" s={13} w={2.6} /></button>}{act.map(([k, t]) => <button key={k} onClick={() => setF(k, "")}>{t}<Ic n="x" s={13} w={2.6} /></button>)}<button className="clr" onClick={() => { setFl(F0); setBody(""); }}>Očisti sve</button></div>}</div>
+        <section className={"sres " + lv}>{list.length ? (lv === "list" ? <div className="rlist">{list.map(a => <Row key={a.id} a={a} />)}</div> : <div className="cards">{list.map(a => <Card key={a.id} a={a} />)}</div>) : <div className="empty"><div><Ic n="search" s={34} /></div><b>Nema rezultata</b>{(q || cat || nF || body) ? <><br /><button className="btn g" style={{ width: "auto", margin: "14px auto 0", padding: "0 18px" }} onClick={clear}>Očisti pretragu i filtere</button></> : null}</div>}</section>
+        {fOpen && <div className="lsheet fsheet" role="dialog" aria-label="Filteri"><div className="lsh"><button className="ib" aria-label="Zatvori" onClick={closeF}><Ic n="x" /></button><b>Filteri</b>{nF > 0 && <button className="lnk" style={{ marginLeft: "auto" }} onClick={() => setFl(F0)}>Očisti</button>}</div>
+          <div className="wrap fsb">{fGrid()}</div><div className="fsf"><button className="btn ab" onClick={closeF}>Prikaži {pl(list.length)}</button></div></div>}</>;
+    })()}
     {v === "ad" && <Detail />}
     {v === "oglas" && (me ? <PostForm me={me} onBack={() => goBack()} onPublish={publish} /> : <Auth />)}
     {v === "uredi" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && a.owner === me.id ? <PostForm key={a.id} me={me} initial={a} onBack={() => goBack("ad", a.id)} onPublish={saveEdit(a.id)} /> : <Detail />; })()}
