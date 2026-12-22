@@ -52,14 +52,11 @@ html.dark .rcard{background:#1c1f2b;box-shadow:none}html.dark .rph{background:#2
 .seller b svg{color:#2952e3;vertical-align:-3px;margin-left:5px}img.av.logo{object-fit:contain;background:#fff;border:1px solid #eef0f5}
 .fchk{display:flex;gap:6px}.fchk button{flex:1;border:1.5px solid #e1e5ef;background:#fff;border-radius:12px;padding:10px 4px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:#2b3142}.fchk button.on{background:#2952e3;border-color:#2952e3;color:#fff}
 .rsn{display:flex;flex-direction:column;gap:8px;margin:6px 0 14px}.rsn button{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid #e1e5ef;background:#fff;border-radius:14px;padding:13px 14px;font:inherit;font-size:15px;cursor:pointer;color:#1a1a2e}.rsn button i{width:20px;height:20px;border-radius:50%;border:2px solid #c3c8d6;flex:none}.rsn button.on{border-color:#2952e3}.rsn button.on i{border:6px solid #2952e3}
-.inst{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:12px;background:#0e1438;color:#fff;border-radius:18px;padding:12px 12px 12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:456px;margin:0 auto}
-.inst img{width:42px;height:42px;border-radius:11px;flex:none}.inst span{flex:1;font-size:13px;line-height:1.35}.inst b{display:block;font-size:14.5px}.inst .go{border:0;background:#d4f53c;color:#0e1438;border-radius:12px;padding:9px 12px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer;flex:none}.inst .cl{border:0;background:none;color:#aab1c8;cursor:pointer;padding:4px;flex:none}
-.wide .inst{bottom:20px;right:20px;left:auto;width:400px}
 .vis .st-bars{height:120px}.vis .lst{margin-top:6px}.vis .lst div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #eef0f5;font-size:13.5px}.vis .lst div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vis .lst b{flex:none}
 .rpt{background:#fff;border-radius:14px;padding:12px;margin-bottom:8px}.rpt .rh{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mut)}.rpt b{display:block;font-size:15px;margin:4px 0 2px}.rpt p{margin:4px 0 0;font-size:14px;white-space:pre-wrap}.rpt .ab{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rpt .ab button{border:0;border-radius:10px;padding:8px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;background:#eef0f5;color:#1a1a2e}.rpt .ab button.red{background:#fde8e8;color:#c62828}.rpt .ab button.grn{background:#e8f8ee;color:#138a43}.rpt.done{opacity:.6}
 html.dark .bizb{background:#22305e;color:#a9bbff}html.dark .flg span{background:#173322;color:#6ee7a0}html.dark .bizi{color:#a3a9bd}html.dark .vtel{color:#6ee7a0}html.dark .seller b svg{color:#d4f53c}
 html.dark .fchk button,html.dark .rsn button{background:#1c1f2b;border-color:#2c3040;color:#e6e8f0}html.dark .fchk button.on{background:#d4f53c;border-color:#d4f53c;color:#0e1438}html.dark .rsn button.on{border-color:#d4f53c}html.dark .rsn button.on i{border-color:#d4f53c}
-html.dark .inst{background:#1c1f2b}html.dark .vis .lst div{border-color:#2c3040}html.dark .rpt{background:#1c1f2b}html.dark .rpt .ab button{background:#2c3040;color:#e8eaf0}html.dark .rpt .ab button.red{background:#3a1d22;color:#ff8a8a}html.dark .rpt .ab button.grn{background:#173322;color:#6ee7a0}
+html.dark .vis .lst div{border-color:#2c3040}html.dark .rpt{background:#1c1f2b}html.dark .rpt .ab button{background:#2c3040;color:#e8eaf0}html.dark .rpt .ab button.red{background:#3a1d22;color:#ff8a8a}html.dark .rpt .ab button.grn{background:#173322;color:#6ee7a0}
 .oldp{text-decoration:line-through;color:var(--mut);font-weight:600;font-size:14px;margin-left:8px}.dropb{display:inline-flex;align-items:center;gap:4px;background:#e8f8ee;color:#138a43;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800;margin-top:6px}
 .card .drop{position:absolute;left:10px;bottom:10px;background:#16a34a;color:#fff;border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:800}
 .st-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st-tiles div{background:#f2f4f8;border-radius:14px;padding:12px 10px;text-align:center}.st-tiles b{display:block;font-size:22px}.st-tiles span{font-size:12px;color:var(--mut)}
@@ -173,23 +170,8 @@ export function FeatureInfo({ onClose }) {
   </Sheet>;
 }
 
-// ===== 11. Poziv na instalaciju aplikacije =====
-let deferred = null;
-if (typeof window !== "undefined") window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; window.dispatchEvent(new Event("vozi-install")); });
-export function InstallBanner() {
-  const standalone = typeof window !== "undefined" && (matchMedia("(display-mode: standalone)").matches || navigator.standalone);
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const [can, setCan] = useState(!!deferred), [hide, setHide] = useState(() => standalone || +localStorage.getItem("vozi_inst_x") > Date.now()), [help, setHelp] = useState(false);
-  useEffect(() => { const f = () => setCan(true); window.addEventListener("vozi-install", f); return () => window.removeEventListener("vozi-install", f); }, []);
-  useEffect(() => { if (hide || (!can && !ios)) return; const t = setTimeout(() => setShow(true), 2500); return () => clearTimeout(t); }, [hide, can]);
-  const [show, setShow] = useState(false);
-  if (hide || !show || (!can && !ios)) return null;
-  const close = () => { localStorage.setItem("vozi_inst_x", Date.now() + 14 * 864e5); setHide(true); };
-  const install = async () => { if (deferred) { deferred.prompt(); const r = await deferred.userChoice; deferred = null; if (r.outcome === "accepted") setHide(true); else close(); } else setHelp(true); };
-  return <div className="inst" role="dialog" aria-label="Instaliraj aplikaciju"><img src="/icon-192.png" alt="" />
-    <span><b>Instaliraj Vozi.hr</b>{help ? <>Dodirni <b style={{ display: "inline" }}>Podijeli</b> ⬆️ pa <b style={{ display: "inline" }}>Dodaj na početni zaslon</b>.</> : "Otvaraj oglase jednim dodirom s početnog zaslona."}</span>
-    {!help && <button className="go" onClick={install}>{ios && !deferred ? "Kako?" : "Instaliraj"}</button>}<button className="cl" aria-label="Zatvori" onClick={close}><Ic n="x" s={18} /></button></div>;
-}
+// Poziv na instalaciju aplikacije je uklonjen; preglednik ne nudi ni svoj (aplikacija se i dalje može dodati iz izbornika preglednika)
+if (typeof window !== "undefined") window.addEventListener("beforeinstallprompt", e => e.preventDefault());
 
 // Prikaz posjeta za administratora
 function Visits({ load }) {
