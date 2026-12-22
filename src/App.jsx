@@ -2,9 +2,10 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { CATS, BODY, BN, eur } from "./data.js";
-import { setViewHandler, unwind } from "./nav.js";
+import { setViewHandler, unwind, openLayer, closeLayer } from "./nav.js";
 import PostForm from "./PostForm.jsx";
 import { DARK_CSS } from "./dark.js";
+import { Privacy, Terms, LEGAL_CSS } from "./Legal.jsx";
 
 const CE = a => <div className="vph"><Vehicle k={a.cat === 1 && BN[a.body] ? a.body : (CATS.find(c => c[0] === a.cat) || CATS[0])[3]} /></div>;
 const SEED = [];
@@ -30,7 +31,12 @@ const sb = {
   },
   save(d) { const me = { id: d.user.id, email: d.user.email, name: d.user.user_metadata?.name || d.user.email, phone: d.user.user_metadata?.phone || "" }; ls.set("vozi_sb", { token: d.access_token, ref: d.refresh_token, exp: d.expires_at || Math.floor(Date.now() / 1000) + d.expires_in, me }); return me; },
   async refresh(s) { try { const r = await fetch(SB + "/auth/v1/token?grant_type=refresh_token", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.ref }) }); const d = await r.json(); if (!r.ok) throw 0; this.save(d); return this.s(); } catch { ls.set("vozi_sb", null); return null; } },
-  async signUp(email, password, name, phone) { const d = await this.req("/auth/v1/signup", { method: "POST", json: { email, password, data: { name, phone } } }); if (!d.access_token) throw new Error("Potvrdi email (provjeri inbox) pa se prijavi."); return this.save(d); },
+  // Bez potvrde emaila vraća korisnika; ako Supabase traži potvrdu, vraća null (link stiže na email)
+  async signUp(email, password, name, phone) { const d = await this.req("/auth/v1/signup?redirect_to=" + encodeURIComponent(location.origin), { method: "POST", json: { email, password, data: { name, phone } } }); return d.access_token ? this.save(d) : null; },
+  recover(email) { return this.req("/auth/v1/recover?redirect_to=" + encodeURIComponent(location.origin), { method: "POST", json: { email } }); },
+  // Prijava iz linka u emailu (potvrda računa ili nova lozinka)
+  async fromLink(l) { const user = await (await fetch(SB + "/auth/v1/user", { headers: { apikey: KEY, Authorization: "Bearer " + l.access_token } })).json(); if (!user?.id) throw new Error("Link nije valjan ili je istekao."); return this.save({ ...l, expires_at: +l.expires_at || 0, expires_in: +l.expires_in || 3600, user }); },
+  setPass(password) { return this.req("/auth/v1/user", { method: "PUT", json: { password } }); },
   async signIn(email, password) { return this.save(await this.req("/auth/v1/token?grant_type=password", { method: "POST", json: { email, password } })); },
   out() { ls.set("vozi_sb", null); },
   async ads() { return (await this.req("/rest/v1/ads?select=*&order=created_at.desc")).map(map); },
@@ -134,17 +140,30 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .wide .gwrap{position:relative;border-radius:18px;overflow:hidden}.wide .gal{height:480px}.wide .th{background:none;padding:10px 0 14px}.wide .th img{width:86px;height:62px}.wide .dmain .rail2{margin:0;padding:0 0 10px}.wide .mc{flex:0 0 220px}
 .dcon{display:flex;flex-direction:column;gap:8px;margin-top:14px}.dcon .row{gap:8px}.dcon .cb2{flex:1}.dcon .cb2.wa,.dcon .cb2.vb{flex:1;flex-direction:row;gap:8px;padding:12px}
 .wide .prof{max-width:none}.wide .prof>.box,.wide .prof>.btn{max-width:640px}.wide .cards.mine{margin:0 0 16px}
-.wide .authw{max-width:460px;margin:-24px auto 0;background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(20,30,70,.1);position:relative}
+.wide .ahd .top{visibility:hidden}.wide .authw{max-width:460px;margin:-30px auto 0}.wide .afoot{padding-bottom:40px}
 .wide .toast{bottom:30px}
 }
-.empty{text-align:center;padding:60px 20px;color:#999}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}`;
+.empty{text-align:center;padding:60px 20px;color:#999}.empty div{width:76px;height:76px;border-radius:50%;background:#eef1ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}.mi{background:#fff;border-radius:12px;padding:16px;margin-bottom:10px;display:flex;gap:12px;align-items:center;font-weight:600;cursor:pointer;border:0;width:100%;font:inherit}
+.ahd{padding:14px 16px 50px}.ahd .top{margin:0}.ahd .logo{font-size:24px}
+.authw{background:#fff;margin:-34px 12px 0;border-radius:22px;padding:6px 22px 24px;box-shadow:0 10px 30px rgba(20,30,70,.08);position:relative}
+.atabs{display:flex;border-bottom:1.5px solid #e6e9f0;margin:0 0 22px}.atabs button{flex:1;border:0;background:none;font:inherit;font-weight:700;font-size:16px;color:#8a90a2;padding:16px 0 13px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1.5px}.atabs button.on{color:#0e1438;border-color:#0e1438}
+.ah{font-size:28px;font-weight:800;margin:6px 0 6px;letter-spacing:-.5px;color:#0e1438;line-height:1.15}.asub{color:#5b6275;margin:0 0 22px;font-size:15px;line-height:1.45}
+.af{position:relative}.af>svg{position:absolute;left:15px;top:16px;color:#8a90a2;pointer-events:none}.af .in{padding:16px 16px;font-size:16px;border-radius:14px}.af input[type=password],.af input[autocomplete$=password]{padding-right:48px}.af .eye{position:absolute;right:6px;top:8px;border:0;background:none;padding:8px;color:#8a90a2;cursor:pointer;display:flex}
+.btn.ab{background:#d4f53c;color:#0e1438;display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;font-size:16px;margin-top:6px;border-radius:14px}.btn.ab:disabled{opacity:.6}
+.alink{border:0;background:none;font:inherit;color:#2952e3;font-weight:700;cursor:pointer;padding:0}.authw>.alink{display:block;margin:18px auto 2px;font-size:15px}
+.anote{font-size:12.5px;color:#7a8194;margin:2px 0 14px;line-height:1.45}
+.afoot{text-align:center;padding:22px 16px 110px;color:#5b6275;font-size:15px;display:flex;flex-direction:column;gap:18px;align-items:center}
+.abrowse{border:0;background:none;font:inherit;font-weight:600;color:#3a4156;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:15px}
+.lsheet{position:fixed;inset:0;z-index:80;background:#f2f4f7;overflow:auto}.lsh{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;font-size:17px}.lsheet .legal{padding-bottom:40px}html.dark .lsheet{background:#12141c}html.dark .lsh{background:#1c1f2b}.acheck{display:flex;gap:10px;align-items:center;font-size:15px;margin:4px 0 10px;cursor:pointer}.acheck input{width:22px;height:22px;accent-color:#0e1438;margin:0;flex:none}.alegal{font-size:13px;color:#8a90a2}.alegal .alink{font-weight:600}.anote .alink{font-size:inherit}.aok{width:62px;height:62px;border-radius:50%;background:#eef8c4;color:#4d6100;display:flex;align-items:center;justify-content:center;margin:22px 0 8px}`;
 
 // Adrese ekrana (#/oglas/123) – da tipka natrag i dijeljeni linkovi rade
-const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", favoriti: "favoriti", profil: "profil" };
+const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", lozinka: "nova-lozinka", privatnost: "privatnost", uvjeti: "uvjeti", favoriti: "favoriti", profil: "profil" };
 const BACK = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 const toHash = ({ n, id }) => "#/" + ROUTES[n] + (id && n !== "home" ? "/" + encodeURIComponent(id) : "");
 const fromHash = () => { const [p, id] = location.hash.replace(/^#\/?/, "").split("/"); const n = BACK[p || ""]; return n ? { n, id: id ? decodeURIComponent(id) : undefined } : { n: "home" }; };
 history.scrollRestoration = "manual";
+// Link iz emaila (#access_token=…&type=recovery ili #error=…) – pročitaj prije nego se adresa zamijeni
+const LINK = /(access_token|error_description)=/.test(location.hash) ? Object.fromEntries(new URLSearchParams(location.hash.replace(/^#\/?/, ""))) : null;
 
 export default function App() {
   const [ads, setAds] = useState([]);
@@ -179,6 +198,11 @@ export default function App() {
   const loadFavs = async () => { if (!sb.session()) return setFavs([]); try { setFavs(await sb.favs()); } catch { } };
   useEffect(() => { loadAds(); }, []);
   useEffect(() => { loadFavs(); }, [me?.id]);
+  useEffect(() => {
+    if (!LINK) return;
+    if (!LINK.access_token) { say(/expired/i.test(LINK.error_code + LINK.error_description) ? "Link je istekao, zatraži novi." : "Link nije valjan."); return; }
+    sb.fromLink(LINK).then(m => { setMe(m); if (LINK.type === "recovery") go("lozinka", undefined, true); else say("Email je potvrđen, dobrodošao/la! 🎉"); }).catch(e => say(e.message));
+  }, []);
   const toggleFav = async id => { if (!me) { say("Prijavi se za favorite."); return go("auth", "home"); } const on = favs.includes(id); setFavs(on ? favs.filter(x => x !== id) : [...favs, id]); try { await sb.fav(id, on); } catch { say("Greška, pokušaj ponovno."); loadFavs(); } };
   const need = n => me ? go(n) : go("auth", n);
 
@@ -198,31 +222,67 @@ export default function App() {
     </div>);
   const Head = ({ t, back }) => <div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}><span style={{ display: "flex", alignItems: "center", gap: 10 }}>{back && <span style={{ cursor: "pointer", display: "flex" }} onClick={() => goBack(back)}><Ic n="back" /></span>}{t}</span></div></div></div>;
 
-  // AUTH
+  // AUTH – prijava, registracija, zaboravljena lozinka
   const Auth = () => {
-    const [mode, setMode] = useState("in"); const [f, setF] = useState({ email: "", pass: "", name: "", phone: "" }); const [err, setErr] = useState("");
+    const [mode, setMode] = useState("in"); // in | up | reset | sent (provjeri email)
+    const [f, setF] = useState({ email: "", pass: "", name: "", phone: "" }); const [err, setErr] = useState(""); const [show, setShow] = useState(false); const [busy, setBusy] = useState(false); const [sent, setSent] = useState(""); const [agree, setAgree] = useState(false); const [doc, setDoc] = useState(null);
+    // Uvjeti/privatnost iznad obrasca, da upisani podaci ostanu (tipka natrag zatvara)
+    const openDoc = d => { setDoc(d); openLayer(() => setDoc(null)); }, closeDoc = () => { setDoc(null); closeLayer(); };
     const s = k => e => setF({ ...f, [k]: e.target.value });
+    const to = m => { setMode(m); setErr(""); };
     const submit = async () => {
       const email = f.email.trim().toLowerCase();
+      if (mode === "up" && !/^[\p{L}\d._-]{3,20}$/u.test(f.name.trim())) return setErr("Korisničko ime: 3–20 znakova, slova, brojevi i . _ - (bez razmaka).");
       if (!/^\S+@\S+\.\S+$/.test(email)) return setErr("Unesi ispravan email.");
-      if (f.pass.length < 6) return setErr("Lozinka mora imati barem 6 znakova.");
-      if (mode === "up" && f.name.trim().length < 2) return setErr("Unesi ime i prezime.");
-      setErr("");
+      if (mode !== "reset" && f.pass.length < 6) return setErr("Lozinka mora imati barem 6 znakova.");
+      if (mode === "up" && !agree) return setErr("Za otvaranje računa prihvati Uvjete korištenja.");
+      setErr(""); setBusy(true);
       try {
+        if (mode === "reset") { await sb.recover(email); setSent("Poslali smo ti link za novu lozinku na " + email + "."); return to("sent"); }
         const m = mode === "up" ? await sb.signUp(email, f.pass, f.name.trim(), f.phone.trim()) : await sb.signIn(email, f.pass);
+        if (!m) { setSent("Poslali smo ti link za potvrdu računa na " + email + ". Klikni na njega i prijavljen/a si."); return to("sent"); }
         setMe(m); say(mode === "up" ? "Račun je kreiran 🎉" : "Dobrodošao/la, " + m.name.split(" ")[0]);
-        go(view.id && view.id !== "auth" ? view.id : "home", undefined, true);
-      } catch (e) { setErr(e.message); }
+        if (view.n === "auth") go(view.id && view.id !== "auth" ? view.id : "home", undefined, true);
+      } catch (e) { setErr(e.message); } finally { setBusy(false); }
     };
-    return (<><div className="hd" style={{ textAlign: "center", padding: "50px 20px 40px" }}><div className="logo" style={{ fontSize: 34 }}>Vozi<b>.hr</b></div><div style={{ opacity: .85 }}>Tržnica vozila</div></div>
-      <div className="pad authw" style={{ padding: 20 }}>
-        <div className="row tabs" style={{ background: "#e8ebf2", borderRadius: 14, padding: 4, marginBottom: 22 }}>{[["in", "Prijava"], ["up", "Registracija"]].map(([k, l]) => <button key={k} className={"chip" + (mode === k ? " on" : "")} style={{ flex: 1, border: 0, background: mode === k ? "#fff" : "transparent", color: "inherit", fontWeight: 600, padding: 11 }} onClick={() => { setMode(k); setErr(""); }}>{l}</button>)}</div>
-        {mode === "up" && <><label className="lb">IME I PREZIME</label><input className="in" value={f.name} onChange={s("name")} autoComplete="name" /><label className="lb">TELEFON</label><input className="in" value={f.phone} onChange={s("phone")} placeholder="+385 9x xxx xxxx" inputMode="tel" /></>}
-        <label className="lb">EMAIL</label><input className="in" type="email" value={f.email} onChange={s("email")} autoComplete="email" />
-        <label className="lb">LOZINKA</label><input className="in" type="password" value={f.pass} onChange={s("pass")} autoComplete={mode === "in" ? "current-password" : "new-password"} onKeyDown={e => e.key === "Enter" && submit()} />
-        {err && <div className="err">{err}</div>}
-        <button className="btn" onClick={submit}>{mode === "in" ? "Prijavi se" : "Kreiraj račun"}</button>
-        <button className="btn g" onClick={() => go("home")}>Nastavi bez prijave</button></div></>);
+    const F = ({ k, l, ...p }) => <><label className="lb">{l}</label><div className="af"><input className="in" value={f[k]} onChange={s(k)} onKeyDown={e => e.key === "Enter" && submit()} {...p} />{k === "pass" && <button type="button" className="eye" aria-label={show ? "Sakrij lozinku" : "Prikaži lozinku"} onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button>}</div></>;
+    const H = { in: ["Dobro došli", "Prijavi se na svoj račun."], up: ["Otvori besplatan račun", "Objavljuj oglase i spremaj favorite – bez naknade."], reset: ["Zaboravljena lozinka", "Upiši email računa i poslat ćemo ti link za novu lozinku."], sent: ["Provjeri email", sent] }[mode];
+    return (<><div className="hd ahd"><div className="top">{view.n === "auth" ? <button className="ib" aria-label="Natrag" onClick={() => goBack()}><Ic n="back" /></button> : <span />}<div className="logo">Vozi<b>.hr</b></div><span style={{ width: 40 }} /></div></div>
+      <div className="authw">
+        {mode !== "sent" && mode !== "reset" && <div className="atabs">{[["in", "Prijava"], ["up", "Registracija"]].map(([k, l]) => <button key={k} className={mode === k ? "on" : ""} onClick={() => to(k)}>{l}</button>)}</div>}
+        {mode === "sent" && <div className="aok"><Ic n="mail" s={30} /></div>}
+        <h1 className="ah">{H[0]}</h1><p className="asub">{H[1]}</p>
+        {mode === "sent" ? <><p className="asub" style={{ fontSize: 13 }}>Ne vidiš ga? Provjeri i mapu Neželjena pošta (spam).</p><button className="btn ab" onClick={() => to("in")}>Natrag na prijavu</button></> : <>
+          {mode === "up" && F({ k: "name", l: "KORISNIČKO IME", autoComplete: "username", autoCapitalize: "none" })}
+          {mode === "up" && F({ k: "phone", l: "TELEFON", placeholder: "+385 9x xxx xxxx", autoComplete: "tel", inputMode: "tel" })}
+          {F({ k: "email", l: "EMAIL", type: "email", autoComplete: "email", inputMode: "email" })}
+          {mode !== "reset" && F({ k: "pass", l: "LOZINKA", type: show ? "text" : "password", placeholder: mode === "up" ? "Najmanje 6 znakova" : "Tvoja lozinka", autoComplete: mode === "in" ? "current-password" : "new-password" })}
+          {mode === "up" && <><label className="acheck"><input type="checkbox" checked={agree} onChange={e => { setAgree(e.target.checked); setErr(""); }} /><span>Prihvaćam <button type="button" className="alink" onClick={() => openDoc("uvjeti")}>Uvjete korištenja</button>.</span></label>
+            <p className="anote">Kako postupamo s tvojim podacima piše u <button type="button" className="alink" onClick={() => openDoc("privatnost")}>Politici privatnosti</button>. Ne koristimo kolačiće za praćenje ni analitiku.</p></>}
+          {err && <div className="err">{err}</div>}
+          <button className="btn ab" disabled={busy} onClick={submit}>{busy ? "Trenutak…" : { in: "Prijava", up: "Otvori račun", reset: "Pošalji link" }[mode]}<Ic n="arrow" s={20} /></button>
+          {mode === "in" && <button className="alink" onClick={() => to("reset")}>Zaboravio si lozinku?</button>}
+          {mode === "reset" && <button className="alink" onClick={() => to("in")}>Natrag na prijavu</button>}
+        </>}
+      </div>
+      <div className="afoot">
+        {mode === "in" && <div>Nemaš račun? <button className="alink" onClick={() => to("up")}>Otvori račun</button></div>}
+        {mode === "up" && <div>Već imaš račun? <button className="alink" onClick={() => to("in")}>Prijavi se</button></div>}
+        <button className="abrowse" onClick={() => go("home")}><Ic n="search" s={18} />Pregledaj oglase bez računa</button>
+        <div className="alegal"><button className="alink" onClick={() => openDoc("uvjeti")}>Uvjeti korištenja</button> · <button className="alink" onClick={() => openDoc("privatnost")}>Politika privatnosti</button></div>
+      </div>
+      {doc && <div className="lsheet" role="dialog"><div className="lsh"><button className="ib" aria-label="Zatvori" onClick={closeDoc}><Ic n="x" /></button><b>{doc === "uvjeti" ? "Uvjeti korištenja" : "Politika privatnosti"}</b></div>{doc === "uvjeti" ? <Terms /> : <Privacy />}</div>}</>);
+  };
+
+  // NOVA LOZINKA (iz linka u emailu)
+  const NewPass = () => {
+    const [p, setP] = useState(""); const [show, setShow] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+    const save = async () => { if (p.length < 6) return setErr("Lozinka mora imati barem 6 znakova."); setBusy(true); try { await sb.setPass(p); say("Lozinka je promijenjena ✅"); go("home", undefined, true); } catch (e) { setErr(e.message); } finally { setBusy(false); } };
+    return (<><div className="hd ahd"><div className="top"><span style={{ width: 40 }} /><div className="logo">Vozi<b>.hr</b></div><span style={{ width: 40 }} /></div></div>
+      <div className="authw"><h1 className="ah">Nova lozinka</h1><p className="asub">{me ? "Upiši novu lozinku za " + me.email + "." : "Link nije valjan ili je istekao."}</p>
+        {me && <><label className="lb">NOVA LOZINKA</label><div className="af"><input className="in" type={show ? "text" : "password"} value={p} onChange={e => setP(e.target.value)} placeholder="Najmanje 6 znakova" autoComplete="new-password" onKeyDown={e => e.key === "Enter" && save()} /><button type="button" className="eye" aria-label="Prikaži lozinku" onClick={() => setShow(!show)}><Ic n={show ? "eyeoff" : "eye"} s={20} /></button></div>
+          {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>Spremi lozinku<Ic n="arrow" s={20} /></button></>}
+        {!me && <button className="btn ab" onClick={() => go("auth", undefined, true)}>Na prijavu</button>}</div></>);
   };
 
   // POST
@@ -291,7 +351,7 @@ export default function App() {
   const none = (e, t) => <div className="empty"><div><Ic n={e} s={34} /></div><b>{t}</b></div>;
   const v = view.n;
 
-  return (<div className={"app" + (wide ? " wide" : "")}><style>{CSS + DARK_CSS}</style>
+  return (<div className={"app" + (wide ? " wide" : "")}><style>{CSS + LEGAL_CSS + DARK_CSS}</style>
     {wide && v !== "oglas" && v !== "uredi" && <header className="dtop"><div className="dti">
       <button className="logo" onClick={() => go("home")}>Vozi<b>.hr</b></button>
       {v !== "home" && v !== "trazi" ? <div className="srch dsr"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div> : <span style={{ flex: 1 }} />}
@@ -313,12 +373,16 @@ export default function App() {
     {v === "oglas" && (me ? <PostForm me={me} onBack={() => goBack()} onPublish={publish} /> : <Auth />)}
     {v === "uredi" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && a.owner === me.id ? <PostForm key={a.id} me={me} initial={a} onBack={() => goBack("ad", a.id)} onPublish={saveEdit(a.id)} /> : <Detail />; })()}
     {v === "auth" && <Auth />}
+    {v === "lozinka" && <NewPass />}
+    {v === "privatnost" && <><Head t="Politika privatnosti" back="home" /><Privacy /></>}
+    {v === "uvjeti" && <><Head t="Uvjeti korištenja" back="home" /><Terms /></>}
     {v === "favoriti" && <><Head t="Moji favoriti" />{(() => { const l = ads.filter(a => favs.includes(a.id)); return l.length ? <div className="wrap" style={{ paddingTop: 12 }}><div className="cards">{l.map(a => <Card key={a.id} a={a} />)}</div></div> : none("heart", "Nema spremljenih oglasa"); })()}</>}
     {v === "profil" && (me ? <><Head t="Moj profil" /><div className="pad wrap prof"><div className="box"><b>{me.name}</b><div className="cm">{me.email}{me.phone && " • " + fmtTel(me.phone)}</div></div>
       <div className="box"><div className="bt">Izgled</div><div className="seg">{[["auto", "auto", "Automatski"], ["light", "sun", "Svijetla"], ["dark", "moon", "Tamna"]].map(([k, i, l]) => <button key={k} className={theme === k ? "on" : ""} onClick={() => pickTheme(k)}><Ic n={i} s={16} />{l}</button>)}</div>
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div>
       <div className="sec" style={{ padding: "4px 2px 8px" }}>Moji oglasi</div>{ads.filter(a => a.owner === me.id).length ? <div className="cards mine">{ads.filter(a => a.owner === me.id).map(a => <Card key={a.id} a={a} />)}</div> : <div className="cm" style={{ marginBottom: 14 }}>Još nemaš oglasa.</div>}
       <button className="btn" onClick={() => go("oglas")}>+ Novi oglas</button><button className="btn g" onClick={() => go("favoriti")}><Ic n="heart" s={18} />Favoriti ({favs.length})</button>
+      <div className="alegal" style={{ textAlign: "center", margin: "6px 0 14px" }}><button className="alink" onClick={() => go("uvjeti")}>Uvjeti korištenja</button> · <button className="alink" onClick={() => go("privatnost")}>Politika privatnosti</button></div>
       <button className="btn r" onClick={() => { sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); }}>Odjavi se</button></div></> : <Auth />)}
     {!wide && !((v === "oglas" || v === "uredi") && me) && v !== "ad" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
       <button className="plus" aria-label="Predaj oglas" onClick={() => need("oglas")}><Ic n="plus" s={26} w={2.6} /></button>

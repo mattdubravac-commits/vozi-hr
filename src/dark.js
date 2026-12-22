@@ -34,4 +34,7 @@ html.dark .mc{background:#1c1f2b!important;box-shadow:none!important}html.dark .
 html.dark .cbar{background:rgba(24,27,37,.96)!important;border-color:#262a39!important}html.dark .cb2.wa{background:#15301f!important;color:#4ade80!important}html.dark .cb2.vb{background:#241d3d!important;color:#a996ff!important}html.dark .new.sold{background:#eef0f6!important;color:#12141c!important}
 html.dark .dtop{background:#181b25!important;box-shadow:0 1px 0 #262a39!important}html.dark .dsr .in{background:#232735!important}html.dark .wide .hero{background:linear-gradient(160deg,#1b2452,#12141c)!important}
 html.dark .pk-r:hover{background:#1c1f2b!important}html.dark .filt,html.dark .authw{background:#1c1f2b!important;box-shadow:none!important}html.dark .wide .cards .card:hover{box-shadow:0 10px 26px rgba(0,0,0,.4)!important}
+
+html.dark .ah{color:#fff!important}html.dark .asub,html.dark .afoot,html.dark .anote{color:#9aa1b5!important}html.dark .atabs{border-color:#2a2f40!important}html.dark .atabs button{color:#7d8399!important}html.dark .atabs button.on{color:#fff!important;border-color:#d4f53c!important}html.dark .alink{color:#d4f53c!important}html.dark .abrowse{color:#c9cede!important}html.dark .aok{background:#2b3312!important;color:#d4f53c!important}html.dark .btn.ab{background:#d4f53c!important;color:#0e1438!important}
+html.dark .acheck input{accent-color:#d4f53c}
 `;
