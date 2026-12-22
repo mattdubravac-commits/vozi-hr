@@ -1,7 +1,7 @@
 // Moj profil i javni profil prodavača
 import { useState } from "react";
 import { Ic } from "./icons.jsx";
-import { eur } from "./data.js";
+import { eur, resize } from "./data.js";
 import { openLayer, closeLayer } from "./nav.js";
 
 const GEN = ["siječnja", "veljače", "ožujka", "travnja", "svibnja", "lipnja", "srpnja", "kolovoza", "rujna", "listopada", "studenoga", "prosinca"];
@@ -16,6 +16,9 @@ export const PROFILE_CSS = `
 .ptabs{display:flex;gap:6px;margin:4px 0 12px}.ptabs button{border:1.5px solid #e0e4ee;background:#fff;border-radius:20px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;color:#5b6275;cursor:pointer}.ptabs button.on{background:#0e1438;border-color:#0e1438;color:#fff}
 .psec{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}.psec b{font-size:19px}.psec button{border:0;background:#d4f53c;color:#0e1438;border-radius:20px;padding:8px 14px;font:inherit;font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px;cursor:pointer}
 .renew{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;border:0;border-radius:12px;padding:10px;background:#d4f53c;color:#0e1438;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}.mi2 small+small{display:block;margin-top:3px}
+.logoup{display:flex;align-items:center;gap:12px;border:1.5px dashed #c9cfdd;border-radius:14px;padding:10px;cursor:pointer;margin-bottom:12px;color:#5d6478;font-weight:600}.logoup img{width:56px;height:56px;object-fit:contain;border-radius:10px;background:#fff}.logoup svg{width:56px;height:30px}
+img.av.big.logo{object-fit:contain;background:#fff;padding:4px;box-sizing:border-box}.pme b svg,.sel2 b svg{vertical-align:-3px;margin-left:6px;color:#d4f53c}.vt2{display:inline-flex!important;align-items:center;gap:5px;color:#d4f53c!important;font-weight:700}
+.bizc{display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:13.5px;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;text-align:left}.bizc span,.bizc a{display:flex;gap:7px;align-items:center;color:inherit;text-decoration:none}
 .mrow{background:#fff;border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 2px 10px rgba(20,30,70,.05)}.mtop{display:flex;gap:12px;cursor:pointer}.mth{width:96px;height:72px;border-radius:12px;overflow:hidden;flex:none;background:#e8ecf7;display:flex;align-items:center;justify-content:center}.mth img{width:100%;height:100%;object-fit:cover}.mth svg{width:86px}
 .mi2{min-width:0;flex:1}.mi2 b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi2 .mp{font-weight:800;color:#2952e3;font-size:16px;margin:2px 0}.mi2 small{color:#8a90a2;font-size:12.5px;display:flex;align-items:center;gap:6px}
 .pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;background:#eaf7d0;color:#3d6b00;letter-spacing:.3px}.pill.sold{background:#eceef3;color:#6b7186}
@@ -54,6 +57,47 @@ const EditProfile = ({ me, onSave, onDone }) => {
     {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>{busy ? "Spremanje…" : "Spremi promjene"}</button></>;
 };
 
+// Poslovni račun (autokuća): naziv, logo, adresa, radno vrijeme
+const BizForm = ({ prof, onSave, onDone }) => {
+  const [f, setF] = useState({ biz: !!prof?.biz, company: prof?.company || "", address: prof?.address || "", hours: prof?.hours || "", web: prof?.web || "", logo: prof?.logo || "" });
+  const [logoData, setLogoData] = useState(null); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const pick = async e => { const x = e.target.files?.[0]; if (x) setLogoData(await resize(x)); e.target.value = ""; };
+  const save = async () => {
+    if (f.biz && f.company.trim().length < 2) return setErr("Upiši naziv autokuće ili tvrtke.");
+    setBusy(true); setErr("");
+    try { await onSave({ biz: f.biz, company: f.company.trim() || null, address: f.address.trim() || null, hours: f.hours.trim() || null, web: f.web.trim() || null, logo: f.logo || null }, logoData); onDone(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
+  };
+  const I = (k, l, ph) => <><label className="lb">{l}</label><input className="in" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} placeholder={ph} maxLength={k === "company" ? 80 : 160} /></>;
+  return <>
+    <div className="slist" style={{ margin: "0 0 14px" }}><div style={{ cursor: "default" }}><span className="si2"><Ic n="shop" s={18} /></span><span className="sx">Poslovni račun<small>Za autokuće i obrte – oznaka „Autokuća“ na oglasima</small></span>
+      <button className={"tgl" + (f.biz ? " on" : "")} aria-label="Poslovni račun" onClick={() => setF({ ...f, biz: !f.biz })} /></div></div>
+    {f.biz && <>
+      <label className="lb">LOGO</label>
+      <label className="logoup">{logoData || f.logo ? <img src={logoData || f.logo} alt="" /> : <Ic n="camera" s={26} />}<span>{logoData || f.logo ? "Promijeni logo" : "Dodaj logo"}</span><input type="file" accept="image/*" hidden onChange={pick} /></label>
+      {I("company", "NAZIV AUTOKUĆE / TVRTKE", "npr. Automobili Uzelac d.o.o.")}
+      {I("address", "ADRESA", "Ulica i broj, grad")}
+      {I("hours", "RADNO VRIJEME", "npr. Pon–Pet 8–17, Sub 8–13")}
+      {I("web", "WEB STRANICA", "npr. www.mojaautokuca.hr")}
+    </>}
+    {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={save}>{busy ? "Spremanje…" : "Spremi"}</button></>;
+};
+
+// Potvrda broja telefona SMS kodom
+const PhoneVerify = ({ me, onSend, onVerify, onDone }) => {
+  const [ph, setPh] = useState(me.phone || ""); const [code, setCode] = useState(""); const [sent, setSent] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const intl = v => { let d = v.replace(/[^\d+]/g, ""); if (d.startsWith("00")) d = "+" + d.slice(2); if (d.startsWith("0")) d = "+385" + d.slice(1); if (!d.startsWith("+")) d = "+" + d; return d; };
+  const send = async () => { const p = intl(ph); if (p.length < 10) return setErr("Unesi ispravan broj mobitela."); setBusy(true); setErr(""); try { await onSend(p); setSent(true); } catch (e) { setErr(/sms|provider|phone/i.test(e.message) ? "Slanje SMS-a još nije uključeno. Pokušaj kasnije." : e.message); } finally { setBusy(false); } };
+  const verify = async () => { if (code.trim().length < 4) return setErr("Upiši kod iz SMS-a."); setBusy(true); setErr(""); try { await onVerify(intl(ph), code.trim()); onDone(); } catch (e) { setErr(/expired|invalid|token/i.test(e.message) ? "Kod nije ispravan ili je istekao." : e.message); } finally { setBusy(false); } };
+  return <>
+    <p className="anote" style={{ marginTop: 0 }}>Poslat ćemo ti SMS s kodom. Nakon potvrde uz tvoje ime i oglase piše <b>„Potvrđen broj telefona“</b>, što kupcima daje više povjerenja.</p>
+    <label className="lb">BROJ MOBITELA</label><input className="in" value={ph} onChange={e => setPh(e.target.value)} placeholder="+385 9x xxx xxxx" inputMode="tel" disabled={sent} />
+    {sent && <><label className="lb">KOD IZ SMS-A</label><input className="in" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" onKeyDown={e => e.key === "Enter" && verify()} /></>}
+    {err && <div className="err">{err}</div>}
+    {sent ? <><button className="btn ab" disabled={busy} onClick={verify}>{busy ? "Provjeravam…" : "Potvrdi"}</button><button className="lnk" style={{ margin: "10px auto 0", display: "block" }} onClick={() => { setSent(false); setCode(""); }}>Promijeni broj ili pošalji ponovno</button></>
+      : <button className="btn ab" disabled={busy} onClick={send}>{busy ? "Šaljem…" : "Pošalji SMS kod"}</button>}
+  </>;
+};
+
 const ChangePass = ({ onSave, onDone }) => {
   const [f, setF] = useState({ cur: "", nw: "" }); const [show, setShow] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const save = async () => {
@@ -74,7 +118,7 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
   const list = tab === "act" ? act : sold;
   return <>
     <div className="hd phd"><div className="ptl">Moj profil</div>
-      <div className="pme"><span className="av big">{initials(me.name)}</span><div style={{ minWidth: 0 }}><b>{me.name}</b><small>{me.email}</small>
+      <div className="pme">{api.myProf?.biz && api.myProf.logo ? <img className="av big logo" src={api.myProf.logo} alt="" /> : <span className="av big">{initials(me.name)}</span>}<div style={{ minWidth: 0 }}><b>{me.name}{api.myProf?.phone_verified && <Ic n="badge" s={18} />}</b>{api.myProf?.biz && api.myProf.company && <small style={{ fontWeight: 700 }}>{api.myProf.company}</small>}<small>{me.email}</small>
         {me.phone ? <small>{api.fmtTel(me.phone)}</small> : <button className="addph" onClick={() => openSheet("edit")}>+ Dodaj broj telefona</button>}
         {me.since && <small>Član od {since(me.since)}</small>}</div></div>
       <div className="pstats"><button onClick={() => setTab("act")}><b>{act.length}</b><span>{n2(act.length, "aktivan", "aktivna", "aktivnih")}</span></button><button onClick={() => setTab("sold")}><b>{sold.length}</b><span>{n2(sold.length, "prodan", "prodana", "prodanih")}</span></button><button onClick={() => go("favoriti")}><b>{favs.length}</b><span>{n2(favs.length, "favorit", "favorita", "favorita")}</span></button></div></div>
@@ -92,6 +136,8 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
       <div className="sttl">RAČUN</div>
       <div className="slist">
         <button onClick={() => openSheet("edit")}><span className="si2"><Ic n="user" s={18} /></span><span className="sx">Uredi profil<small>Korisničko ime i telefon</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
+        <button onClick={() => openSheet("biz")}><span className="si2"><Ic n="shop" s={18} /></span><span className="sx">Poslovni račun<small>{api.myProf?.biz ? (api.myProf.company || "Autokuća") + " · uključen" : "Za autokuće – logo, adresa, radno vrijeme"}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
+        <button onClick={() => !api.myProf?.phone_verified && openSheet("phone")}><span className="si2"><Ic n="badge" s={18} /></span><span className="sx">Potvrda telefona<small>{api.myProf?.phone_verified ? "Broj je potvrđen ✓" : "Potvrdi broj SMS kodom"}</small></span>{!api.myProf?.phone_verified && <span className="chev"><Ic n="back" s={18} /></span>}</button>
         <button onClick={() => openSheet("pass")}><span className="si2"><Ic n="lock" s={18} /></span><span className="sx">Promijeni lozinku</span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button onClick={() => go("favoriti")}><span className="si2"><Ic n="heart" s={18} /></span><span className="sx">Favoriti<small>{favs.length} {n2(favs.length, "spremljen oglas", "spremljena oglasa", "spremljenih oglasa")}</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
       </div>
@@ -112,17 +158,21 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
     </div>
     {sheet === "edit" && <Sheet title="Uredi profil" onClose={closeSheet}><EditProfile me={me} onSave={api.saveProfile} onDone={closeSheet} /></Sheet>}
     {sheet === "pass" && <Sheet title="Promijeni lozinku" onClose={closeSheet}><ChangePass onSave={api.changePass} onDone={closeSheet} /></Sheet>}
+    {sheet === "biz" && <Sheet title="Poslovni račun" onClose={closeSheet}><BizForm prof={api.myProf} onSave={api.saveBiz} onDone={closeSheet} /></Sheet>}
+    {sheet === "phone" && <Sheet title="Potvrda telefona" onClose={closeSheet}><PhoneVerify me={me} onSend={api.phoneSend} onVerify={api.phoneVerify} onDone={closeSheet} /></Sheet>}
   </>;
 }
 
 // Javni profil prodavača: svi njegovi oglasi
-export function Seller({ id, ads, me, loaded, back, Card }) {
+export function Seller({ id, ads, me, loaded, back, Card, prof }) {
   const list = ads.filter(a => String(a.owner) === String(id)), act = list.filter(a => !a.sold), sold = list.filter(a => a.sold);
-  const name = list[0]?.ownerName || "Privatni prodavač", first = Math.min(...list.map(a => a.created));
+  const biz = prof?.biz, name = (biz && prof.company) || list[0]?.ownerName || "Privatni prodavač", first = Math.min(...list.map(a => a.created));
   return <>
     <div className="hd"><div className="ptl" style={{ fontWeight: 700, fontSize: 18, display: "flex", alignItems: "center", gap: 10 }}><button className="ib" aria-label="Natrag" onClick={back}><Ic n="back" /></button>Prodavač</div>
-      <div className="sel2"><span className="av big">{initials(name)}</span><b>{list.length ? name : loaded ? "Prodavač nije pronađen" : "Učitavanje…"}</b>
-        {list.length > 0 && <small>Privatni prodavač · oglašava od {since(first)}</small>}</div>
+      <div className="sel2">{biz && prof.logo ? <img className="av big logo" src={prof.logo} alt="" /> : <span className="av big">{initials(name)}</span>}<b>{list.length || biz ? name : loaded ? "Prodavač nije pronađen" : "Učitavanje…"}{prof?.phone_verified && <Ic n="badge" s={18} />}</b>
+        {list.length > 0 && <small>{biz ? "Autokuća" : "Privatni prodavač"} · oglašava od {since(first)}</small>}
+        {prof?.phone_verified && <small className="vt2"><Ic n="badge" s={14} />Potvrđen broj telefona</small>}
+        {biz && (prof.address || prof.hours || prof.web) && <div className="bizc">{prof.address && <span><Ic n="pin" s={15} />{prof.address}</span>}{prof.hours && <span><Ic n="clock" s={15} />{prof.hours}</span>}{prof.web && <a href={/^https?:/.test(prof.web) ? prof.web : "https://" + prof.web} target="_blank" rel="noreferrer nofollow"><Ic n="share" s={15} />{prof.web.replace(/^https?:\/\//, "")}</a>}</div>}</div>
       {list.length > 0 && <div className="pstats" style={{ maxWidth: 420, margin: "0 auto" }}><div><b>{act.length}</b><span>{n2(act.length, "aktivan oglas", "aktivna oglasa", "aktivnih oglasa")}</span></div><div><b>{sold.length}</b><span>{n2(sold.length, "prodano vozilo", "prodana vozila", "prodanih vozila")}</span></div></div>}</div>
     <div className="wrap" style={{ paddingBottom: 100 }}>
       {me && String(me.id) === String(id) && <div className="note safe" style={{ margin: "14px 12px 0" }}><Ic n="eye" s={18} /><span>Ovako kupci vide tvoj profil.</span></div>}
