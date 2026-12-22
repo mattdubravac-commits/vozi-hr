@@ -1,0 +1,12 @@
+-- Sažetak migracija (već primijenjeno na projektu):
+--   reports_details_profiles_featured_analytics, guards_invoker_fix
+-- 1) reports: prijave oglasa/korisnika (insert vlastitih; čita/uređuje samo admin)
+-- 2) ads.details jsonb (kw, color, doors, owners, reg, service, garage, noacc), ads.equip text[]
+-- 3) profiles: poslovni račun (biz, company, address, hours, web, logo) + phone_verified
+--    phone_verified se sinkronizira iz auth.users.phone_confirmed_at (trigger on_user_phone)
+--    ili ga postavlja admin: admin_verify_phone(u, on_)
+-- 4) ads.featured_until + admin_feature(ad, days)  (days <= 0 uklanja isticanje)
+--    on_ad_guard: korisnik ne može sam mijenjati featured_until, views ni expires_at
+-- 5) visits + track(p_sid, p_path, p_ref, p_mobile) za anon; admin_visits() za administratora
+--    bez kolačića i bez IP adrese: samo nasumični id sesije preglednika
+-- 6) delete_account briše i prijave i profil korisnika

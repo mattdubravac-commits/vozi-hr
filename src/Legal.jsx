@@ -18,6 +18,10 @@ export const Privacy = () => (<div className="legal">
     <li><b>Poruke:</b> poruke koje razmijeniš s drugim korisnicima o oglasima. Vide ih samo sudionici razgovora.</li>
     <li><b>Pregledi:</b> broj pregleda oglasa po danima, bez podataka o tome tko je oglas pogledao.</li>
     <li><b>Blokirani korisnici:</b> popis korisnika koje si blokirao u porukama.</li>
+    <li><b>Prijave:</b> kad prijaviš oglas ili korisnika, spremamo razlog i opis. Vidi ih samo administrator, a prijavljeni ne zna tko ga je prijavio.</li>
+    <li><b>Poslovni račun:</b> ako ga uključiš, javno prikazujemo naziv tvrtke, logo, adresu, radno vrijeme i web stranicu koje upišeš.</li>
+    <li><b>Potvrda telefona:</b> ako potvrdiš broj SMS kodom, uz tvoje ime piše „Potvrđen broj telefona“. SMS šalje Supabase preko svog pružatelja SMS usluge.</li>
+    <li><b>Statistika posjeta:</b> bez kolačića i bez IP adrese bilježimo koje su stranice otvorene, s koje stranice je posjetitelj došao i je li s mobitela. Za to koristimo nasumični broj sesije, koji se briše kad zatvoriš preglednik.</li>
   </ul>
   <h2>3. Zašto ih koristimo</h2>
   <p>Podatke koristimo samo da bi aplikacija radila: za prijavu, objavu i uređivanje oglasa, spremanje favorita, slanje poruka te da te kupci mogu kontaktirati. Pravna osnova je izvršenje usluge koju si zatražio otvaranjem računa (čl. 6. st. 1. t. (b) GDPR-a). Ne šaljemo reklamne poruke.</p>
@@ -63,7 +67,8 @@ export const Terms = () => (<div className="legal">
   <h2>4. Kupoprodaja</h2>
   <p>Vozi.hr samo povezuje kupce i prodavače i nije strana u kupoprodaji. Ne provjeravamo vozila niti jamčimo za točnost oglasa. Prije kupnje pregledaj vozilo i dokumente uživo i nikad ne plaćaj unaprijed.</p>
   <h2>5. Uklanjanje sadržaja</h2>
-  <p>Možemo bez najave ukloniti oglas ili ugasiti račun koji krši ove uvjete. Sumnjiv oglas prijavi na <M />.</p>
+  <p>Možemo bez najave ukloniti oglas ili ugasiti račun koji krši ove uvjete. Sumnjiv oglas ili korisnika prijavi gumbom „Prijavi“ ili na <M />.</p>
+  <p><b>Istaknuti oglasi</b> označeni su oznakom „Istaknuto“ i prikazuju se na vrhu popisa. Poslovni računi (autokuće) označeni su oznakom „Autokuća“ i odgovorni su za točnost podataka o tvrtki.</p>
   <h2>6. Odgovornost</h2>
   <p>Trudimo se da usluga radi bez prekida, ali ne odgovaramo za štetu nastalu zbog privremene nedostupnosti, gubitka podataka ili dogovora između korisnika, osim ako je prouzročena namjerno ili krajnjom nepažnjom.</p>
   <h2>7. Izmjene i mjerodavno pravo</h2>

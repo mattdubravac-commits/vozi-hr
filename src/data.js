@@ -53,3 +53,12 @@ export const MODELS = {
   "Volvo": ["S60", "S90", "V40", "V60", "V90", "XC40", "XC60", "XC90"],
 };
 export const MONTHS = ["Siječanj", "Veljača", "Ožujak", "Travanj", "Svibanj", "Lipanj", "Srpanj", "Kolovoz", "Rujan", "Listopad", "Studeni", "Prosinac"];
+// Dodatni podaci o vozilu
+export const COLORS = ["Bijela", "Crna", "Siva", "Srebrna", "Plava", "Crvena", "Zelena", "Smeđa", "Bež", "Žuta", "Narančasta", "Ljubičasta", "Zlatna", "Ostalo"];
+export const EQUIP = [
+  ["Udobnost", ["Klima", "Automatska klima", "Grijana sjedala", "Kožna sjedala", "Tempomat", "Adaptivni tempomat", "Električni prozori", "Krovni prozor", "Keyless ulaz"]],
+  ["Multimedija", ["Navigacija", "Bluetooth", "Apple CarPlay / Android Auto", "Digitalni instrumenti", "Head-up zaslon"]],
+  ["Sigurnost i pomoć", ["Parkirni senzori", "Kamera za vožnju unatrag", "Kamera 360°", "Mrtvi kut", "Pomoć pri održavanju trake", "ISOFIX"]],
+  ["Ostalo", ["LED svjetla", "Xenon svjetla", "Alu felge", "Kuka za vuču", "Zimske gume", "4x4 pogon", "Panoramski krov"]],
+];
+export const KS = kw => Math.round(kw * 1.35962);

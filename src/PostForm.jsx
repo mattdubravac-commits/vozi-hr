@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { openLayer, closeLayer } from "./nav.js";
-import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize } from "./data.js";
+import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize, COLORS, EQUIP, KS } from "./data.js";
 
 const STEPS = ["Osnovni podaci", "Detalji vozila", "Više informacija"];
 const CITIES = ["Bjelovar", "Čakovec", "Đakovo", "Dubrovnik", "Gospić", "Kaštela", "Karlovac", "Knin", "Koprivnica", "Križevci", "Krk", "Kutina", "Makarska", "Metković", "Nova Gradiška", "Opatija", "Osijek", "Poreč", "Požega", "Pula", "Rijeka", "Rovinj", "Samobor", "Šibenik", "Sinj", "Sisak", "Slavonski Brod", "Solin", "Split", "Trogir", "Umag", "Varaždin", "Velika Gorica", "Vinkovci", "Virovitica", "Vodice", "Vukovar", "Zadar", "Zagreb", "Zaprešić"];
@@ -36,6 +36,10 @@ const CSS = `
 .pf-ph .rm{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(14,20,56,.7);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .pf-ph .cv{position:absolute;left:6px;bottom:6px;border:0;border-radius:8px;padding:5px 8px;font:inherit;font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;background:rgba(255,255,255,.92);color:#2b3050}.pf-ph .cv.on{background:#d4f53c;color:#0e1438}
 .pf-ta{min-height:130px;resize:vertical;line-height:1.5}
+.pf-tgs{display:flex;flex-wrap:wrap;gap:7px}.pf-tg{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #e1e5ef;background:#fff;color:#2b3142;border-radius:20px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.pf-tg.on{background:#2952e3;border-color:#2952e3;color:#fff}
+.pf-eq{margin-bottom:12px}.pf-eq small{display:block;font-size:12px;font-weight:700;color:#8a90a6;margin:2px 0 7px}
+.pf-2{display:block}.pf-seg{display:flex;gap:6px}.pf-seg button{flex:1;border:1.5px solid #e1e5ef;background:#fff;border-radius:12px;padding:11px 0;font:inherit;font-weight:700;cursor:pointer;color:#2b3142}.pf-seg button.on{background:#2952e3;border-color:#2952e3;color:#fff}
+html.dark .pf-tg,html.dark .pf-seg button{background:#1c1f2b;border-color:#2c3040;color:#e6e8f0}html.dark .pf-tg.on,html.dark .pf-seg button.on{background:#d4f53c;border-color:#d4f53c;color:#0e1438}
 .pf-tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pf-tips button{border:0;background:#eef1ff;color:#2952e3;border-radius:20px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .pf-sum{background:#fff;border-radius:16px;padding:4px 16px;margin-top:14px}.pf-sum>div{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f2f7;gap:12px}.pf-sum>div:last-child{border:0}.pf-sum small{display:block;color:#8a90a6;font-size:12px}.pf-sum b{font-size:14px}.pf-sum button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;font-size:13px;cursor:pointer;flex:none}
 .pf-h2{font-size:21px;margin:2px 2px 4px;letter-spacing:-.3px}.pf-sub{color:#7a8199;font-size:13px;margin:0 2px 14px}
@@ -92,12 +96,15 @@ const Field = ({ label, opt, err, children }) => (
   <div className="pf-f"><div className="pf-l">{label}{opt && <em>nije obavezno</em>}</div>{children}{err && <div className="pf-e">{err}</div>}</div>
 );
 
+// Dodatni podaci (snaga, boja…) spremaju se u ads.details
+const D0 = (d = {}) => ({ kw: d.kw ? String(d.kw) : "", color: d.color || "", doors: d.doors ? String(d.doors) : "", owners: d.owners ? String(d.owners) : "", reg: d.reg || "", service: !!d.service, garage: !!d.garage, noacc: !!d.noacc });
+const Tg = ({ on, onClick, children }) => <button type="button" className={"pf-tg" + (on ? " on" : "")} onClick={onClick}>{on && <Ic n="check" s={14} w={3} />}{children}</button>;
 export default function PostForm({ me, onBack, onPublish, initial }) {
   const ed = !!initial; // uređivanje postojećeg oglasa
   const [step, setStep] = useState(0); // 0–2 koraci, 3 pregled
   const [f, setF] = useState(() => initial
-    ? { cat: initial.cat, make: initial.make || "", model: initial.model || "", year: initial.year || "", month: initial.regMonth || "", km: initial.km ? String(initial.km) : "", body: initial.body || "", fuel: initial.fuel || "", gear: initial.gear || "", version: "", price: initial.price ? String(initial.price) : "", city: initial.city || "", phone: initial.phone || me?.phone || "", desc: initial.desc || "" }
-    : { cat: 1, make: "", model: "", year: "", month: "", km: "", body: "", fuel: "", gear: "", version: "", price: "", city: "", phone: me?.phone || "", desc: "" });
+    ? { ...D0(initial.details), equip: initial.equip || [], cat: initial.cat, make: initial.make || "", model: initial.model || "", year: initial.year || "", month: initial.regMonth || "", km: initial.km ? String(initial.km) : "", body: initial.body || "", fuel: initial.fuel || "", gear: initial.gear || "", version: "", price: initial.price ? String(initial.price) : "", city: initial.city || "", phone: initial.phone || me?.phone || "", desc: initial.desc || "" }
+    : { ...D0(), equip: [], cat: 1, make: "", model: "", year: "", month: "", km: "", body: "", fuel: "", gear: "", version: "", price: "", city: "", phone: me?.phone || "", desc: "" });
   const [ph, setPh] = useState(() => initial?.photos || []);
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
@@ -132,7 +139,8 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
   const model = [f.model, f.version.trim()].filter(Boolean).join(" ");
   const publish = async () => {
     setBusy(true);
-    try { await onPublish({ ...f, cat: +f.cat, body: +f.cat === 1 ? f.body : "", year: +f.year, month: +f.month || 0, km: +f.km || 0, price: +f.price, make: f.make.trim(), model: model.trim(), city: f.city.trim(), desc: f.desc.trim() }, ph); }
+    const details = Object.fromEntries(Object.entries({ kw: +f.kw || 0, color: f.color, doors: +f.cat === 1 ? +f.doors || 0 : 0, owners: +f.owners || 0, reg: f.reg.trim(), service: f.service, garage: f.garage, noacc: f.noacc }).filter(([, v]) => v));
+    try { await onPublish({ ...f, details, equip: f.equip, cat: +f.cat, body: +f.cat === 1 ? f.body : "", year: +f.year, month: +f.month || 0, km: +f.km || 0, price: +f.price, make: f.make.trim(), model: model.trim(), city: f.city.trim(), desc: f.desc.trim() }, ph); }
     finally { setBusy(false); }
   };
 
@@ -151,6 +159,7 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
     body: () => openPk({ title: "Vrsta karoserije", value: f.body, sections: [{ items: BODY.map(([k, l]) => ({ v: k, label: l, icon: <Vehicle k={k} /> })) }], onPick: v => set("body", v) }),
     fuel: () => openPk({ title: "Gorivo", value: f.fuel, sections: [{ items: FUELS.map(x => ({ v: x, label: x })) }], onPick: v => set("fuel", v) }),
     gear: () => openPk({ title: "Mjenjač", value: f.gear, sections: [{ items: GEARS.map(x => ({ v: x, label: x })) }], onPick: v => set("gear", v) }),
+    color: () => openPk({ title: "Boja", value: f.color, sections: [{ items: COLORS.map(c => ({ v: c, label: c })) }], onPick: v => set("color", v) }),
     city: () => openPk({ title: "Grad", value: f.city, search: true, custom: "Grad nije na popisu?", sections: [{ title: "Najčešći", items: TOP_CITIES.map(c => ({ v: c, label: c })) }, { title: "Svi gradovi", items: CITIES.filter(c => !TOP_CITIES.includes(c)).map(c => ({ v: c, label: c })) }], onPick: v => set("city", v) }),
   };
 
@@ -181,6 +190,17 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
         <Field label="Gorivo"><Sel value={f.fuel} ph="Odaberi gorivo" onOpen={open.fuel} /></Field>
         <Field label="Mjenjač"><Sel value={f.gear} ph="Odaberi mjenjač" disabled={!f.fuel} onOpen={open.gear} /></Field>
         <Field label="Motor / izvedba" opt><input className="pf-in" value={f.version} onChange={e => set("version", e.target.value)} placeholder="npr. 1.6 TDI Highline" /></Field>
+        {+f.cat !== 4 && <>
+          <Field label="Snaga motora" opt><div className="pf-u"><input className="pf-in" inputMode="numeric" value={f.kw} onChange={e => set("kw", digits(e.target.value).slice(0, 4))} placeholder="npr. 110" /><span>kW{+f.kw > 0 ? ` · ${KS(+f.kw)} KS` : ""}</span></div></Field>
+          <Field label="Boja" opt><Sel value={f.color} ph="Odaberi boju" onOpen={open.color} /></Field>
+          <div className="pf-2">
+            {+f.cat === 1 && <Field label="Broj vrata" opt><div className="pf-seg">{["2", "3", "4", "5"].map(x => <button type="button" key={x} className={f.doors === x ? "on" : ""} onClick={() => set("doors", f.doors === x ? "" : x)}>{x}</button>)}</div></Field>}
+            <Field label="Broj vlasnika" opt><div className="pf-seg">{["1", "2", "3", "4"].map(x => <button type="button" key={x} className={f.owners === x ? "on" : ""} onClick={() => set("owners", f.owners === x ? "" : x)}>{x === "4" ? "4+" : x}</button>)}</div></Field>
+          </div>
+          <Field label="Registriran do" opt><input className="pf-in" value={f.reg} maxLength={7} inputMode="numeric" onChange={e => { let v = e.target.value.replace(/[^\d]/g, "").slice(0, 6); if (v.length > 2) v = v.slice(0, 2) + "/" + v.slice(2); set("reg", v); }} placeholder="MM/GGGG, npr. 08/2027" /></Field>
+          <Field label="Stanje" opt><div className="pf-tgs"><Tg on={f.service} onClick={() => set("service", !f.service)}>Servisna knjiga</Tg><Tg on={f.garage} onClick={() => set("garage", !f.garage)}>Garažiran</Tg><Tg on={f.noacc} onClick={() => set("noacc", !f.noacc)}>Nije udaren</Tg></div></Field>
+          <Field label={`Oprema${f.equip.length ? ` (${f.equip.length})` : ""}`} opt>{EQUIP.map(([g, items]) => <div key={g} className="pf-eq"><small>{g}</small><div className="pf-tgs">{items.map(x => <Tg key={x} on={f.equip.includes(x)} onClick={() => set("equip", f.equip.includes(x) ? f.equip.filter(y => y !== x) : [...f.equip, x])}>{x}</Tg>)}</div></div>)}</Field>
+        </>}
       </>}
 
       {step === 2 && <>
@@ -209,7 +229,7 @@ export default function PostForm({ me, onBack, onPublish, initial }) {
             <div className="foot"><span><Ic n="pin" s={14} />{f.city}</span><span><Ic n="camera" s={14} />{ph.length} foto</span></div></div>
         </div>
         <div className="pf-sum">
-          {[[0, "Osnovni podaci", `${cat[2]} · ${f.make} ${f.model} · ${f.year}`], [1, "Detalji vozila", [BN[f.body], f.fuel, f.gear, f.version.trim()].filter(Boolean).join(" · ")], [2, "Fotografije", ph.length ? `${ph.length} fotografij${ph.length === 1 ? "a" : ph.length < 5 ? "e" : "a"}` : "Bez fotografija"], [2, "Kontakt", `${f.city} · ${f.phone}`], [2, "Opis", f.desc.trim() ? f.desc.trim().slice(0, 60) + (f.desc.trim().length > 60 ? "…" : "") : "Bez opisa"]].map(([s, l, v], i) =>
+          {[[0, "Osnovni podaci", `${cat[2]} · ${f.make} ${f.model} · ${f.year}`], [1, "Detalji vozila", [BN[f.body], f.fuel, f.gear, f.version.trim(), +f.kw ? `${f.kw} kW` : "", f.color, f.equip.length ? `oprema: ${f.equip.length}` : ""].filter(Boolean).join(" · ")], [2, "Fotografije", ph.length ? `${ph.length} fotografij${ph.length === 1 ? "a" : ph.length < 5 ? "e" : "a"}` : "Bez fotografija"], [2, "Kontakt", `${f.city} · ${f.phone}`], [2, "Opis", f.desc.trim() ? f.desc.trim().slice(0, 60) + (f.desc.trim().length > 60 ? "…" : "") : "Bez opisa"]].map(([s, l, v], i) =>
             <div key={i}><span><small>{l}</small><b>{v}</b></span><button onClick={() => toStep(s)}>Uredi</button></div>)}
         </div>
       </>}
