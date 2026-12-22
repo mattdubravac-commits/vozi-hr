@@ -62,6 +62,16 @@ const sb = {
     if (!r || !r[0]) throw new Error("Baza ne dopušta izmjenu oglasa. Pokreni supabase/edit_sold.sql.");
     return map(r[0]);
   },
+  // Brisanje računa: fotografije iz spremišta, pa favoriti, oglasi i račun (supabase/delete_account.sql)
+  async deleteAccount(uid) {
+    try {
+      const l = await this.req("/storage/v1/object/list/ad-photos", { method: "POST", json: { prefix: uid, limit: 1000 } });
+      if (l?.length) await this.req("/storage/v1/object/ad-photos", { method: "DELETE", json: { prefixes: l.map(x => uid + "/" + x.name) } });
+    } catch { /* fotografije nisu presudne */ }
+    try { await this.req("/rest/v1/rpc/delete_account", { method: "POST", json: {} }); }
+    catch (e) { throw /delete_account|function|404/i.test(e.message) ? new Error("Brisanje računa još nije uključeno u bazi (supabase/delete_account.sql).") : e; }
+    this.out();
+  },
   delAd(id) { return this.req(`/rest/v1/ads?id=eq.${id}`, { method: "DELETE" }); },
   async favs() { return (await this.req("/rest/v1/favorites?select=ad_id")).map(x => x.ad_id); },
   fav(id, on) { return on ? this.req(`/rest/v1/favorites?ad_id=eq.${id}`, { method: "DELETE" }) : this.req("/rest/v1/favorites", { method: "POST", json: { ad_id: id } }); },
@@ -154,7 +164,7 @@ const CSS = `*{box-sizing:border-box}:root{color-scheme:light}body{margin:0;back
 .anote{font-size:12.5px;color:#7a8194;margin:2px 0 14px;line-height:1.45}
 .afoot{text-align:center;padding:22px 16px 110px;color:#5b6275;font-size:15px;display:flex;flex-direction:column;gap:18px;align-items:center}
 .abrowse{border:0;background:none;font:inherit;font-weight:600;color:#3a4156;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:15px}
-.lsheet{position:fixed;inset:0;z-index:80;background:#f2f4f7;overflow:auto}.lsh{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;font-size:17px}.lsheet .legal{padding-bottom:40px}html.dark .lsheet{background:#12141c}html.dark .lsh{background:#1c1f2b}.acheck{display:flex;gap:10px;align-items:center;font-size:15px;margin:4px 0 10px;cursor:pointer}.acheck input{width:22px;height:22px;accent-color:#0e1438;margin:0;flex:none}.alegal{font-size:13px;color:#8a90a2}.alegal .alink{font-weight:600}.anote .alink{font-size:inherit}.aok{width:62px;height:62px;border-radius:50%;background:#eef8c4;color:#4d6100;display:flex;align-items:center;justify-content:center;margin:22px 0 8px}`;
+.lsheet{position:fixed;inset:0;z-index:80;background:#f2f4f7;overflow:auto}.lsh{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;font-size:17px}.lsheet .legal{padding-bottom:40px}html.dark .lsheet{background:#12141c}html.dark .lsh{background:#1c1f2b}.adel{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px auto 10px;border:0;background:none;font:inherit;font-size:14px;color:#8a90a2;cursor:pointer;padding:8px}.delbox{border:1.5px solid #f3c2ca}.delbox p{font-size:14px;color:#5b6275;margin:6px 0 14px;line-height:1.45}.btn.delyes{background:#d6203a;color:#fff}html.dark .delbox{border-color:#5a2630!important}html.dark .delbox p{color:#9aa1b5}.acheck{display:flex;gap:10px;align-items:center;font-size:15px;margin:4px 0 10px;cursor:pointer}.acheck input{width:22px;height:22px;accent-color:#0e1438;margin:0;flex:none}.alegal{font-size:13px;color:#8a90a2}.alegal .alink{font-weight:600}.anote .alink{font-size:inherit}.aok{width:62px;height:62px;border-radius:50%;background:#eef8c4;color:#4d6100;display:flex;align-items:center;justify-content:center;margin:22px 0 8px}`;
 
 // Adrese ekrana (#/oglas/123) – da tipka natrag i dijeljeni linkovi rade
 const ROUTES = { home: "", trazi: "trazi", ad: "oglas", oglas: "predaj", uredi: "uredi", auth: "prijava", lozinka: "nova-lozinka", privatnost: "privatnost", uvjeti: "uvjeti", favoriti: "favoriti", profil: "profil" };
@@ -178,7 +188,7 @@ export default function App() {
   const dark = theme === "dark" || (theme === "auto" && sysDark);
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#12141c" : "#2952e3"); }, [dark]);
   const pickTheme = t => { setTheme(t); ls.set("vozi_theme", t); };
-  const [favs, setFavs] = useState([]);
+  const [favs, setFavs] = useState([]); const [delAsk, setDelAsk] = useState(false); const [delBusy, setDelBusy] = useState(false);
   const [view, setView] = useState(() => { const v = history.state?.view || fromHash(); history.replaceState({ ...history.state, view: v, idx: history.state?.idx || 0 }, "", toHash(v)); return v; });
   const [loaded, setLoaded] = useState(false);
   useEffect(() => setViewHandler(st => { const v = st?.view || fromHash(); setView(v); const y = st?.y || 0; requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))); }), []);
@@ -383,7 +393,11 @@ export default function App() {
       <div className="sec" style={{ padding: "4px 2px 8px" }}>Moji oglasi</div>{ads.filter(a => a.owner === me.id).length ? <div className="cards mine">{ads.filter(a => a.owner === me.id).map(a => <Card key={a.id} a={a} />)}</div> : <div className="cm" style={{ marginBottom: 14 }}>Još nemaš oglasa.</div>}
       <button className="btn" onClick={() => go("oglas")}>+ Novi oglas</button><button className="btn g" onClick={() => go("favoriti")}><Ic n="heart" s={18} />Favoriti ({favs.length})</button>
       <div className="alegal" style={{ textAlign: "center", margin: "6px 0 14px" }}><button className="alink" onClick={() => go("uvjeti")}>Uvjeti korištenja</button> · <button className="alink" onClick={() => go("privatnost")}>Politika privatnosti</button></div>
-      <button className="btn r" onClick={() => { sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); }}>Odjavi se</button></div></> : <Auth />)}
+      <button className="btn r" onClick={() => { sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); }}>Odjavi se</button>
+      {!delAsk ? <button className="adel" onClick={() => setDelAsk(true)}><Ic n="trash" s={16} />Obriši račun</button> : <div className="box delbox"><b>Obrisati račun?</b>
+        <p>Trajno se brišu tvoj račun, {(n => n ? pl(n) : "oglasi")(ads.filter(a => a.owner === me.id).length)}, fotografije i favoriti. To se ne može poništiti.</p>
+        <button className="btn delyes" disabled={delBusy} onClick={async () => { setDelBusy(true); try { await sb.deleteAccount(me.id); setAds(x => x.filter(a => a.owner !== me.id)); setMe(null); setFavs([]); setDelAsk(false); say("Račun je obrisan"); go("home", undefined, true); } catch (e) { say(e.message); } finally { setDelBusy(false); } }}>{delBusy ? "Brisanje…" : "Da, obriši račun"}</button>
+        <button className="btn g" style={{ marginBottom: 0 }} onClick={() => setDelAsk(false)}>Odustani</button></div>}</div></> : <Auth />)}
     {!wide && !((v === "oglas" || v === "uredi") && me) && v !== "ad" && <div className="nav">{[["home", "home", "Početna"], ["trazi", "search", "Traži"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}
       <button className="plus" aria-label="Predaj oglas" onClick={() => need("oglas")}><Ic n="plus" s={26} w={2.6} /></button>
       {[["favoriti", "heart", "Favoriti"], ["profil", "user", "Profil"]].map(([k, i, l]) => <button key={k} className={"ni" + (v === k ? " on" : "")} onClick={() => go(k)}><span><Ic n={i} s={23} w={v === k ? 2.3 : 1.8} /></span>{l}</button>)}</div>}
