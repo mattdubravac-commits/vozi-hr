@@ -32,7 +32,7 @@ const sb = {
     if (!r.ok) throw new Error(tr((d && (d.msg || d.message || d.error_description || d.error)) || "Greška " + r.status));
     return d;
   },
-  meOf: u => ({ id: u.id, email: u.email, name: u.user_metadata?.name || u.user_metadata?.full_name || u.email, phone: u.user_metadata?.phone || "", since: u.created_at, mail: u.user_metadata?.email_notify !== false }),
+  meOf: u => ({ id: u.id, email: u.email, name: u.user_metadata?.name || u.user_metadata?.full_name || u.email, phone: u.user_metadata?.phone || "", since: u.created_at }),
   setMe(me) { const s = this.s(); if (s) ls.set("vozi_sb", { ...s, me }); return me; },
   // Svježi podaci računa (ime, telefon, datum registracije)
   async refreshMe() { return this.session() ? this.setMe(this.meOf(await this.req("/auth/v1/user"))) : null; },
@@ -41,7 +41,6 @@ const sb = {
     if (name !== me.name) await this.req(`/rest/v1/ads?owner=eq.${me.id}`, { method: "PATCH", json: { owner_name: name } });
     return this.setMe(this.meOf(u));
   },
-  async setMailNotify(v) { return this.setMe(this.meOf(await this.req("/auth/v1/user", { method: "PUT", json: { data: { email_notify: v } } }))); },
   async changePass(email, cur, nw) {
     try { await this.signIn(email, cur); } catch { throw new Error("Trenutna lozinka nije točna."); }
     await this.setPass(nw);
@@ -164,7 +163,6 @@ button.cb2{border:0;font:inherit;cursor:pointer}.cbar .cb2.wa,.cbar .cb2.vb,.cba
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.fl span{display:block;font-size:11px;font-weight:700;color:#7a8194;letter-spacing:.5px;margin-bottom:4px;text-transform:uppercase}.fl .sel,.fl .in{margin-bottom:10px}
 .ni>span{position:relative}.nb{position:absolute;top:-4px;right:-10px;font-style:normal;background:#d6203a;color:#fff;font-size:10.5px;font-weight:800;border-radius:10px;padding:1px 5px;min-width:17px;text-align:center;border:2px solid #fff}
 html.dark .fbtn{background:#1c1f2b;border-color:#2a2f40;color:#e6e8f0}html.dark .fbtn.on{border-color:#d4f53c}html.dark .fl span{color:#8a90a2}html.dark .nb{border-color:#181b25}
-.tgl{position:relative;width:48px;height:28px;border-radius:14px;background:#cfd4e0;border:0;flex:none;cursor:pointer;transition:background .2s}.tgl:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}.tgl.on{background:#2952e3}.tgl.on:after{transform:translateX(20px)}html.dark .tgl{background:#3a3f52}html.dark .tgl.on{background:#d4f53c}html.dark .tgl.on:after{background:#0e1438}
 .seller{display:flex;align-items:center;gap:12px}.seller b{display:block;font-size:16px}.seller small{color:#8a90a6;font-size:12.5px}.av{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1a3fbf,#2952e3);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .rail2{display:flex;gap:10px;overflow-x:auto;margin:0 -14px;padding:0 14px 14px;scrollbar-width:none}.rail2::-webkit-scrollbar{display:none}
 .mc{flex:0 0 46%;background:#fff;border-radius:14px;overflow:hidden;cursor:pointer;box-shadow:0 3px 12px rgba(20,30,70,.07)}.mph{height:100px}.mph img{width:100%;height:100%;object-fit:cover}.mph .vph .veh{width:80%}.mb{padding:9px 10px 11px}.mb b{display:block;color:#2952e3;font-size:15px}.mb span{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mb small{color:#8a90a6;font-size:11.5px}
@@ -258,8 +256,7 @@ export default function App() {
   const [convs, setConvs] = useState([]); const [convLoaded, setConvLoaded] = useState(false); const convKey = useRef("");
   const loadConvs = async () => { if (!sb.session()) { convKey.current = ""; setConvs([]); return; } try { const c = await sb.convs(); const k = JSON.stringify(c); if (k !== convKey.current) { convKey.current = k; setConvs(c); } } catch { /* tablica možda još ne postoji */ } finally { setConvLoaded(true); } };
   useEffect(() => { loadConvs(); if (!me) return; const t = setInterval(() => !document.hidden && loadConvs(), 30000); const f = () => !document.hidden && loadConvs(); document.addEventListener("visibilitychange", f); return () => { clearInterval(t); document.removeEventListener("visibilitychange", f); }; }, [me?.id]);
-  // Email obavijesti + obavijest u aplikaciji kad stigne nova poruka
-  const setMailNotify = async v => { try { setMe(await sb.setMailNotify(v)); say(v ? "Email obavijesti su uključene ✉️" : "Email obavijesti su isključene"); } catch (e) { say(e.message); } };
+  // Obavijest u aplikaciji kad stigne nova poruka
   // Stare skočne obavijesti su uklonjene: odjavi service worker ako je ostao
   useEffect(() => { navigator.serviceWorker?.getRegistrations?.().then(rs => rs.forEach(r => r.unregister())).catch(() => { }); }, []);
   const seenMsg = useRef(null);
@@ -447,7 +444,6 @@ export default function App() {
     delAd: async a => { if (!window.confirm(`Obrisati oglas ${a.make} ${a.model}? To se ne može poništiti.`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say("Brisanje nije uspjelo: " + e.message); } },
     saveProfile: async f => { const m = await sb.updateProfile(me, f); setMe(m); setAds(x => x.map(a => a.owner === m.id ? { ...a, ownerName: m.name, owner_name: m.name } : a)); say("Profil je spremljen ✅"); },
     changePass: async (cur, nw) => { await sb.changePass(me.email, cur, nw); say("Lozinka je promijenjena ✅"); },
-    setMailNotify,
     logout: async () => { sb.out(); setMe(null); setFavs([]); say("Odjavljen/a si"); go("home"); },
     deleteAccount: async () => { try { await sb.deleteAccount(me.id); setAds(x => x.filter(a => a.owner !== me.id)); setMe(null); setFavs([]); say("Račun je obrisan"); go("home", undefined, true); } catch (e) { say(e.message); } },
   };
