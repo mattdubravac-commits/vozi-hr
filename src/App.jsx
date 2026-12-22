@@ -115,17 +115,7 @@ const sb = {
     return r[0];
   },
   msgs(c) { return this.req(`/rest/v1/messages?select=*&conv=eq.${c}&order=created_at.asc&limit=500`); },
-  async sendMsg(c, body, photo) { return (await this.req("/rest/v1/messages", { method: "POST", json: { conv: c, body: body || "", ...(photo ? { photo } : {}) }, headers: { Prefer: "return=representation" } }))[0]; },
-  // Fotografije u porukama: privatno spremište, čitaju ih samo sudionici razgovora
-  async msgUpload(c, dataUrl) { const b = await (await fetch(dataUrl)).blob(), path = `${c}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`; await this.req("/storage/v1/object/msg-photos/" + path, { method: "POST", body: b, headers: { "Content-Type": "image/jpeg" } }); return path; },
-  _ph: {},
-  msgPhoto(path) {
-    return this._ph[path] || (this._ph[path] = (async () => {
-      let s = this.s(); if (s && s.exp < Date.now() / 1000 + 30) s = await this.refresh(s);
-      const r = await fetch(`${SB}/storage/v1/object/authenticated/msg-photos/${path}`, { headers: { apikey: KEY, Authorization: "Bearer " + s.token } });
-      if (!r.ok) { delete this._ph[path]; throw new Error("Fotografija nije dostupna"); } return URL.createObjectURL(await r.blob());
-    })());
-  },
+  async sendMsg(c, body) { return (await this.req("/rest/v1/messages", { method: "POST", json: { conv: c, body }, headers: { Prefer: "return=representation" } }))[0]; },
   markRead(c) { return this.req("/rest/v1/rpc/mark_read", { method: "POST", json: { c } }).catch(() => { }); },
   async bulkAds(rows) { return (await this.req("/rest/v1/ads", { method: "POST", json: rows, headers: { Prefer: "return=representation" } })).map(map); },
   async responses() { try { return await this.req("/rest/v1/rpc/response_stats", { method: "POST", json: {} }); } catch { return []; } },
@@ -639,7 +629,7 @@ export default function App() {
     {v === "profil" && me && <div className="wrap" style={{ paddingTop: 0 }}><ExpBanner /></div>}
     {v === "profil" && (me ? <Profile me={me} ads={ads} favs={favs} theme={theme} pickTheme={pickTheme} go={go} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={profApi} /> : <Auth />)}
     {v === "poruke" && (me ? <><Head t="Poruke" /><Inbox me={me} convs={convs} loaded={convLoaded} go={go} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={26} />} /></> : <Auth />)}
-    {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b, ph) => { const path = ph ? await sb.msgUpload(c, ph) : null; const m = await sb.sendMsg(c, b, path); loadConvs(); return m; }, photo: p => sb.msgPhoto(p), view: (url, alt) => openLb({ photos: [url], start: 0, alt }), markRead: async c => { await sb.markRead(c); loadConvs(); }, say, blocks, block: blockUser, report: (u, name) => openRep({ user: u, label: name }), review: (u, name) => openRv({ seller: u, name }) }} /> : <Auth />)}
+    {v === "razgovor" && (me ? <Chat me={me} conv={convs.find(c => String(c.id) === String(view.id))} back={() => goBack("poruke")} openAd={id => go("ad", id)} thumb={c => c.ad_photo ? <img src={c.ad_photo} alt="" /> : <Ic n="car" s={22} />} api={{ msgs: sb.msgs.bind(sb), send: async (c, b) => { const m = await sb.sendMsg(c, b); loadConvs(); return m; }, markRead: async c => { await sb.markRead(c); loadConvs(); }, say, blocks, block: blockUser, report: (u, name) => openRep({ user: u, label: name }), review: (u, name) => openRv({ seller: u, name }) }} /> : <Auth />)}
     {v === "admin" && (me && isAdmin ? <><Head t="Administracija" back="profil" /><Admin ads={ads} go={go} title={title} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} api={{ reports: sb.reports.bind(sb), setReport: sb.setReport.bind(sb), visits: sb.visits.bind(sb), feature: adminFeature, verify: async (u, on) => { await sb.verifyPhone(u, on); loadProfs(); say(on ? "Telefon je označen kao potvrđen" : "Oznaka potvrde je uklonjena"); }, profs, users: sb.adminUsers.bind(sb), ban: async (u, on) => { await sb.adminBan(u, on); say(on ? "Korisnik je blokiran" : "Korisnik je odblokiran"); setAds(await sb.ads()); }, delAd: async a => { if (!window.confirm(`Obrisati oglas ${title(a)}?`)) return; try { await sb.delAd(a.id); setAds(x => x.filter(y => y.id !== a.id)); say("Oglas obrisan"); } catch (e) { say(e.message); } } }} /></> : <><Head t="Administracija" back="home" /><div className="empty">Nemaš pristup.</div></>)}
     {v === "statistika" && (() => { const a = ads.find(x => String(x.id) === String(view.id)); return me && a && (a.owner === me.id || isAdmin) ? <><Head t={"Statistika · " + title(a)} back="profil" /><div className="wrap" style={{ paddingTop: 14, paddingBottom: 30 }}><div className="box"><Stats ad={a} load={sb.stats.bind(sb)} /></div></div></> : <><Head t="Statistika" back="home" /><div className="empty">{loaded ? "Nemaš pristup." : "Učitavanje…"}</div></>; })()}
     {v === "prodavac" && <Seller id={view.id} ads={live} me={me} loaded={loaded} back={() => goBack()} Card={Card} prof={profs[view.id]} rating={rates[view.id]} resp={resp[view.id] !== undefined ? respText(resp[view.id]) : ""}
