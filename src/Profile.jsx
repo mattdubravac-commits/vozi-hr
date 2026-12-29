@@ -160,6 +160,7 @@ export function Profile({ me, ads, favs, theme, pickTheme, go, thumb, api }) {
         <div className="cm" style={{ marginTop: 8 }}>{theme === "auto" ? "Prati postavke mobitela." : theme === "dark" ? "Uvijek tamna tema." : "Uvijek svijetla tema."}</div></div></div>
       <div className="sttl">OSTALO</div>
       <div className="slist">
+        <button onClick={() => go("cjenik")}><span className="si2"><Ic n="tag" s={18} /></span><span className="sx">Cjenik oglasa<small>Isticanje oglasa i paketi za autokuće</small></span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button onClick={() => go("uvjeti")}><span className="si2"><Ic n="shield" s={18} /></span><span className="sx">Uvjeti korištenja</span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button onClick={() => go("privatnost")}><span className="si2"><Ic n="eye" s={18} /></span><span className="sx">Politika privatnosti</span><span className="chev"><Ic n="back" s={18} /></span></button>
         <button className="red" onClick={api.logout}><span className="si2"><Ic n="out" s={18} /></span><span className="sx">Odjavi se</span></button>

@@ -80,6 +80,7 @@ export function Trust() {
 }
 
 export const HOME_CSS = `
+.hfoot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:26px 16px calc(110px + env(safe-area-inset-bottom,0px));font-size:13.5px}.hfoot button,.hfoot a{border:0;background:none;padding:0;font:inherit;color:#2952e3;font-weight:600;cursor:pointer;text-decoration:none}.hfoot small{width:100%;text-align:center;color:var(--mut);margin-top:4px}html.dark .hfoot button,html.dark .hfoot a{color:#9db1ff}.wide .hfoot{padding-bottom:40px}
 .wrap>.qs,.wrap>.hchips,.wrap>.dlr,.wrap>.gcards,.wrap>.trust{margin-left:12px;margin-right:12px}.wide .wrap>.qs,.wide .wrap>.hchips,.wide .wrap>.dlr,.wide .wrap>.gcards,.wide .wrap>.trust{margin-left:0;margin-right:0}
 .sec:has(.seca){display:flex;align-items:center;justify-content:space-between;gap:8px}.seca{border:0;background:none;color:#2952e3;font:inherit;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;padding:0}html.dark .seca{color:#9db1ff}
 .qs{background:#fff;border-radius:20px;padding:16px;margin:14px 0 4px;box-shadow:0 2px 14px rgba(20,30,70,.07)}
