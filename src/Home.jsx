@@ -48,7 +48,8 @@ export function BrandGrid({ ads, onPick }) {
 }
 
 // Sve marke automobila: abecedni popis s pretragom, brojem oglasa i logotipom gdje postoji
-const LOGO = Object.fromEntries(BRANDS.map(([m, f]) => [m, f]));
+const LOGOS = new Set("abarth alfa-romeo aston-martin audi bentley bmw byd cadillac chevrolet chrysler citroen cupra dacia daewoo daihatsu dodge ds ferrari fiat ford honda hyundai infiniti isuzu jaguar jeep kia lada lamborghini lancia land-rover lexus lotus maserati mazda mercedes-benz mg mini mitsubishi nissan opel peugeot porsche renault rolls-royce rover saab seat skoda smart ssangyong subaru suzuki tesla toyota volkswagen volvo zastava".split(" "));
+export const logoOf = m => { const f = String(m || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return LOGOS.has(f) ? `/marke/${f}.webp` : ""; };
 export function AllMakes({ ads, onPick }) {
   const [q, setQ] = useState("");
   const cnt = useMemo(() => ads.reduce((o, a) => (a.cat === 1 && a.make ? { ...o, [a.make]: (o[a.make] || 0) + 1 } : o), {}), [ads]);
@@ -61,7 +62,7 @@ export function AllMakes({ ads, onPick }) {
     {!t && withAds.length > 0 && <><div className="amk-h">Marke s oglasima</div><div className="hchips">{withAds.map(m => <button key={m} onClick={() => onPick(m)}>{m}<small>{n0(cnt[m])}</small></button>)}</div></>}
     {!t && <div className="amk-idx">{Object.keys(groups).map(k => <a key={k} href={"#mk-" + k} onClick={e => { e.preventDefault(); document.getElementById("mk-" + k)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{k}</a>)}</div>}
     {Object.entries(groups).map(([k, ms]) => <div key={k} id={"mk-" + k} className="amk-g"><div className="amk-l">{k}</div>
-      {ms.map(m => <button key={m} className="amk-r" onClick={() => onPick(m)}><span className="amk-i">{LOGO[m] ? <img src={`/marke/${LOGO[m]}.webp`} alt="" loading="lazy" /> : <i>{m[0]}</i>}</span><b>{m}</b><small>{cnt[m] ? `${n0(cnt[m])} ${cnt[m] % 10 === 1 && cnt[m] % 100 !== 11 ? "oglas" : "oglasa"}` : ""}</small><Ic n="back" s={16} /></button>)}</div>)}
+      {ms.map(m => <button key={m} className="amk-r" onClick={() => onPick(m)}><span className="amk-i">{logoOf(m) ? <img src={logoOf(m)} alt="" loading="lazy" width="40" height="32" /> : <i>{m[0]}</i>}</span><b>{m}</b><small>{cnt[m] ? `${n0(cnt[m])} ${cnt[m] % 10 === 1 && cnt[m] % 100 !== 11 ? "oglas" : "oglasa"}` : ""}</small><Ic n="back" s={16} /></button>)}</div>)}
     {!l.length && <div className="cm" style={{ textAlign: "center", padding: 24 }}>Nema marke „{q}”.</div>}
   </div>;
 }
