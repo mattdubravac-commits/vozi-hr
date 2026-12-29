@@ -107,3 +107,6 @@ export const qOfAd = a => { const d = a.details || {}; return adQuality({ cat: a
 export const fold = s => String(s ?? "").toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 // Ako upit ima dijakritiku (npr. "Š"), traži baš to slovo; inače ignorira kvačice
 export const matches = (text, q) => { q = String(q ?? "").trim(); if (!q) return true; const f = fold(q); if (!fold(text).includes(f)) return false; const lq = q.toLowerCase(); return lq === f || String(text ?? "").toLowerCase().includes(lq); };
+// Svaka upisana riječ mora biti početak neke riječi u tekstu ("s" -> Saab, Seat, Škoda; "land rov" -> Land Rover; "golf 7" -> Golf 7)
+const word1 = (text, q) => { const f = fold(q), lq = q.toLowerCase(), ws = String(text ?? "").split(/[\s\-/,]+/); return ws.some(w => fold(w).startsWith(f)) && (lq === f || ws.some(w => w.toLowerCase().startsWith(lq))); };
+export const startsWord = (text, q) => String(q ?? "").trim().split(/\s+/).filter(Boolean).every(t => word1(text, t));

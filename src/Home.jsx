@@ -1,7 +1,7 @@
 // Dijelovi početne stranice: brza pretraga, popularne pretrage, marke, gradovi, trgovci i savjeti
 import { useState, useMemo } from "react";
 import { Ic } from "./icons.jsx";
-import { BODY, FUELS, GEARS, MAKES, MODELS, OTHER_MAKES, TOP_MAKES, eur, fold, matches } from "./data.js";
+import { BODY, FUELS, GEARS, MAKES, MODELS, OTHER_MAKES, TOP_MAKES, eur, fold, startsWord } from "./data.js";
 import { GUIDES } from "./Guides.jsx";
 
 const n0 = n => n.toLocaleString("hr-HR");
@@ -54,7 +54,7 @@ export function AllMakes({ ads, onPick }) {
   const [q, setQ] = useState("");
   const cnt = useMemo(() => ads.reduce((o, a) => (a.cat === 1 && a.make ? { ...o, [a.make]: (o[a.make] || 0) + 1 } : o), {}), [ads]);
   const all = useMemo(() => [...new Set([...TOP_MAKES[1], ...OTHER_MAKES[1], ...Object.keys(cnt)])].sort((x, y) => x.localeCompare(y, "hr")), [cnt]);
-  const t = fold(q.trim()), l = all.filter(m => !t || matches(m, q));
+  const t = fold(q.trim()), l = all.filter(m => !t || startsWord(m, q));
   const groups = l.reduce((g, m) => { const k = m[0].toUpperCase(); (g[k] = g[k] || []).push(m); return g; }, {});
   const withAds = all.filter(m => cnt[m]).sort((x, y) => cnt[y] - cnt[x]);
   return <div className="amk">
