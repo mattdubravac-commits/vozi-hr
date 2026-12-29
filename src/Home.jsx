@@ -1,7 +1,7 @@
 // Dijelovi početne stranice: brza pretraga, popularne pretrage, marke, gradovi, trgovci i savjeti
 import { useState, useMemo } from "react";
 import { Ic } from "./icons.jsx";
-import { BODY, FUELS, GEARS, MAKES, MODELS, TOP_MAKES, eur } from "./data.js";
+import { BODY, FUELS, GEARS, MAKES, MODELS, OTHER_MAKES, TOP_MAKES, eur } from "./data.js";
 import { GUIDES } from "./Guides.jsx";
 
 const n0 = n => n.toLocaleString("hr-HR");
@@ -44,7 +44,27 @@ export const BRANDS = [["Audi", "audi"], ["BMW", "bmw"], ["Citroën", "citroen"]
 export function BrandGrid({ ads, onPick }) {
   const cnt = m => ads.filter(a => a.cat === 1 && a.make === m).length;
   return <div className="brg">{BRANDS.map(([m, f, short]) => { const n = cnt(m);
-    return <button key={m} onClick={() => onPick(m)} aria-label={m}><span className="brl"><img src={`/marke/${f}.webp`} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "flex"; }} /><i style={{ display: "none" }}>{m[0]}</i></span><b>{short || m}</b><small>{n > 0 ? `${n0(n)} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "oglasa"}` : "\u00a0"}</small></button>; })}</div>;
+    return <button key={m} onClick={() => onPick(m)} aria-label={m}><span className="brl"><img src={`/marke/${f}.webp`} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "flex"; }} /><i style={{ display: "none" }}>{m[0]}</i></span><b className={(short || m).length > 9 ? "lng" : ""}>{short || m}</b><small>{n > 0 ? `${n0(n)} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "oglasa"}` : "\u00a0"}</small></button>; })}</div>;
+}
+
+// Sve marke automobila: abecedni popis s pretragom, brojem oglasa i logotipom gdje postoji
+const LOGOS = new Set("abarth alfa-romeo aston-martin audi bentley bmw byd cadillac chevrolet chrysler citroen cupra dacia daewoo daihatsu dodge ds ferrari fiat ford honda hyundai infiniti isuzu jaguar jeep kia lada lamborghini lancia land-rover lexus lotus maserati mazda mercedes-benz mg mini mitsubishi nissan opel peugeot porsche renault rolls-royce rover saab seat skoda smart ssangyong subaru suzuki tesla toyota volkswagen volvo zastava".split(" "));
+export const logoOf = m => { const f = String(m || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return LOGOS.has(f) ? `/marke/${f}.webp` : ""; };
+export function AllMakes({ ads, onPick }) {
+  const [q, setQ] = useState("");
+  const cnt = useMemo(() => ads.reduce((o, a) => (a.cat === 1 && a.make ? { ...o, [a.make]: (o[a.make] || 0) + 1 } : o), {}), [ads]);
+  const all = useMemo(() => [...new Set([...TOP_MAKES[1], ...OTHER_MAKES[1], ...Object.keys(cnt)])].sort((x, y) => x.localeCompare(y, "hr")), [cnt]);
+  const t = q.trim().toLowerCase(), l = all.filter(m => !t || m.toLowerCase().includes(t));
+  const groups = l.reduce((g, m) => { const k = m[0].toUpperCase(); (g[k] = g[k] || []).push(m); return g; }, {});
+  const withAds = all.filter(m => cnt[m]).sort((x, y) => cnt[y] - cnt[x]);
+  return <div className="amk">
+    <div className="srch amk-s"><Ic n="search" s={18} /><input className="in" placeholder="Traži marku…" value={q} onChange={e => setQ(e.target.value)} aria-label="Traži marku" /></div>
+    {!t && withAds.length > 0 && <><div className="amk-h">Marke s oglasima</div><div className="hchips">{withAds.map(m => <button key={m} onClick={() => onPick(m)}>{m}<small>{n0(cnt[m])}</small></button>)}</div></>}
+    {!t && <div className="amk-idx">{Object.keys(groups).map(k => <a key={k} href={"#mk-" + k} onClick={e => { e.preventDefault(); document.getElementById("mk-" + k)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{k}</a>)}</div>}
+    {Object.entries(groups).map(([k, ms]) => <div key={k} id={"mk-" + k} className="amk-g"><div className="amk-l">{k}</div>
+      {ms.map(m => <button key={m} className="amk-r" onClick={() => onPick(m)}><span className="amk-i">{logoOf(m) ? <img src={logoOf(m)} alt="" loading="lazy" width="40" height="32" /> : <i>{m[0]}</i>}</span><b>{m}</b><small>{cnt[m] ? `${n0(cnt[m])} ${cnt[m] % 10 === 1 && cnt[m] % 100 !== 11 ? "oglas" : "oglasa"}` : ""}</small><Ic n="back" s={16} /></button>)}</div>)}
+    {!l.length && <div className="cm" style={{ textAlign: "center", padding: 24 }}>Nema marke „{q}”.</div>}
+  </div>;
 }
 
 // Najzastupljenije marke i gradovi
@@ -76,9 +96,16 @@ export function Trust() {
 }
 
 export const HOME_CSS = `
+.amk{padding:14px 12px 30px}.wide .amk{padding:14px 0 30px;max-width:760px;margin:0 auto}.amk-s{margin-bottom:12px}.amk-h{font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;margin:4px 2px 8px}
+.amk-idx{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 6px}.amk-idx a{min-width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:#fff;font-weight:800;font-size:13px;color:#2952e3;text-decoration:none;cursor:pointer}
+.amk-g{scroll-margin-top:80px}.amk-l{font-size:13px;font-weight:800;color:var(--mut);margin:16px 4px 6px}
+.amk-r{display:flex;align-items:center;gap:12px;width:100%;border:0;background:#fff;padding:10px 12px;font:inherit;color:inherit;cursor:pointer;text-align:left;border-bottom:1px solid #eef0f5}.amk-g .amk-r:nth-child(2){border-radius:14px 14px 0 0}.amk-g .amk-r:last-child{border-radius:0 0 14px 14px;border-bottom:0}.amk-g .amk-r:nth-child(2):last-child{border-radius:14px}
+.amk-i{width:40px;height:32px;display:flex;align-items:center;justify-content:center;flex:none}.amk-i img{max-width:100%;max-height:100%;object-fit:contain}.amk-i i{width:30px;height:30px;border-radius:50%;background:#eef0f5;color:#2952e3;font-style:normal;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.amk-r b{flex:1;font-size:15px}.amk-r small{color:var(--mut);font-size:12.5px}.amk-r>svg{transform:rotate(180deg);opacity:.4}
+html.dark .amk-r,html.dark .amk-idx a{background:#1c1f2b;border-color:#2a2f40}html.dark .amk-idx a{color:#9db1ff}html.dark .amk-i i{background:#262a38;color:#9db1ff}html.dark .amk-i img{background:#f4f5f8;border-radius:6px;padding:2px}
 .brg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 6px;padding:0 12px}.wide .brg{padding:0}.brg button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:#fff;border-radius:16px;padding:12px 4px 10px;font:inherit;cursor:pointer;color:inherit;min-width:0;transition:transform .15s,box-shadow .15s}
 .brg button:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(14,20,56,.08)}.brl{width:44px;height:44px;display:flex;align-items:center;justify-content:center}.brl img{max-width:100%;max-height:100%;object-fit:contain}.brl i{width:40px;height:40px;border-radius:50%;background:#eef0f5;font-style:normal;font-weight:800;font-size:18px;align-items:center;justify-content:center;color:#2952e3}
-.brg b{font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brg small{font-size:10.5px;color:var(--mut);margin-top:-4px}
+.brg b{font-size:11.5px;letter-spacing:-.2px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brg b.lng{font-size:10.5px;letter-spacing:-.3px}.wide .brg b.lng{font-size:15px;letter-spacing:0}.brg small{font-size:10.5px;color:var(--mut);margin-top:-4px}
 .wide .brg{gap:14px}.wide .brg button{padding:22px 8px 16px;gap:10px}.wide .brl{width:72px;height:60px}.wide .brg b{font-size:15px}.wide .brg small{font-size:12px}
 html.dark .brg button{background:#1c1f2b}html.dark .brl i{background:#262a38;color:#9db1ff}html.dark .brl{background:#f4f5f8;border-radius:12px;padding:6px;box-sizing:border-box;width:48px;height:48px}html.dark .wide .brl{width:76px;height:64px;padding:8px}
 .hfoot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:26px 16px calc(110px + env(safe-area-inset-bottom,0px));font-size:13.5px}.hfoot button,.hfoot a{border:0;background:none;padding:0;font:inherit;color:#2952e3;font-weight:600;cursor:pointer;text-decoration:none}.hfoot small{width:100%;text-align:center;color:var(--mut);margin-top:4px}html.dark .hfoot button,html.dark .hfoot a{color:#9db1ff}.wide .hfoot{padding-bottom:40px}
