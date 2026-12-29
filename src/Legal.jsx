@@ -16,6 +16,7 @@ export const Privacy = () => (<div className="legal">
     <li><b>Oglasi:</b> podaci o vozilu, cijena, grad, opis, fotografije i kontakt telefon koje sam upišeš.</li>
     <li><b>Favoriti:</b> popis oglasa koje spremiš.</li>
     <li><b>Poruke:</b> poruke koje razmijeniš s drugim korisnicima o oglasima. Vide ih samo sudionici razgovora. Iz razgovora računamo i koliko brzo prodavač obično odgovara (prikazuje se samo okvirno, npr. „u roku od nekoliko sati”).</li>
+    <li><b>Plaćanja:</b> ako platiš isticanje oglasa ili paket za autokuće, bilježimo datum, iznos, način plaćanja, oglas i ime platitelja. To vidi samo administrator.</li>
     <li><b>Pregledi:</b> broj pregleda oglasa po danima, bez podataka o tome tko je oglas pogledao.</li>
     <li><b>Blokirani korisnici:</b> popis korisnika koje si blokirao u porukama.</li>
     <li><b>Ocjene prodavača:</b> zvjezdice i komentar koje ostaviš prodavaču javno se prikazuju uz tvoje korisničko ime. Ocjenu možeš obrisati kad god želiš.</li>
@@ -37,7 +38,7 @@ export const Privacy = () => (<div className="legal">
   </ul>
   <p>Ti pružatelji mogu imati poslužitelje izvan EU; u tom slučaju prijenos se temelji na standardnim ugovornim klauzulama Europske komisije.</p>
   <h2>6. Koliko dugo čuvamo podatke</h2>
-  <p>Podatke čuvamo dok imaš račun. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Istekli oglas koji ne obnoviš u roku od 6 mjeseci automatski se briše zajedno s fotografijama. Račun možeš sam obrisati u Profilu (Obriši račun): tada se odmah brišu račun, svi tvoji oglasi, fotografije, favoriti i razgovori. Ako to ne možeš sam, javi nam se i obrisat ćemo ga u roku od 30 dana.</p>
+  <p>Podatke čuvamo dok imaš račun. Zapise o plaćanjima čuvamo i nakon brisanja računa onoliko dugo koliko to propisuju računovodstveni i porezni propisi. Oglas možeš obrisati kad god želiš i tada se briše iz baze. Istekli oglas koji ne obnoviš u roku od 6 mjeseci automatski se briše zajedno s fotografijama. Račun možeš sam obrisati u Profilu (Obriši račun): tada se odmah brišu račun, svi tvoji oglasi, fotografije, favoriti i razgovori. Ako to ne možeš sam, javi nam se i obrisat ćemo ga u roku od 30 dana.</p>
   <h2>7. Kolačići i spremanje na uređaju</h2>
   <p>Ne koristimo kolačiće za praćenje, analitiku ni oglašavanje. U memoriji preglednika (localStorage) spremamo samo podatke o prijavi, da ostaneš prijavljen, i odabranu temu (svijetla ili tamna). To je nužno za rad aplikacije i ne traži pristanak.</p>
   <h2>8. Tvoja prava</h2>

@@ -4,6 +4,12 @@ import { Ic } from "./icons.jsx";
 import { eur } from "./data.js";
 
 export const EXTRA_CSS = `
+.pay{padding:0 12px}.wide .pay{padding:0}.pay .kpi{margin-left:0;margin-right:0}.pay .kpi b{font-size:15px;white-space:nowrap}.payf{background:#fff;border-radius:16px;padding:14px;margin-bottom:14px}.payh{display:block;font-size:16px;margin-bottom:10px}.payf .fl{display:block;margin-bottom:10px}.payf .fl>span{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:4px}.payf .fgrid{padding:0}
+.pseg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.pseg button{border:1.5px solid #e1e5ef;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:inherit}.pseg button.on{background:#2952e3;border-color:#2952e3;color:#fff}
+.payad{display:flex;align-items:center;gap:8px;background:#eef2ff;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px}.payad span{flex:1}.payad button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;cursor:pointer}
+.payopt{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef0f5;background:none;padding:10px 4px;font:inherit;font-size:14px;cursor:pointer;color:inherit}
+.payl-h{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px}.payl-h b{font-size:16px}.payl-h .lnk{display:flex;gap:5px;align-items:center;margin:0}.payr a{color:#2952e3;cursor:pointer}.payr.st{opacity:.55}.payr small{white-space:normal!important;overflow:visible!important}.pay .kpi span{font-size:11.5px}
+html.dark .payf{background:#1c1f2b}html.dark .pseg button:not(.on){background:#1c1f2b;border-color:#2c3142}html.dark .payad{background:#262c45}html.dark .payad button,html.dark .payr a{color:#9db1ff}html.dark .payopt{border-color:#2a2f40}
 .fo{display:flex;align-items:center;gap:12px;border:2px solid #e1e5ef;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:inherit}.fo:hover{border-color:#2952e3}.fo>span:first-child{flex:1;min-width:0}.fo b{display:block;font-size:15.5px}.fo small{display:block;font-size:13px;color:var(--mut);line-height:1.35}.fo-p{text-align:right;font-size:19px;font-weight:800;white-space:nowrap}.fo-p small{font-weight:600}html.dark .fo{border-color:#2c3142}
 .xb{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.xb span{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;border-radius:7px;padding:3px 7px}.xb .nv{background:#e8edff;color:#2343c4}.xb .wr{background:#e3f7e8;color:#17703a}.xb .dm{background:#fde7e7;color:#a3242b}
 html.dark .xb .nv{background:#262c45;color:#a8b8ff}html.dark .xb .wr{background:#173322;color:#7be0a0}html.dark .xb .dm{background:#3d1f24;color:#ff9aa2}
@@ -121,8 +127,8 @@ export function Stats({ ad, load }) {
 }
 
 // ===== 2. Administracija =====
-export function Admin({ ads, api, thumb, go, title }) {
-  const [tab, setTab] = useState("ads"), [q, setQ] = useState(""), [users, setUsers] = useState(null), [err, setErr] = useState(""), [reps, setReps] = useState(null), [showDone, setShowDone] = useState(false);
+export function Admin({ ads, api, thumb, go, title, payAd }) {
+  const [tab, setTab] = useState(payAd ? "pay" : "ads"), [q, setQ] = useState(""), [users, setUsers] = useState(null), [err, setErr] = useState(""), [reps, setReps] = useState(null), [showDone, setShowDone] = useState(false);
   const loadU = () => api.users().then(setUsers).catch(e => setErr(e.message));
   const loadR = () => api.reports().then(setReps).catch(() => setReps([]));
   useEffect(() => { loadU(); loadR(); }, []);
@@ -135,8 +141,9 @@ export function Admin({ ads, api, thumb, go, title }) {
   return <div className="wrap adm" style={{ paddingTop: 12, paddingBottom: 30 }}>
     {err && <div className="note">{err}</div>}
     <div className="kpi"><div><b>{users ? users.length : "–"}</b><span>korisnika</span></div><div><b>{ads.filter(a => !a.sold && !a.expired).length}</b><span>aktivnih</span></div><div><b>{ads.filter(a => a.expired).length}</b><span>isteklih</span></div><div><b>{users ? users.filter(u => u.banned).length : "–"}</b><span>blokiranih</span></div></div>
-    <div className="tabs2"><button className={tab === "reps" ? "on" : ""} onClick={() => setTab("reps")}>Prijave{openReps.length > 0 && ` (${openReps.length})`}</button><button className={tab === "ads" ? "on" : ""} onClick={() => setTab("ads")}>Oglasi</button><button className={tab === "users" ? "on" : ""} onClick={() => setTab("users")}>Korisnici</button><button className={tab === "vis" ? "on" : ""} onClick={() => setTab("vis")}>Posjete</button></div>
+    <div className="tabs2"><button className={tab === "reps" ? "on" : ""} onClick={() => setTab("reps")}>Prijave{openReps.length > 0 && ` (${openReps.length})`}</button><button className={tab === "ads" ? "on" : ""} onClick={() => setTab("ads")}>Oglasi</button><button className={tab === "users" ? "on" : ""} onClick={() => setTab("users")}>Korisnici</button><button className={tab === "vis" ? "on" : ""} onClick={() => setTab("vis")}>Posjete</button><button className={tab === "pay" ? "on" : ""} onClick={() => setTab("pay")}>Plaćanja</button></div>
     {tab === "vis" && <Visits load={api.visits} />}
+    {tab === "pay" && <Payments ads={ads} users={users || []} api={api} go={go} title={title} payAd={payAd} />}
     {tab === "reps" && <>{(reps || []).filter(r => showDone || r.status === "open").map(r => { const ad = ads.find(a => a.id === r.ad_id), ru = name(r.reported_user || ad?.owner), by = name(r.reporter);
       return <div key={r.id} className={"rpt" + (r.status === "done" ? " done" : "")}><div className="rh"><span>{new Date(r.created_at).toLocaleString("hr-HR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })} · prijavio {by?.name || "korisnik"}</span><span>{r.status === "done" ? "RIJEŠENO" : "NOVO"}</span></div>
         <b>{r.reason}</b><div className="cm">{ad ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => go("ad", ad.id)}>Oglas: {title(ad)}</a> : r.ad_id ? "Oglas je obrisan" : <>Korisnik: {ru?.name || "?"} ({ru?.email || ""})</>}</div>{r.note && <p>{r.note}</p>}
@@ -187,6 +194,63 @@ export function FeatureInfo({ onClose, ad, onPrices }) {
 
 // Poziv na instalaciju aplikacije je uklonjen; preglednik ne nudi ni svoj (aplikacija se i dalje može dodati iz izbornika preglednika)
 if (typeof window !== "undefined") window.addEventListener("beforeinstallprompt", e => e.preventDefault());
+
+// Evidencija plaćanja: upis uplate automatski ističe oglas
+const PROD = { feat: ["Istaknuti oglas", 3.99, 30], show: ["Na naslovnici", 9.99, 14], pro: ["Paket Pro (autokuća)", 29, 0], premium: ["Paket Premium (autokuća)", 59, 0], ostalo: ["Ostalo", 0, 0] };
+const METH = { uplata: "Uplata na račun", gotovina: "Gotovina", kartica: "Kartica", ostalo: "Ostalo" };
+const today = () => new Date().toISOString().slice(0, 10);
+const csvEsc = c => { c = String(c ?? ""); return /[;"\n]/.test(c) ? `"${c.replace(/"/g, `""`)}"` : c; };
+function Payments({ ads, users, api, go, title, payAd }) {
+  const blank = ad => ({ product: "feat", amount: "3.99", days: "30", method: "uplata", ad: ad || "", user: "", payer: "", note: "", paid_on: today() });
+  const [f, setF] = useState(() => blank(payAd)), [list, setList] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [open, setOpen] = useState(!!payAd), [aq, setAq] = useState("");
+  const load = () => api.payments().then(setList).catch(e => { setList([]); setMsg(e.message); });
+  useEffect(() => { load(); }, []);
+  const set = (k, v) => setF(o => ({ ...o, [k]: v }));
+  const pickProd = k => setF(o => ({ ...o, product: k, amount: String(PROD[k][1] || ""), days: String(PROD[k][2] || ""), ...(k === "pro" || k === "premium" ? { ad: "" } : {}) }));
+  const forAd = f.product === "feat" || f.product === "show", ad = ads.find(a => a.id === f.ad), dealer = f.product === "pro" || f.product === "premium";
+  const ok = f.amount !== "" && +String(f.amount).replace(",", ".") >= 0 && (!forAd || f.ad) && (!dealer || f.user || f.payer.trim());
+  const save = async () => {
+    setBusy(true); setMsg("");
+    try {
+      await api.addPayment({ p_product: f.product, p_amount: +String(f.amount).replace(",", "."), p_method: f.method, p_ad: f.ad || null, p_user: f.user || null, p_payer: f.payer, p_note: f.note, p_paid_on: f.paid_on, p_days: forAd ? +f.days || 0 : 0 });
+      setMsg(forAd && +f.days ? `Uplata je upisana, a oglas je ${f.product === "show" ? "na naslovnici i istaknut" : "istaknut"} ${f.days} dana ✅` : "Uplata je upisana ✅"); setF(blank()); setOpen(false); load(); api.reload();
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  };
+  const live = (list || []).filter(p => !p.storno), ym = d => d.slice(0, 7), now = today(), prev = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 15).toISOString().slice(0, 7);
+  const sum = l => l.reduce((t, p) => t + +p.amount, 0), e2 = n => n.toLocaleString("hr-HR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  const uname = id => users.find(u => u.id === id);
+  const csv = () => {
+    const H = ["datum", "proizvod", "iznos", "nacin", "oglas", "korisnik", "email", "platitelj", "dana", "istaknut_do", "storno", "napomena"];
+    const rows = (list || []).map(p => [p.paid_on, PROD[p.product]?.[0] || p.product, String(p.amount).replace(".", ","), METH[p.method] || p.method, p.ad_title || "", uname(p.user_id)?.name || "", uname(p.user_id)?.email || "", p.payer || "", p.days || "", p.until ? new Date(p.until).toLocaleDateString("hr-HR") : "", p.storno ? "da" : "", p.note || ""]);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + [H, ...rows].map(r => r.map(csvEsc).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = `vozi-placanja-${now}.csv`; a.click();
+  };
+  const al = aq.trim() ? ads.filter(a => `${title(a)} ${a.year} ${a.city} ${a.ownerName}`.toLowerCase().includes(aq.trim().toLowerCase())).slice(0, 8) : [];
+  return <div className="pay">
+    <div className="kpi"><div><b>{e2(sum(live.filter(p => ym(p.paid_on) === ym(now))))}</b><span>ovaj mjesec</span></div><div><b>{e2(sum(live.filter(p => ym(p.paid_on) === prev)))}</b><span>prošli mjesec</span></div><div><b>{e2(sum(live))}</b><span>ukupno</span></div><div><b>{live.length}</b><span>uplata</span></div></div>
+    {msg && <div className={"note" + (msg.includes("✅") ? " safe" : "")} style={{ margin: "0 0 10px" }}><span>{msg}</span></div>}
+    {!open ? <button className="btn ab" onClick={() => setOpen(true)}><Ic n="plus" s={18} />Upiši uplatu</button> : <div className="payf">
+      <b className="payh">Nova uplata</b>
+      <div className="pseg">{Object.entries(PROD).map(([k, [l]]) => <button key={k} className={f.product === k ? "on" : ""} onClick={() => pickProd(k)}>{l}</button>)}</div>
+      {forAd && <div className="fl"><span>Oglas</span>{ad ? <div className="payad"><span>{title(ad)} {ad.year} · {ad.ownerName}</span><button onClick={() => set("ad", "")}>Promijeni</button></div>
+        : <><input className="in" placeholder="Traži oglas po marki, modelu, prodavaču…" value={aq} onChange={e => setAq(e.target.value)} />{al.map(a => <button key={a.id} className="payopt" onClick={() => { set("ad", a.id); setAq(""); }}>{title(a)} {a.year} · {a.city} · {a.ownerName}</button>)}</>}</div>}
+      {!forAd && <label className="fl"><span>Korisnik{dealer ? "" : " (nije obavezno)"}</span><select className="sel" value={f.user} onChange={e => set("user", e.target.value)}><option value="">– odaberi korisnika –</option>{users.map(u => <option key={u.id} value={u.id}>{u.name} · {u.email}</option>)}</select></label>}
+      <div className="fgrid"><label className="fl"><span>Iznos (€)</span><input className="in" inputMode="decimal" value={f.amount} onChange={e => set("amount", e.target.value.replace(/[^\d.,]/g, ""))} /></label>
+        {forAd && <label className="fl"><span>Istakni na (dana)</span><input className="in" inputMode="numeric" value={f.days} onChange={e => set("days", e.target.value.replace(/\D/g, "").slice(0, 3))} /></label>}
+        <label className="fl"><span>Način plaćanja</span><select className="sel" value={f.method} onChange={e => set("method", e.target.value)}>{Object.entries(METH).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="fl"><span>Datum uplate</span><input className="in" type="date" value={f.paid_on} max={now} onChange={e => set("paid_on", e.target.value)} /></label></div>
+      <label className="fl"><span>Platitelj (ime ili tvrtka)</span><input className="in" value={f.payer} maxLength={200} onChange={e => set("payer", e.target.value)} placeholder="nije obavezno" /></label>
+      <label className="fl"><span>Napomena</span><input className="in" value={f.note} maxLength={1000} onChange={e => set("note", e.target.value)} placeholder="npr. poziv na broj, broj računa" /></label>
+      {forAd && +f.days > 0 && ad && <div className="cm" style={{ margin: "4px 0 10px" }}>Nakon spremanja oglas će biti {f.product === "show" ? "na naslovnici i istaknut" : "istaknut"} još {f.days} dana{(f.product === "show" ? ad.showcase : ad.featured) ? " (produžuje se postojeće isticanje)" : ""}.</div>}
+      <div className="row"><button className="btn g" onClick={() => { setOpen(false); setF(blank()); }}>Odustani</button><button className="btn ab" disabled={!ok || busy} onClick={save}>{busy ? "Spremam…" : "Spremi uplatu"}</button></div>
+    </div>}
+    <div className="payl-h"><b>Uplate</b>{(list || []).length > 0 && <button className="lnk" onClick={csv}><Ic n="download" s={15} />Izvoz (CSV)</button>}</div>
+    {list === null ? <div className="cm" style={{ textAlign: "center", padding: 20 }}>Učitavanje…</div> : !list.length ? <div className="cm" style={{ textAlign: "center", padding: 20 }}>Još nema upisanih uplata.</div>
+      : list.map(p => { const u = uname(p.user_id), a2 = ads.find(a => a.id === p.ad_id);
+        return <div key={p.id} className={"arow payr" + (p.storno ? " st" : "")}><span className="ax"><b>{PROD[p.product]?.[0] || p.product} · {e2(+p.amount)}{p.storno && <span className="tag">STORNO</span>}</b>
+          <small>{new Date(p.paid_on).toLocaleDateString("hr-HR")} · {METH[p.method]}{p.ad_title && <> · {a2 ? <a onClick={() => go("ad", a2.id)}>{p.ad_title}</a> : p.ad_title + " (obrisan)"}</>}{(u || p.payer) && <> · {p.payer || u?.name}{u?.email ? ` (${u.email})` : ""}</>}{p.until && <> · do {new Date(p.until).toLocaleDateString("hr-HR")}</>}{p.note && <> · {p.note}</>}</small></span>
+          <span className="ab"><button className={p.storno ? "grn" : "red"} onClick={async () => { if (!p.storno && !window.confirm("Stornirati ovu uplatu? Isticanje oglasa ostaje dok ga ne ukloniš na oglasu.")) return; await api.storno(p.id, !p.storno); load(); }}>{p.storno ? "Vrati" : "Storno"}</button></span></div>; })}
+  </div>;
+}
 
 // Prikaz posjeta za administratora
 function Visits({ load }) {

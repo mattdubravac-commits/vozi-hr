@@ -1,0 +1,5 @@
+-- Evidencija plaćanja (već primijenjeno na projektu: payments_log, payments_log_fix)
+-- public.payments: datum, proizvod (feat, show, pro, premium, ostalo), iznos, način, oglas, korisnik, platitelj,
+--   napomena, broj dana, istaknut do, storno. Čita i stornira samo administrator (RLS + is_admin);
+--   upis samo preko public.admin_add_payment(...), koja ujedno istakne oglas (feat) ili ga stavi na naslovnicu (show).
+--   Zapisi ostaju i nakon brisanja korisnika (user_id postaje null) zbog računovodstvenih propisa.
