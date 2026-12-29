@@ -13,7 +13,8 @@ const YEAR = new Date().getFullYear(), YEARS = Array.from({ length: YEAR - 1979 
 const match = (a, f) => a.cat === 1 && (!f.make || a.make === f.make) && (!f.model || a.model === f.model) && (!f.pmin || a.price >= +f.pmin) && (!f.pmax || a.price <= +f.pmax)
   && (!f.ymin || a.year >= +f.ymin) && (!f.kmax || a.km <= +f.kmax) && (!f.body || a.body === f.body) && (!f.gear || a.gear === f.gear) && (!f.fuel || a.fuel === f.fuel) && (!f.war || a.details?.war > 0);
 
-export function QuickSearch({ ads, onSearch }) {
+export function QuickSearch({ ads, onSearch, compact }) {
+  const [more, setMore] = useState(false);
   const [f, setF] = useState({ make: "", model: "", pmin: "", pmax: "", ymin: "", kmax: "", body: "", gear: "", fuel: "", war: "" });
   const set = (k, v) => setF(o => ({ ...o, [k]: v, ...(k === "make" ? { model: "" } : {}) }));
   const n = useMemo(() => ads.filter(a => match(a, f)).length, [ads, f]);
@@ -24,15 +25,16 @@ export function QuickSearch({ ads, onSearch }) {
     <div className="qs-g">
       {S("make", "Marka", "Sve marke", <><optgroup label="Najtraženije">{TOP_MAKES[1].map(m => <option key={"t" + m} value={m}>{m}</option>)}</optgroup><optgroup label="Sve marke">{MAKES.map(m => <option key={m} value={m}>{m}</option>)}</optgroup></>)}
       {S("model", "Model", f.make ? "Svi modeli" : "Prvo marka", models.map(m => <option key={m}>{m}</option>))}
-      {S("pmin", "Cijena od", "Bilo koja", PRICES.map(p => <option key={p} value={p}>{n0(p)} €</option>))}
+      {(!compact || more) && S("pmin", "Cijena od", "Bilo koja", PRICES.map(p => <option key={p} value={p}>{n0(p)} €</option>))}
       {S("pmax", "Cijena do", "Bez granice", PRICES.map(p => <option key={p} value={p}>do {n0(p)} €</option>))}
       {S("ymin", "Godište od", "Sva godišta", YEARS.map(y => <option key={y} value={y}>od {y}.</option>))}
-      {S("kmax", "Kilometraža do", "Bez granice", KMS.map(k => <option key={k} value={k}>do {n0(k)} km</option>))}
+      {(!compact || more) && <>{S("kmax", "Kilometraža do", "Bez granice", KMS.map(k => <option key={k} value={k}>do {n0(k)} km</option>))}
       {S("body", "Karoserija", "Sve", BODY.map(([v, t]) => <option key={v} value={v}>{t}</option>))}
       {S("fuel", "Gorivo", "Sva goriva", FUELS.map(x => <option key={x}>{x}</option>))}
       {S("gear", "Mjenjač", "Svi", GEARS.map(x => <option key={x}>{x}</option>))}
-      <label className="qs-c"><input type="checkbox" checked={!!f.war} onChange={e => set("war", e.target.checked ? "1" : "")} /><span>Samo s garancijom</span></label>
+      <label className="qs-c"><input type="checkbox" checked={!!f.war} onChange={e => set("war", e.target.checked ? "1" : "")} /><span>Samo s garancijom</span></label></>}
     </div>
+    {compact && (k => <button className="qs-more" onClick={() => setMore(!more)} aria-expanded={more}><Ic n="sliders" s={15} />{more ? "Manje filtera" : "Više filtera"}{!more && k > 0 && <em>{k}</em>}<Ic n="down" s={15} className={more ? "rot" : ""} /></button>)(["pmin", "kmax", "body", "fuel", "gear", "war"].filter(k => f[k]).length)}
     <button className="qs-go" onClick={() => onSearch({ cat: 1, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)) })}><Ic n="search" s={18} />Prikaži {n0(n)} {n % 10 === 1 && n % 100 !== 11 ? "vozilo" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "vozila" : "vozila"}</button>
   </div>;
 }
@@ -87,6 +89,9 @@ html.dark .brg button{background:#1c1f2b}html.dark .brl i{background:#262a38;col
 .qs-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qs-f{display:flex;flex-direction:column;gap:4px;min-width:0}.qs-f span{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
 .qs-f select{width:100%;border:1.5px solid #e1e5ef;border-radius:12px;padding:11px 10px;font:inherit;font-size:14px;background:#fff;color:inherit;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8a91a5 50%),linear-gradient(135deg,#8a91a5 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:26px}
 .qs-f select:disabled{opacity:.5}.qs-c{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}.qs-c input{width:18px;height:18px;accent-color:#2952e3}
+.qs-more{display:flex;align-items:center;gap:6px;margin:12px auto 0;border:0;background:none;color:#2952e3;font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:4px 8px}.qs-more em{font-style:normal;background:#2952e3;color:#fff;border-radius:999px;font-size:11.5px;padding:1px 7px}.qs-more svg:last-child{transition:transform .2s}.qs-more svg.rot{transform:rotate(180deg)}
+html.dark .qs-more{color:#9db1ff}html.dark .qs-more em{background:#9db1ff;color:#0e1438}
+.hero .qs{margin:16px 0 0}html:not(.dark) .hero .qs{color:#1a1a2e}html.dark .hero .qs{color:#e8eaf0}.hero .qs-h b{font-size:15px}
 .qs-go{width:100%;margin-top:14px;border:0;border-radius:14px;background:#2952e3;color:#fff;font:inherit;font-size:16px;font-weight:800;padding:14px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .hchips{display:flex;flex-wrap:wrap;gap:8px}.hchips button{border:1.5px solid #e1e5ef;background:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:600;color:inherit;display:flex;align-items:center;gap:6px;cursor:pointer}.hchips small{color:var(--mut);font-weight:600;font-size:12px}
 .dlr{display:grid;gap:12px}.dlr-c{background:#fff;border-radius:18px;padding:12px;box-shadow:0 2px 10px rgba(20,30,70,.05)}
