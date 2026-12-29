@@ -37,20 +37,6 @@ export function QuickSearch({ ads, onSearch }) {
   </div>;
 }
 
-// Popularne pretrage (s brojem oglasa)
-const POP = [
-  ["Do 5.000 €", { pmax: 5000 }], ["Do 10.000 €", { pmax: 10000 }], ["SUV do 25.000 €", { cat: 1, body: "suv", pmax: 25000 }], ["Karavani", { cat: 1, body: "karavan" }],
-  ["Automatski mjenjač", { gear: "Automatik" }], ["Hibridi i električni", { eco: "1" }], ["Dizel do 15.000 €", { fuel: "Dizel", pmax: 15000 }], ["Novija od 2020.", { ymin: 2020 }],
-  ["Do 100.000 km", { kmax: 100000 }], ["Pogon 4x4", { drive: "4x4" }], ["S garancijom", { war: "1" }], ["Nova vozila", { cond: "novo" }], ["Oštećena / u kvaru", { dmg: "only" }],
-];
-const popMatch = (a, o) => (!o.cat || a.cat === o.cat) && (!o.pmax || a.price <= o.pmax) && (!o.body || a.body === o.body) && (!o.gear || a.gear === o.gear) && (!o.fuel || a.fuel === o.fuel)
-  && (!o.eco || a.fuel === "Hibrid" || a.fuel === "Električni") && (!o.ymin || a.year >= o.ymin) && (!o.kmax || a.km <= o.kmax) && (!o.drive || a.details?.drive === "4x4" || a.equip?.includes("4x4 pogon"))
-  && (!o.war || a.details?.war > 0) && (!o.cond || a.details?.cond === "novo") && (!o.dmg || a.details?.dmg);
-export function Popular({ ads, onSearch }) {
-  const l = POP.map(([t, o]) => [t, o, ads.filter(a => popMatch(a, o)).length]);
-  return <div className="hchips">{l.map(([t, o, n]) => <button key={t} onClick={() => onSearch(o)}>{t}{n > 0 && <small>{n0(n)}</small>}</button>)}</div>;
-}
-
 // Najzastupljenije marke i gradovi
 const top = (ads, key, max) => Object.entries(ads.reduce((m, a) => (a[key] ? { ...m, [a[key]]: (m[a[key]] || 0) + 1 } : m), {})).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "hr")).slice(0, max);
 export function TopList({ ads, k, max, onPick, icon }) {

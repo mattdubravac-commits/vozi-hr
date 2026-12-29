@@ -10,7 +10,7 @@ import { Privacy, Terms, LEGAL_CSS } from "./Legal.jsx";
 import { Profile, Seller, PROFILE_CSS, initials as ini } from "./Profile.jsx";
 import { Inbox, Chat, MSG_CSS, unread } from "./Messages.jsx";
 import { Lightbox, GAL_CSS } from "./Gallery.jsx";
-import { QuickSearch, Popular, TopList, Dealers, GuideCards, Trust, HOME_CSS } from "./Home.jsx";
+import { QuickSearch, TopList, Dealers, GuideCards, Trust, HOME_CSS } from "./Home.jsx";
 import { Guides, GUIDES, GUIDE_CSS } from "./Guides.jsx";
 import { Pricing, PRICING_CSS } from "./Pricing.jsx";
 const BulkImport = lazy(() => import("./Import.jsx").then(m => ({ default: m.BulkImport })));
@@ -637,7 +637,6 @@ export default function App() {
       <div className="wrap"><ExpBanner /><QuickSearch ads={live.filter(a => !a.sold)} onSearch={searchWith} /><div className="sec">Kategorije</div><div className="cgrid">{CATS.map(c => <button key={c[0]} className="vc" onClick={() => { setCat(c[0]); setBody(""); go("trazi"); }}><Vehicle k={c[3]} /><b>{c[2]}</b><small>{pl(ads.filter(a => a.cat === c[0] && !a.sold).length)}</small></button>)}</div>
       <button className="promo" onClick={() => need("oglas")}><i><Ic n="plus" s={22} w={2.4} /></i><span><b>Prodaješ vozilo?</b><small>Objavi oglas besplatno za 2 minute</small></span><span className="go"><Ic n="arrow" s={20} /></span></button>
       {live.some(a => a.showcase && !a.sold) && <><div className="sec"><Ic n="star" s={16} fill="currentColor" /> Istaknuti oglasi</div><div className="cards">{live.filter(a => a.showcase && !a.sold).sort((a, b) => b.showcaseUntil - a.showcaseUntil).slice(0, 8).map(a => <Card key={a.id} a={a} />)}</div></>}
-      <div className="sec">Popularne pretrage</div><Popular ads={live.filter(a => !a.sold)} onSearch={searchWith} />
       <div className="sec">Novi oglasi<button className="seca" onClick={() => searchWith({})}>Svi oglasi<Ic n="arrow" s={15} /></button></div>{!live.length && none("search", "Još nema oglasa. Budi prvi!")}<div className="cards">{live.filter(a => !a.sold).sort((a, b) => b.created - a.created).slice(0, wide ? 12 : 8).map(a => <Card key={a.id} a={a} />)}</div>
       {Object.values(profs).some(p => p.biz && live.some(a => a.owner === p.id && !a.sold)) && <><div className="sec">Autokuće i trgovci<button className="seca" onClick={() => go("trgovci")}>Svi trgovci<Ic n="arrow" s={15} /></button></div><Dealers ads={live.filter(a => !a.sold)} profs={profs} go={go} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} /></>}
       {live.some(a => !a.sold) && <><div className="sec">Popularne marke</div><TopList ads={live.filter(a => !a.sold)} k="make" max={12} onPick={m => searchWith({ make: m })} />
