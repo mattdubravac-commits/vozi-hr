@@ -14,7 +14,7 @@ export default async req => {
   const u = (loc, mod, pr) => `<url><loc>${o}${loc.replace(/&/g, "&amp;")}</loc>${mod ? `<lastmod>${mod.slice(0, 10)}</lastmod>` : ""}${pr ? `<priority>${pr}</priority>` : ""}</url>`;
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[u("/", "", "1.0"), u("/trazi", "", "0.8"), u("/savjeti", "", "0.5"), ...GUIDES.map(g => u("/savjeti/" + g, "", "0.5")), u("/trgovci", "", "0.5"), u("/cjenik", "", "0.4"),
+${[u("/", "", "1.0"), u("/trazi", "", "0.8"), u("/savjeti", "", "0.5"), ...GUIDES.map(g => u("/savjeti/" + g, "", "0.5")), u("/trgovci", "", "0.5"), u("/marke", "", "0.5"), u("/cjenik", "", "0.4"),
   ...[...new Set(ads.filter(a => !a.sold).map(a => a.make))].map(m => u("/trazi?make=" + encodeURIComponent(m), "", "0.6")),
   ...[...new Set(ads.filter(a => !a.sold).map(a => a.city).filter(Boolean))].map(c => u("/trazi?city=" + encodeURIComponent(c), "", "0.5")),
   ...ads.map(a => u("/oglas/" + slug(a) + "-" + a.id, a.created_at, a.sold ? "0.3" : "0.7"))].join("\n")}
