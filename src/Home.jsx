@@ -37,6 +37,14 @@ export function QuickSearch({ ads, onSearch }) {
   </div>;
 }
 
+// Popularne marke s logotipima (slike u public/marke/<naziv>.png)
+export const BRANDS = [["Audi", "audi"], ["BMW", "bmw"], ["Citroën", "citroen"], ["Ford", "ford"], ["Mercedes-Benz", "mercedes-benz", "Mercedes"], ["Peugeot", "peugeot"], ["Renault", "renault"], ["Škoda", "skoda"], ["Toyota", "toyota"], ["Volkswagen", "volkswagen"]];
+export function BrandGrid({ ads, onPick }) {
+  const cnt = m => ads.filter(a => a.cat === 1 && a.make === m).length;
+  return <div className="brg">{BRANDS.map(([m, f, short]) => { const n = cnt(m);
+    return <button key={m} onClick={() => onPick(m)} aria-label={m}><span className="brl"><img src={`/marke/${f}.png`} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "flex"; }} /><i style={{ display: "none" }}>{m[0]}</i></span><b>{short || m}</b><small>{n > 0 ? `${n0(n)} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "oglasa"}` : "\u00a0"}</small></button>; })}</div>;
+}
+
 // Najzastupljenije marke i gradovi
 const top = (ads, key, max) => Object.entries(ads.reduce((m, a) => (a[key] ? { ...m, [a[key]]: (m[a[key]] || 0) + 1 } : m), {})).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "hr")).slice(0, max);
 export function TopList({ ads, k, max, onPick, icon }) {
@@ -66,6 +74,11 @@ export function Trust() {
 }
 
 export const HOME_CSS = `
+.brg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:0 0 6px;padding:0 12px}.wide .brg{padding:0}.brg button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:#fff;border-radius:16px;padding:12px 4px 10px;font:inherit;cursor:pointer;color:inherit;min-width:0;transition:transform .15s,box-shadow .15s}
+.brg button:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(14,20,56,.08)}.brl{width:44px;height:44px;display:flex;align-items:center;justify-content:center}.brl img{max-width:100%;max-height:100%;object-fit:contain}.brl i{width:40px;height:40px;border-radius:50%;background:#eef0f5;font-style:normal;font-weight:800;font-size:18px;align-items:center;justify-content:center;color:#2952e3}
+.brg b{font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brg small{font-size:10.5px;color:var(--mut);margin-top:-4px}
+.wide .brg{gap:14px}.wide .brg button{padding:22px 8px 16px;gap:10px}.wide .brl{width:72px;height:60px}.wide .brg b{font-size:15px}.wide .brg small{font-size:12px}
+html.dark .brg button{background:#1c1f2b}html.dark .brl i{background:#262a38;color:#9db1ff}html.dark .brl img{filter:drop-shadow(0 0 1px rgba(255,255,255,.35))}
 .hfoot{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:26px 16px calc(110px + env(safe-area-inset-bottom,0px));font-size:13.5px}.hfoot button,.hfoot a{border:0;background:none;padding:0;font:inherit;color:#2952e3;font-weight:600;cursor:pointer;text-decoration:none}.hfoot small{width:100%;text-align:center;color:var(--mut);margin-top:4px}html.dark .hfoot button,html.dark .hfoot a{color:#9db1ff}.wide .hfoot{padding-bottom:40px}
 .wrap>.qs,.wrap>.hchips,.wrap>.dlr,.wrap>.gcards,.wrap>.trust{margin-left:12px;margin-right:12px}.wide .wrap>.qs,.wide .wrap>.hchips,.wide .wrap>.dlr,.wide .wrap>.gcards,.wide .wrap>.trust{margin-left:0;margin-right:0}
 .sec:has(.seca){display:flex;align-items:center;justify-content:space-between;gap:8px}.seca{border:0;background:none;color:#2952e3;font:inherit;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;padding:0}html.dark .seca{color:#9db1ff}
