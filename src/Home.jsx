@@ -1,0 +1,102 @@
+// Dijelovi početne stranice: brza pretraga, popularne pretrage, marke, gradovi, trgovci i savjeti
+import { useState, useMemo } from "react";
+import { Ic } from "./icons.jsx";
+import { BODY, FUELS, GEARS, MAKES, MODELS, TOP_MAKES, eur } from "./data.js";
+import { GUIDES } from "./Guides.jsx";
+
+const n0 = n => n.toLocaleString("hr-HR");
+const PRICES = [1000, 2500, 5000, 7500, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000];
+const KMS = [10000, 25000, 50000, 75000, 100000, 150000, 200000, 250000];
+const YEAR = new Date().getFullYear(), YEARS = Array.from({ length: YEAR - 1979 }, (_, i) => YEAR - i);
+
+// Isti uvjeti kao na stranici Traži (osobni automobili)
+const match = (a, f) => a.cat === 1 && (!f.make || a.make === f.make) && (!f.model || a.model === f.model) && (!f.pmin || a.price >= +f.pmin) && (!f.pmax || a.price <= +f.pmax)
+  && (!f.ymin || a.year >= +f.ymin) && (!f.kmax || a.km <= +f.kmax) && (!f.body || a.body === f.body) && (!f.gear || a.gear === f.gear) && (!f.fuel || a.fuel === f.fuel) && (!f.war || a.details?.war > 0);
+
+export function QuickSearch({ ads, onSearch }) {
+  const [f, setF] = useState({ make: "", model: "", pmin: "", pmax: "", ymin: "", kmax: "", body: "", gear: "", fuel: "", war: "" });
+  const set = (k, v) => setF(o => ({ ...o, [k]: v, ...(k === "make" ? { model: "" } : {}) }));
+  const n = useMemo(() => ads.filter(a => match(a, f)).length, [ads, f]);
+  const models = f.make ? [...new Set([...(MODELS[f.make] || []), ...ads.filter(a => a.make === f.make).map(a => a.model)])].sort((x, y) => x.localeCompare(y, "hr")) : [];
+  const S = (k, label, first, opts) => <label className="qs-f"><span>{label}</span><select value={f[k]} onChange={e => set(k, e.target.value)} disabled={k === "model" && !f.make}><option value="">{first}</option>{opts}</select></label>;
+  return <div className="qs">
+    <div className="qs-h"><b>Brza pretraga automobila</b><button onClick={() => onSearch({ cat: 1 })}>Sve opcije<Ic n="sliders" s={15} /></button></div>
+    <div className="qs-g">
+      {S("make", "Marka", "Sve marke", <><optgroup label="Najtraženije">{TOP_MAKES[1].map(m => <option key={"t" + m} value={m}>{m}</option>)}</optgroup><optgroup label="Sve marke">{MAKES.map(m => <option key={m} value={m}>{m}</option>)}</optgroup></>)}
+      {S("model", "Model", f.make ? "Svi modeli" : "Prvo marka", models.map(m => <option key={m}>{m}</option>))}
+      {S("pmin", "Cijena od", "Bilo koja", PRICES.map(p => <option key={p} value={p}>{n0(p)} €</option>))}
+      {S("pmax", "Cijena do", "Bez granice", PRICES.map(p => <option key={p} value={p}>do {n0(p)} €</option>))}
+      {S("ymin", "Godište od", "Sva godišta", YEARS.map(y => <option key={y} value={y}>od {y}.</option>))}
+      {S("kmax", "Kilometraža do", "Bez granice", KMS.map(k => <option key={k} value={k}>do {n0(k)} km</option>))}
+      {S("body", "Karoserija", "Sve", BODY.map(([v, t]) => <option key={v} value={v}>{t}</option>))}
+      {S("fuel", "Gorivo", "Sva goriva", FUELS.map(x => <option key={x}>{x}</option>))}
+      {S("gear", "Mjenjač", "Svi", GEARS.map(x => <option key={x}>{x}</option>))}
+      <label className="qs-c"><input type="checkbox" checked={!!f.war} onChange={e => set("war", e.target.checked ? "1" : "")} /><span>Samo s garancijom</span></label>
+    </div>
+    <button className="qs-go" onClick={() => onSearch({ cat: 1, ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)) })}><Ic n="search" s={18} />Prikaži {n0(n)} {n % 10 === 1 && n % 100 !== 11 ? "vozilo" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "vozila" : "vozila"}</button>
+  </div>;
+}
+
+// Popularne pretrage (s brojem oglasa)
+const POP = [
+  ["Do 5.000 €", { pmax: 5000 }], ["Do 10.000 €", { pmax: 10000 }], ["SUV do 25.000 €", { cat: 1, body: "suv", pmax: 25000 }], ["Karavani", { cat: 1, body: "karavan" }],
+  ["Automatski mjenjač", { gear: "Automatik" }], ["Hibridi i električni", { eco: "1" }], ["Dizel do 15.000 €", { fuel: "Dizel", pmax: 15000 }], ["Novija od 2020.", { ymin: 2020 }],
+  ["Do 100.000 km", { kmax: 100000 }], ["Pogon 4x4", { drive: "4x4" }], ["S garancijom", { war: "1" }], ["Nova vozila", { cond: "novo" }], ["Oštećena / u kvaru", { dmg: "only" }],
+];
+const popMatch = (a, o) => (!o.cat || a.cat === o.cat) && (!o.pmax || a.price <= o.pmax) && (!o.body || a.body === o.body) && (!o.gear || a.gear === o.gear) && (!o.fuel || a.fuel === o.fuel)
+  && (!o.eco || a.fuel === "Hibrid" || a.fuel === "Električni") && (!o.ymin || a.year >= o.ymin) && (!o.kmax || a.km <= o.kmax) && (!o.drive || a.details?.drive === "4x4" || a.equip?.includes("4x4 pogon"))
+  && (!o.war || a.details?.war > 0) && (!o.cond || a.details?.cond === "novo") && (!o.dmg || a.details?.dmg);
+export function Popular({ ads, onSearch }) {
+  const l = POP.map(([t, o]) => [t, o, ads.filter(a => popMatch(a, o)).length]);
+  return <div className="hchips">{l.map(([t, o, n]) => <button key={t} onClick={() => onSearch(o)}>{t}{n > 0 && <small>{n0(n)}</small>}</button>)}</div>;
+}
+
+// Najzastupljenije marke i gradovi
+const top = (ads, key, max) => Object.entries(ads.reduce((m, a) => (a[key] ? { ...m, [a[key]]: (m[a[key]] || 0) + 1 } : m), {})).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "hr")).slice(0, max);
+export function TopList({ ads, k, max, onPick, icon }) {
+  const l = top(ads, k, max);
+  if (!l.length) return null;
+  return <div className="hchips">{l.map(([v, n]) => <button key={v} onClick={() => onPick(v)}>{icon && <Ic n={icon} s={14} />}{v}<small>{n0(n)}</small></button>)}</div>;
+}
+
+// Trgovci (poslovni računi) s po tri vozila
+export function Dealers({ ads, profs, go, thumb }) {
+  const l = Object.values(profs).filter(p => p.biz).map(p => ({ p, ads: ads.filter(a => a.owner === p.id).sort((x, y) => (y.featured - x.featured) || y.created - x.created) })).filter(x => x.ads.length).sort((x, y) => y.ads.length - x.ads.length).slice(0, 6);
+  if (!l.length) return null;
+  return <div className="dlr">{l.map(({ p, ads: a }) => { const city = top(a, "city", 1)[0]?.[0];
+    return <div key={p.id} className="dlr-c">
+      <button className="dlr-h" onClick={() => go("prodavac", p.id)}>{p.logo ? <img src={p.logo} alt="" /> : <span className="dlr-i">{(p.company || "?").slice(0, 2).toUpperCase()}</span>}<span><b>{p.company || "Autokuća"}{p.phone_verified && <Ic n="badge" s={14} />}</b><small>{city ? city + " · " : ""}{a.length} {a.length % 10 === 1 && a.length % 100 !== 11 ? "vozilo" : "vozila"}</small></span><Ic n="arrow" s={17} /></button>
+      <div className="dlr-a">{a.slice(0, 3).map(x => <button key={x.id} onClick={() => go("ad", x.id)}><span className="dlr-t">{thumb(x)}</span><b>{eur(x.price)}</b><small>{x.make} {x.model}</small></button>)}</div>
+    </div>; })}</div>;
+}
+
+// Kratki pregled vodiča
+export function GuideCards({ go }) {
+  return <div className="gcards">{GUIDES.map(g => <button key={g.slug} onClick={() => go("savjeti", g.slug)}><span className="gi"><Ic n={g.icon} s={20} /></span><b>{g.title}</b><small>{g.lead}</small></button>)}</div>;
+}
+
+export function Trust() {
+  return <div className="trust">{[["badge", "Ocjene i potvrđeni prodavači", "Ocjene kupaca, potvrđeni brojevi telefona i podaci o autokućama."], ["chat", "Poruke bez otkrivanja podataka", "Dopisuj se s prodavačem u aplikaciji, bez dijeljenja e-pošte."], ["plus", "Besplatna objava", "Oglas objaviš za par minuta, bez pretplate i skrivenih troškova."]].map(([i, t, d]) => <div key={t}><span><Ic n={i} s={20} /></span><b>{t}</b><small>{d}</small></div>)}</div>;
+}
+
+export const HOME_CSS = `
+.wrap>.qs,.wrap>.hchips,.wrap>.dlr,.wrap>.gcards,.wrap>.trust{margin-left:12px;margin-right:12px}.wide .wrap>.qs,.wide .wrap>.hchips,.wide .wrap>.dlr,.wide .wrap>.gcards,.wide .wrap>.trust{margin-left:0;margin-right:0}
+.sec:has(.seca){display:flex;align-items:center;justify-content:space-between;gap:8px}.seca{border:0;background:none;color:#2952e3;font:inherit;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer;padding:0}html.dark .seca{color:#9db1ff}
+.qs{background:#fff;border-radius:20px;padding:16px;margin:14px 0 4px;box-shadow:0 2px 14px rgba(20,30,70,.07)}
+.qs-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.qs-h b{font-size:16px}.qs-h button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;font-size:13px;display:flex;gap:5px;align-items:center;cursor:pointer}
+.qs-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qs-f{display:flex;flex-direction:column;gap:4px;min-width:0}.qs-f span{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+.qs-f select{width:100%;border:1.5px solid #e1e5ef;border-radius:12px;padding:11px 10px;font:inherit;font-size:14px;background:#fff;color:inherit;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8a91a5 50%),linear-gradient(135deg,#8a91a5 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:26px}
+.qs-f select:disabled{opacity:.5}.qs-c{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}.qs-c input{width:18px;height:18px;accent-color:#2952e3}
+.qs-go{width:100%;margin-top:14px;border:0;border-radius:14px;background:#2952e3;color:#fff;font:inherit;font-size:16px;font-weight:800;padding:14px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.hchips{display:flex;flex-wrap:wrap;gap:8px}.hchips button{border:1.5px solid #e1e5ef;background:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;font-weight:600;color:inherit;display:flex;align-items:center;gap:6px;cursor:pointer}.hchips small{color:var(--mut);font-weight:600;font-size:12px}
+.dlr{display:grid;gap:12px}.dlr-c{background:#fff;border-radius:18px;padding:12px;box-shadow:0 2px 10px rgba(20,30,70,.05)}
+.dlr-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:0 0 10px;font:inherit;color:inherit;text-align:left;cursor:pointer}.dlr-h img,.dlr-i{width:42px;height:42px;border-radius:12px;object-fit:cover;flex:none}.dlr-i{background:#0e1438;color:#d4f53c;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+.dlr-h>span:nth-child(2){flex:1;min-width:0}.dlr-h b{display:flex;align-items:center;gap:4px;font-size:15px}.dlr-h b svg{color:#2952e3}.dlr-h small{display:block;color:var(--mut);font-size:12.5px}.dlr-h>svg{color:var(--mut)}
+.dlr-a{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.dlr-a button{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}.dlr-t{display:block;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:#eef1f7}.dlr-t img,.dlr-t svg{width:100%;height:100%;object-fit:cover}
+.dlr-a b{display:block;font-size:13px;margin-top:5px}.dlr-a small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcards{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.gcards::-webkit-scrollbar{display:none}.gcards button{flex:0 0 210px;border:0;background:#fff;border-radius:16px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(20,30,70,.05)}
+.gcards .gi,.trust span{width:38px;height:38px;border-radius:11px;background:#eef2ff;color:#2952e3;display:flex;align-items:center;justify-content:center;margin-bottom:8px}.gcards b{display:block;font-size:14.5px}.gcards small{display:block;font-size:12.5px;color:var(--mut);margin-top:3px;line-height:1.35}
+.trust{display:grid;gap:10px;margin-top:6px}.trust>div{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(20,30,70,.05)}.trust b{display:block;font-size:14.5px}.trust small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.wide .qs-g{grid-template-columns:repeat(5,1fr)}.wide .qs-c{grid-column:auto/span 1;align-self:end;padding-bottom:10px}.wide .qs-go{width:auto;margin-left:auto;padding:13px 28px}.wide .dlr{grid-template-columns:repeat(3,1fr)}.wide .trust{grid-template-columns:repeat(3,1fr)}.wide .gcards button{flex:1 1 0}
+html.dark .qs,html.dark .dlr-c,html.dark .gcards button,html.dark .trust>div{background:#1c1f2b;box-shadow:none}html.dark .qs-f select,html.dark .hchips button{background:#1c1f2b;border-color:#2c3142}html.dark .dlr-t{background:#262a38}html.dark .gcards .gi,html.dark .trust span{background:#262c45;color:#9db1ff}html.dark .qs-h button{color:#9db1ff}
+`;
