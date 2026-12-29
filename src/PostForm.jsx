@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { openLayer, closeLayer } from "./nav.js";
-import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize, COLORS, EQUIP, KS, adQuality, DRIVES, WAR } from "./data.js";
+import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize, COLORS, EQUIP, KS, adQuality, DRIVES, WAR, fold, matches } from "./data.js";
 
 const STEPS = ["Osnovni podaci", "Detalji vozila", "Više informacija"];
 const CITIES = ["Bjelovar", "Čakovec", "Đakovo", "Dubrovnik", "Gospić", "Kaštela", "Karlovac", "Knin", "Koprivnica", "Križevci", "Krk", "Kutina", "Makarska", "Metković", "Nova Gradiška", "Opatija", "Osijek", "Poreč", "Požega", "Pula", "Rijeka", "Rovinj", "Samobor", "Šibenik", "Sinj", "Sisak", "Slavonski Brod", "Solin", "Split", "Trogir", "Umag", "Varaždin", "Velika Gorica", "Vinkovci", "Virovitica", "Vodice", "Vukovar", "Zadar", "Zagreb", "Zaprešić"];
@@ -80,8 +80,8 @@ const Picker = ({ title, sections, value, onPick, onClose, search, custom }) => 
     const k = e => e.key === "Escape" && onClose(); window.addEventListener("keydown", k);
     return () => { document.body.style.overflow = o; window.removeEventListener("keydown", k); };
   }, []); // eslint-disable-line
-  const t = q.trim().toLowerCase();
-  const secs = sections.map(s => ({ ...s, items: s.items.filter(i => !t || i.label.toLowerCase().includes(t)) })).filter(s => s.items.length);
+  const t = fold(q.trim());
+  const secs = sections.map(s => ({ ...s, items: s.items.filter(i => !t || matches(i.label, q)) })).filter(s => s.items.length);
   const done = v => { onPick(v); onClose(); };
   return (<><div className="pkb" onClick={onClose} /><div className="pk" role="dialog" aria-label={title}>
     <div className="pk-h"><button aria-label="Zatvori" onClick={onClose}><Ic n="x" s={26} /></button>{title}</div>

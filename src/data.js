@@ -102,3 +102,8 @@ export const adQuality = o => {
   return { score: Math.min(100, s), tips: tips.sort((a, b) => b.w - a.w) };
 };
 export const qOfAd = a => { const d = a.details || {}; return adQuality({ cat: a.cat, photos: (a.photos || []).length, km: a.km, desc: a.desc ?? a.descr, vin: d.vin, kw: d.kw, color: d.color, equip: (a.equip || []).length, body: a.body, stanje: d.service || d.garage || d.noacc }); };
+
+// Pretraga bez obzira na dijakritiku: "skoda" nalazi "Škoda", "dakovo" nalazi "Đakovo"
+export const fold = s => String(s ?? "").toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// Ako upit ima dijakritiku (npr. "Š"), traži baš to slovo; inače ignorira kvačice
+export const matches = (text, q) => { q = String(q ?? "").trim(); if (!q) return true; const f = fold(q); if (!fold(text).includes(f)) return false; const lq = q.toLowerCase(); return lq === f || String(text ?? "").toLowerCase().includes(lq); };

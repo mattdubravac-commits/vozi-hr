@@ -1,7 +1,7 @@
 // Administracija: nadzorna ploča, provjera oglasa, sumnjivi oglasi, detalji korisnika, autokuće na čekanju, dnevnik
 import { useEffect, useMemo, useState } from "react";
 import { Ic } from "./icons.jsx";
-import { eur } from "./data.js";
+import { eur, fold, matches } from "./data.js";
 
 const DAY = 864e5;
 const dshort = d => { const x = new Date(d); return x.getDate() + "." + (x.getMonth() + 1) + "."; };
@@ -143,8 +143,8 @@ export function AdminLog({ load, users, ads, go }) {
   const [l, setL] = useState(null), [q, setQ] = useState(""), [err, setErr] = useState("");
   useEffect(() => { load().then(setL).catch(e => { setErr(e.message); setL([]); }); }, []);
   const name = id => users?.find(u => u.id === id)?.name || "administrator";
-  const t = q.trim().toLowerCase();
-  const fl = useMemo(() => (l || []).filter(x => !t || `${x.action} ${x.target_label} ${x.details} ${name(x.admin)}`.toLowerCase().includes(t)), [l, t, users]);
+  const t = fold(q.trim());
+  const fl = useMemo(() => (l || []).filter(x => !t || matches(`${x.action} ${x.target_label} ${x.details} ${name(x.admin)}`, q)), [l, t, users]);
   const open = x => x.target_type === "ad" && ads.some(a => a.id === x.target_id) ? go("ad", x.target_id) : x.target_type === "user" && x.target_id ? go("admin", "k~" + x.target_id) : null;
   let last = "";
   return <div className="apad">
