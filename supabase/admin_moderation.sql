@@ -1,0 +1,7 @@
+-- Moderacija i administracija (već primijenjeno na projektu: admin_moderation, admin_log_revoke_trigger_fns)
+-- ads.hidden_at / hidden_reason: administrator uklanja (skriva) oglas s razlogom; vidi ga samo vlasnik i administrator ("ads read")
+-- ads.reviewed_at: provjera novih oglasa; izmjena marke, modela, godišta, km, opisa, telefona ili fotografija vraća oglas na provjeru
+-- on_ad_guard: korisnik ne može sam mijenjati hidden_at, hidden_reason ni reviewed_at
+-- profiles.biz_ok: autokuću odobrava administrator (admin_biz); isključenje računa ili promjena naziva tvrtke traži ponovno odobrenje
+-- admin_log: dnevnik radnji administratora, puni se okidačima na ads, banned, profiles, payments i reports; čita samo administrator
+-- admin_stats(): novi oglasi, korisnici i poruke (danas, 7 i 30 dana) i niz po danima za 30 dana
