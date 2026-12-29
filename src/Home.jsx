@@ -37,12 +37,12 @@ export function QuickSearch({ ads, onSearch }) {
   </div>;
 }
 
-// Popularne marke s logotipima (slike u public/marke/<naziv>.png)
+// Popularne marke s logotipima (slike u public/marke/<naziv>.webp)
 export const BRANDS = [["Audi", "audi"], ["BMW", "bmw"], ["Citroën", "citroen"], ["Ford", "ford"], ["Mercedes-Benz", "mercedes-benz", "Mercedes"], ["Peugeot", "peugeot"], ["Renault", "renault"], ["Škoda", "skoda"], ["Toyota", "toyota"], ["Volkswagen", "volkswagen"]];
 export function BrandGrid({ ads, onPick }) {
   const cnt = m => ads.filter(a => a.cat === 1 && a.make === m).length;
   return <div className="brg">{BRANDS.map(([m, f, short]) => { const n = cnt(m);
-    return <button key={m} onClick={() => onPick(m)} aria-label={m}><span className="brl"><img src={`/marke/${f}.png`} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "flex"; }} /><i style={{ display: "none" }}>{m[0]}</i></span><b>{short || m}</b><small>{n > 0 ? `${n0(n)} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "oglasa"}` : "\u00a0"}</small></button>; })}</div>;
+    return <button key={m} onClick={() => onPick(m)} aria-label={m}><span className="brl"><img src={`/marke/${f}.webp`} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; e.currentTarget.nextSibling.style.display = "flex"; }} /><i style={{ display: "none" }}>{m[0]}</i></span><b>{short || m}</b><small>{n > 0 ? `${n0(n)} ${n % 10 === 1 && n % 100 !== 11 ? "oglas" : "oglasa"}` : "\u00a0"}</small></button>; })}</div>;
 }
 
 // Najzastupljenije marke i gradovi
