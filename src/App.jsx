@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
-import { CATS, BODY, BN, eur, FUELS, GEARS, COLORS, KS, pwCheck, DRIVES, EQUIP, EQ_GROUP, warText, county, adSlug } from "./data.js";
+import { CATS, BODY, BN, eur, FUELS, GEARS, COLORS, KS, pwCheck, DRIVES, EQUIP, EQ_GROUP, warText, county, adSlug, fold, startsWord } from "./data.js";
 import { PwMeter } from "./Profile.jsx";
 import { setViewHandler, unwind, openLayer, closeLayer } from "./nav.js";
 const PostForm = lazy(() => import("./PostForm.jsx")); // učitava se tek kad zatreba
@@ -423,8 +423,8 @@ export default function App() {
   const need = n => me ? go(n) : go("auth", n);
 
   const list = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    let r = live.filter(a => (!cat || a.cat === cat) && (!t || `${a.make} ${a.model} ${a.city} ${a.year}`.toLowerCase().includes(t)) && (!body || a.body === body) && (!fl.pmin || a.price >= +fl.pmin) && (!fl.pmax || a.price <= +fl.pmax) && (!fl.ymin || a.year >= +fl.ymin) && (!fl.ymax || a.year <= +fl.ymax) && (!fl.kmax || a.km <= +fl.kmax) && (!fl.fuel || a.fuel === fl.fuel) && (!fl.gear || a.gear === fl.gear) && (!fl.city || a.city === fl.city) && (!fl.ksmin || KS(a.details?.kw || 0) >= +fl.ksmin) && (!fl.color || a.details?.color === fl.color) && (!fl.noacc || a.details?.noacc) && (!fl.service || a.details?.service) && (!fl.biz || (fl.biz === "biz") === !!profs[a.owner]?.biz)
+    const t = fold(q.trim());
+    let r = live.filter(a => (!cat || a.cat === cat) && (!t || startsWord(`${a.make} ${a.model} ${a.city} ${a.year} ${BN[a.body] || ""} ${a.fuel || ""}`, q)) && (!body || a.body === body) && (!fl.pmin || a.price >= +fl.pmin) && (!fl.pmax || a.price <= +fl.pmax) && (!fl.ymin || a.year >= +fl.ymin) && (!fl.ymax || a.year <= +fl.ymax) && (!fl.kmax || a.km <= +fl.kmax) && (!fl.fuel || a.fuel === fl.fuel) && (!fl.gear || a.gear === fl.gear) && (!fl.city || a.city === fl.city) && (!fl.ksmin || KS(a.details?.kw || 0) >= +fl.ksmin) && (!fl.color || a.details?.color === fl.color) && (!fl.noacc || a.details?.noacc) && (!fl.service || a.details?.service) && (!fl.biz || (fl.biz === "biz") === !!profs[a.owner]?.biz)
       && (!fl.make || a.make === fl.make) && (!fl.model || a.model === fl.model) && (!fl.drive || a.details?.drive === fl.drive || (fl.drive === "4x4" && a.equip?.includes("4x4 pogon"))) && (!fl.cond || (fl.cond === "novo") === (a.details?.cond === "novo"))
       && (!fl.war || a.details?.war > 0) && (!fl.eco || a.fuel === "Hibrid" || a.fuel === "Električni") && (!fl.dmg || (fl.dmg === "only") === !!a.details?.dmg));
     return r.sort((a, b) => (a.sold - b.sold) || (b.featured - a.featured) || (sort === "pa" ? a.price - b.price : sort === "pd" ? b.price - a.price : sort === "km" ? a.km - b.km : sort === "yd" ? b.year - a.year : b.created - a.created));

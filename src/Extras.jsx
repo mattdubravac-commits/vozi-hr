@@ -1,7 +1,7 @@
 // Kalkulator kredita, statistika oglasa i administracija
 import { useEffect, useMemo, useState } from "react";
 import { Ic } from "./icons.jsx";
-import { eur } from "./data.js";
+import { eur, fold, matches } from "./data.js";
 import { Dashboard, Review, PendingDealers, UserDetail, AdminLog, HIDE_REASONS, suspicion } from "./Admin2.jsx";
 
 export const EXTRA_CSS = `
@@ -134,10 +134,10 @@ export function Admin({ ads, api, thumb, go, title, payAd, sub }) {
   const loadR = () => api.reports().then(setReps).catch(() => setReps([]));
   useEffect(() => { loadU(); loadR(); }, []);
   const openReps = (reps || []).filter(r => r.status === "open");
-  const t = q.trim().toLowerCase();
+  const t = fold(q.trim());
   const name = id => users?.find(u => u.id === id);
-  const al = ads.filter(a => !t || `${a.make} ${a.model} ${a.city} ${a.ownerName} ${name(a.owner)?.email || ""}`.toLowerCase().includes(t));
-  const ul = (users || []).filter(u => !t || `${u.name} ${u.email}`.toLowerCase().includes(t));
+  const al = ads.filter(a => !t || matches(`${a.make} ${a.model} ${a.city} ${a.ownerName} ${name(a.owner)?.email || ""}`, q));
+  const ul = (users || []).filter(u => !t || matches(`${u.name} ${u.email}`, q));
   const setTab = t => { setTab0(t); sessionStorage.setItem("vozi_admtab", t); setQ(""); };
   const flags = useMemo(() => suspicion(ads), [ads]);
   const queue = ads.filter(a => !a.reviewed && !a.hidden).length, pend = Object.values(api.profs).filter(p => p.bizReq && !p.biz_ok).length;
@@ -245,7 +245,7 @@ function Payments({ ads, users, api, go, title, payAd }) {
     const rows = (list || []).map(p => [p.paid_on, PROD[p.product]?.[0] || p.product, String(p.amount).replace(".", ","), METH[p.method] || p.method, p.ad_title || "", uname(p.user_id)?.name || "", uname(p.user_id)?.email || "", p.payer || "", p.days || "", p.until ? new Date(p.until).toLocaleDateString("hr-HR") : "", p.storno ? "da" : "", p.note || ""]);
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + [H, ...rows].map(r => r.map(csvEsc).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" })); a.download = `vozi-placanja-${now}.csv`; a.click();
   };
-  const al = aq.trim() ? ads.filter(a => `${title(a)} ${a.year} ${a.city} ${a.ownerName}`.toLowerCase().includes(aq.trim().toLowerCase())).slice(0, 8) : [];
+  const al = aq.trim() ? ads.filter(a => matches(`${title(a)} ${a.year} ${a.city} ${a.ownerName}`, aq)).slice(0, 8) : [];
   return <div className="pay">
     <div className="kpi"><div><b>{e2(sum(live.filter(p => ym(p.paid_on) === ym(now))))}</b><span>ovaj mjesec</span></div><div><b>{e2(sum(live.filter(p => ym(p.paid_on) === prev)))}</b><span>prošli mjesec</span></div><div><b>{e2(sum(live))}</b><span>ukupno</span></div><div><b>{live.length}</b><span>uplata</span></div></div>
     {msg && <div className={"note" + (msg.includes("✅") ? " safe" : "")} style={{ margin: "0 0 10px" }}><span>{msg}</span></div>}
