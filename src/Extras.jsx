@@ -1,7 +1,8 @@
 // Kalkulator kredita, statistika oglasa i administracija
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ic } from "./icons.jsx";
 import { eur } from "./data.js";
+import { Dashboard, Review, PendingDealers, UserDetail, AdminLog, HIDE_REASONS, suspicion } from "./Admin2.jsx";
 
 export const EXTRA_CSS = `
 .pay{padding:0 12px}.wide .pay{padding:0}.pay .kpi{margin-left:0;margin-right:0}.pay .kpi b{font-size:15px;white-space:nowrap}.payf{background:#fff;border-radius:16px;padding:14px;margin-bottom:14px}.payh{display:block;font-size:16px;margin-bottom:10px}.payf .fl{display:block;margin-bottom:10px}.payf .fl>span{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:4px}.payf .fgrid{padding:0}
@@ -127,8 +128,8 @@ export function Stats({ ad, load }) {
 }
 
 // ===== 2. Administracija =====
-export function Admin({ ads, api, thumb, go, title, payAd }) {
-  const [tab, setTab] = useState(payAd ? "pay" : "ads"), [q, setQ] = useState(""), [users, setUsers] = useState(null), [err, setErr] = useState(""), [reps, setReps] = useState(null), [showDone, setShowDone] = useState(false);
+export function Admin({ ads, api, thumb, go, title, payAd, sub }) {
+  const [tab, setTab0] = useState(() => payAd ? "pay" : sessionStorage.getItem("vozi_admtab") || "dash"), [q, setQ] = useState(""), [users, setUsers] = useState(null), [err, setErr] = useState(""), [reps, setReps] = useState(null), [showDone, setShowDone] = useState(false);
   const loadU = () => api.users().then(setUsers).catch(e => setErr(e.message));
   const loadR = () => api.reports().then(setReps).catch(() => setReps([]));
   useEffect(() => { loadU(); loadR(); }, []);
@@ -137,28 +138,36 @@ export function Admin({ ads, api, thumb, go, title, payAd }) {
   const name = id => users?.find(u => u.id === id);
   const al = ads.filter(a => !t || `${a.make} ${a.model} ${a.city} ${a.ownerName} ${name(a.owner)?.email || ""}`.toLowerCase().includes(t));
   const ul = (users || []).filter(u => !t || `${u.name} ${u.email}`.toLowerCase().includes(t));
+  const setTab = t => { setTab0(t); sessionStorage.setItem("vozi_admtab", t); setQ(""); };
+  const flags = useMemo(() => suspicion(ads), [ads]);
+  const queue = ads.filter(a => !a.reviewed && !a.hidden).length, pend = Object.values(api.profs).filter(p => p.bizReq && !p.biz_ok).length;
   const ban = async (u, on) => { if (on && !window.confirm(`Blokirati korisnika ${u.name}? Njegovi oglasi postaju skriveni, a ne može objavljivati ni slati poruke.`)) return; await api.ban(u.id, on); loadU(); };
   return <div className="wrap adm" style={{ paddingTop: 12, paddingBottom: 30 }}>
     {err && <div className="note">{err}</div>}
-    <div className="kpi"><div><b>{users ? users.length : "–"}</b><span>korisnika</span></div><div><b>{ads.filter(a => !a.sold && !a.expired).length}</b><span>aktivnih</span></div><div><b>{ads.filter(a => a.expired).length}</b><span>isteklih</span></div><div><b>{users ? users.filter(u => u.banned).length : "–"}</b><span>blokiranih</span></div></div>
-    <div className="tabs2"><button className={tab === "reps" ? "on" : ""} onClick={() => setTab("reps")}>Prijave{openReps.length > 0 && ` (${openReps.length})`}</button><button className={tab === "ads" ? "on" : ""} onClick={() => setTab("ads")}>Oglasi</button><button className={tab === "users" ? "on" : ""} onClick={() => setTab("users")}>Korisnici</button><button className={tab === "vis" ? "on" : ""} onClick={() => setTab("vis")}>Posjete</button><button className={tab === "pay" ? "on" : ""} onClick={() => setTab("pay")}>Plaćanja</button></div>
+    {sub?.startsWith("k~") ? <UserDetail uid={sub.slice(2)} users={users} ads={ads} reps={reps} profs={api.profs} api={api} go={go} title={title} thumb={thumb} back={api.back} ban={async (u, on) => { await ban(u, on); }} /> : <>
+    <div className="tabs2"><button className={tab === "dash" ? "on" : ""} onClick={() => setTab("dash")}>Pregled</button><button className={tab === "rev" ? "on" : ""} onClick={() => setTab("rev")}>Provjera{queue > 0 && ` (${queue})`}</button><button className={tab === "reps" ? "on" : ""} onClick={() => setTab("reps")}>Prijave{openReps.length > 0 && ` (${openReps.length})`}</button><button className={tab === "ads" ? "on" : ""} onClick={() => setTab("ads")}>Oglasi</button><button className={tab === "users" ? "on" : ""} onClick={() => setTab("users")}>Korisnici{pend > 0 && ` (${pend})`}</button><button className={tab === "vis" ? "on" : ""} onClick={() => setTab("vis")}>Posjete</button><button className={tab === "pay" ? "on" : ""} onClick={() => setTab("pay")}>Plaćanja</button><button className={tab === "log" ? "on" : ""} onClick={() => setTab("log")}>Dnevnik</button></div>
+    {tab === "dash" && <Dashboard ads={ads} users={users} reps={reps} profs={api.profs} flags={flags} api={api} go={go} title={title} setTab={setTab} />}
+    {tab === "rev" && <Review ads={ads} flags={flags} api={api} go={go} title={title} thumb={thumb} />}
+    {tab === "log" && <AdminLog load={api.log} users={users} ads={ads} go={go} />}
+    {tab === "users" && <PendingDealers profs={api.profs} users={users} ads={ads} api={api} go={go} />}
     {tab === "vis" && <Visits load={api.visits} />}
     {tab === "pay" && <Payments ads={ads} users={users || []} api={api} go={go} title={title} payAd={payAd} />}
     {tab === "reps" && <>{(reps || []).filter(r => showDone || r.status === "open").map(r => { const ad = ads.find(a => a.id === r.ad_id), ru = name(r.reported_user || ad?.owner), by = name(r.reporter);
       return <div key={r.id} className={"rpt" + (r.status === "done" ? " done" : "")}><div className="rh"><span>{new Date(r.created_at).toLocaleString("hr-HR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })} · prijavio {by?.name || "korisnik"}</span><span>{r.status === "done" ? "RIJEŠENO" : "NOVO"}</span></div>
         <b>{r.reason}</b><div className="cm">{ad ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={() => go("ad", ad.id)}>Oglas: {title(ad)}</a> : r.ad_id ? "Oglas je obrisan" : <>Korisnik: {ru?.name || "?"} ({ru?.email || ""})</>}</div>{r.note && <p>{r.note}</p>}
         <div className="ab">{r.status === "open" ? <button className="grn" onClick={async () => { await api.setReport(r.id, "done"); loadR(); }}>Riješeno</button> : <button onClick={async () => { await api.setReport(r.id, "open"); loadR(); }}>Vrati</button>}
-          {ad && <button className="red" onClick={async () => { await api.delAd(ad); }}>Obriši oglas</button>}
+          {ad && (ad.hidden ? <span className="tag">OGLAS UKLONJEN</span> : <button className="red" onClick={() => api.hide(ad)}>Ukloni oglas</button>)}
           {ru && !ru.admin && (ru.banned ? <button className="grn" onClick={() => ban(ru, false)}>Odblokiraj {ru.name}</button> : <button className="red" onClick={() => ban(ru, true)}>Blokiraj {ru.name}</button>)}</div></div>; })}
       {reps && !(reps || []).some(r => showDone || r.status === "open") && <div className="cm" style={{ textAlign: "center", padding: 20 }}>Nema novih prijava. 👍</div>}
       {(reps || []).some(r => r.status === "done") && <button className="lnk" onClick={() => setShowDone(!showDone)}>{showDone ? "Sakrij riješene" : "Prikaži i riješene"}</button>}</>}
     {(tab === "ads" || tab === "users") && <input className="ain" placeholder={tab === "ads" ? "Traži oglas, prodavača, email…" : "Traži ime ili email…"} value={q} onChange={e => setQ(e.target.value)} />}
     {tab === "ads" && al.map(a => <div key={a.id} className="arow"><span className="at" onClick={() => go("ad", a.id)}>{thumb(a)}</span>
-      <span className="ax" onClick={() => go("ad", a.id)} style={{ cursor: "pointer" }}><b>{title(a)}{a.sold && <span className="tag g">PRODANO</span>}{a.expired && <span className="tag g">ISTEKAO</span>}{name(a.owner)?.banned && <span className="tag">BLOKIRAN</span>}</b><small>{eur(a.price)} · {a.ownerName || "?"} · {name(a.owner)?.email || ""}</small></span>
-      <span className="ab"><button className={a.featured ? "grn" : ""} title="Istakni" onClick={() => api.feature(a, a.featured ? 0 : 30)}><Ic n="star" s={15} fill={a.featured ? "currentColor" : "none"} /></button><button className="red" onClick={() => api.delAd(a)}><Ic n="trash" s={15} /></button></span></div>)
-    }{tab === "users" && ul.map(u => <div key={u.id} className="arow"><span className="ax"><b>{u.name}{u.admin && <span className="tag b">ADMIN</span>}{api.profs[u.id]?.biz && <span className="tag b">AUTOKUĆA</span>}{u.banned && <span className="tag">BLOKIRAN</span>}</b><small>{u.email} · {u.ads} {u.ads === 1 ? "oglas" : "oglasa"} · od {new Date(u.created_at).toLocaleDateString("hr-HR")}</small></span>
+      <span className="ax" onClick={() => go("ad", a.id)} style={{ cursor: "pointer" }}><b>{title(a)}{a.sold && <span className="tag g">PRODANO</span>}{a.expired && <span className="tag g">ISTEKAO</span>}{a.hidden && <span className="tag">UKLONJEN</span>}{!a.reviewed && !a.hidden && <span className="tag g">NA PROVJERI</span>}{flags[a.id] && !a.hidden && <span className="tag" title={flags[a.id].join(", ")}>UPOZORENJE</span>}{name(a.owner)?.banned && <span className="tag">BLOKIRAN</span>}</b><small>{eur(a.price)} · {a.ownerName || "?"} · {name(a.owner)?.email || ""}</small></span>
+      <span className="ab"><button className={a.featured ? "grn" : ""} title="Istakni" onClick={() => api.feature(a, a.featured ? 0 : 30)}><Ic n="star" s={15} fill={a.featured ? "currentColor" : "none"} /></button>{a.hidden ? <><button className="grn" title="Vrati oglas" onClick={() => api.unhide(a)}><Ic n="undo" s={15} /></button><button className="red" title="Obriši trajno" onClick={() => api.purge(a)}><Ic n="trash" s={15} /></button></> : <button className="red" title="Ukloni oglas" onClick={() => api.hide(a)}><Ic n="eyeoff" s={15} /></button>}</span></div>)
+    }{tab === "users" && ul.map(u => <div key={u.id} className="arow"><span className="ax" style={{ cursor: "pointer" }} onClick={() => go("admin", "k~" + u.id)}><b>{u.name}{u.admin && <span className="tag b">ADMIN</span>}{api.profs[u.id]?.biz && <span className="tag b">AUTOKUĆA</span>}{api.profs[u.id]?.bizReq && !api.profs[u.id]?.biz_ok && <span className="tag g">AUTOKUĆA?</span>}{u.banned && <span className="tag">BLOKIRAN</span>}</b><small>{u.email} · {u.ads} {u.ads === 1 ? "oglas" : "oglasa"} · od {new Date(u.created_at).toLocaleDateString("hr-HR")}</small></span>
         <span className="ab">{u.ads > 0 && <button onClick={() => go("prodavac", u.id)}>Oglasi</button>}<button className={api.profs[u.id]?.phone_verified ? "grn" : ""} title="Potvrđen telefon" onClick={() => api.verify(u.id, !api.profs[u.id]?.phone_verified)}><Ic n="badge" s={15} /></button>{!u.admin && (u.banned ? <button className="grn" onClick={() => ban(u, false)}>Odblokiraj</button> : <button className="red" onClick={() => ban(u, true)}>Blokiraj</button>)}</span></div>)}
     {tab === "ads" && !al.length && <div className="cm" style={{ textAlign: "center", padding: 20 }}>Nema oglasa.</div>}
+    </>}
   </div>;
 }
 
@@ -176,6 +185,18 @@ export function ReportSheet({ target, onClose, onSend }) {
     <div className="rsn">{list.map(x => <button key={x} className={r === x ? "on" : ""} onClick={() => setR(x)}><i />{x}</button>)}</div>
     <label className="lb">OPIŠI UKRATKO (NIJE OBAVEZNO)</label><textarea className="in" rows={3} maxLength={1000} value={note} onChange={e => setNote(e.target.value)} style={{ resize: "vertical", fontFamily: "inherit" }} />
     {err && <div className="err">{err}</div>}<button className="btn ab" disabled={busy} onClick={send}>{busy ? "Šaljem…" : "Pošalji prijavu"}</button>
+  </Sheet>;
+}
+
+// Uklanjanje oglasa (administrator): razlog vidi vlasnik
+export function HideSheet({ ad, onClose, onSave }) {
+  const [r, setR] = useState(""), [note, setNote] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const save = async () => { if (!r) return setErr("Odaberi razlog."); setBusy(true); setErr(""); try { await onSave(note.trim() ? `${r}: ${note.trim()}` : r); } catch (e) { setErr(e.message); setBusy(false); } };
+  return <Sheet title="Ukloni oglas" onClose={onClose}>
+    <p className="anote" style={{ marginTop: 0 }}><b>{ad.label}</b> · {ad.owner}. Kupci više neće vidjeti oglas, a vlasnik će u aplikaciji vidjeti razlog. Oglas možeš kasnije vratiti.</p>
+    <div className="rsn">{HIDE_REASONS.map(x => <button key={x} className={r === x ? "on" : ""} onClick={() => setR(x)}><i />{x}</button>)}<button className={r === "Ostalo" ? "on" : ""} onClick={() => setR("Ostalo")}><i />Ostalo</button></div>
+    <label className="lb">PORUKA VLASNIKU (NIJE OBAVEZNO)</label><textarea className="in" rows={3} maxLength={300} value={note} onChange={e => setNote(e.target.value)} placeholder="npr. Fotografije ne odgovaraju vozilu." style={{ resize: "vertical", fontFamily: "inherit" }} />
+    {err && <div className="err">{err}</div>}<button className="btn ab red2" disabled={busy || (r === "Ostalo" && !note.trim())} onClick={save}>{busy ? "Spremam…" : "Ukloni oglas"}</button>
   </Sheet>;
 }
 
