@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Vehicle } from "./vehicles.jsx";
 import { Ic } from "./icons.jsx";
 import { openLayer, closeLayer } from "./nav.js";
-import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize, COLORS, EQUIP, KS, adQuality } from "./data.js";
+import { CATS, BODY, BN, FUELS, GEARS, TOP_MAKES, OTHER_MAKES, MODELS, MONTHS, eur, resize, COLORS, EQUIP, KS, adQuality, DRIVES, WAR } from "./data.js";
 
 const STEPS = ["Osnovni podaci", "Detalji vozila", "Više informacija"];
 const CITIES = ["Bjelovar", "Čakovec", "Đakovo", "Dubrovnik", "Gospić", "Kaštela", "Karlovac", "Knin", "Koprivnica", "Križevci", "Krk", "Kutina", "Makarska", "Metković", "Nova Gradiška", "Opatija", "Osijek", "Poreč", "Požega", "Pula", "Rijeka", "Rovinj", "Samobor", "Šibenik", "Sinj", "Sisak", "Slavonski Brod", "Solin", "Split", "Trogir", "Umag", "Varaždin", "Velika Gorica", "Vinkovci", "Virovitica", "Vodice", "Vukovar", "Zadar", "Zagreb", "Zaprešić"];
@@ -45,7 +45,7 @@ html.dark .pf-q{background:#1c1f2b}html.dark .pf-qbar{background:#2a2f40}html.da
 .pf-ta{min-height:130px;resize:vertical;line-height:1.5}
 .pf-tgs{display:flex;flex-wrap:wrap;gap:7px}.pf-tg{display:inline-flex;align-items:center;gap:5px;border:1.5px solid #e1e5ef;background:#fff;color:#2b3142;border-radius:20px;padding:8px 12px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.pf-tg.on{background:#2952e3;border-color:#2952e3;color:#fff}
 .pf-eq{margin-bottom:12px}.pf-eq small{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:2px 0 7px}
-.pf-2{display:block}.pf-seg{display:flex;gap:6px}.pf-seg button{flex:1;border:1.5px solid #e1e5ef;background:#fff;border-radius:12px;padding:11px 0;font:inherit;font-weight:700;cursor:pointer;color:#2b3142}.pf-seg button.on{background:#2952e3;border-color:#2952e3;color:#fff}
+.pf-2{display:block}.pf-seg{display:flex;gap:6px}.pf-seg button{flex:1;border:1.5px solid #e1e5ef;background:#fff;border-radius:12px;padding:11px 0;font:inherit;font-weight:700;cursor:pointer;color:#2b3142}.pf-seg{flex-wrap:wrap}.pf-seg button{min-width:50px;padding:11px 4px!important;white-space:nowrap}.pf-seg button.on{background:#2952e3;border-color:#2952e3;color:#fff}
 html.dark .pf-tg,html.dark .pf-seg button{background:#1c1f2b;border-color:#2c3040;color:#e6e8f0}html.dark .pf-tg.on,html.dark .pf-seg button.on{background:#d4f53c;border-color:#d4f53c;color:#0e1438}
 .pf-tips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pf-tips button{border:0;background:#eef1ff;color:#2952e3;border-radius:20px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .pf-sum{background:#fff;border-radius:16px;padding:4px 16px;margin-top:14px}.pf-sum>div{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f0f2f7;gap:12px}.pf-sum>div:last-child{border:0}.pf-sum small{display:block;color:var(--mut);font-size:12px}.pf-sum b{font-size:14px}.pf-sum button{border:0;background:none;color:#2952e3;font:inherit;font-weight:700;font-size:13px;cursor:pointer;flex:none}
@@ -104,7 +104,7 @@ const Field = ({ label, opt, err, children }) => (
 );
 
 // Dodatni podaci (snaga, boja…) spremaju se u ads.details
-const D0 = (d = {}) => ({ kw: d.kw ? String(d.kw) : "", color: d.color || "", doors: d.doors ? String(d.doors) : "", owners: d.owners ? String(d.owners) : "", reg: d.reg || "", vin: d.vin || "", service: !!d.service, garage: !!d.garage, noacc: !!d.noacc });
+const D0 = (d = {}) => ({ kw: d.kw ? String(d.kw) : "", color: d.color || "", doors: d.doors ? String(d.doors) : "", owners: d.owners ? String(d.owners) : "", reg: d.reg || "", vin: d.vin || "", service: !!d.service, garage: !!d.garage, noacc: !!d.noacc, cond: d.cond || "", drive: d.drive || "", cc: d.cc ? String(d.cc) : "", seats: d.seats ? String(d.seats) : "", war: d.war ? String(d.war) : "", dmg: !!d.dmg });
 const Tg = ({ on, onClick, children }) => <button type="button" className={"pf-tg" + (on ? " on" : "")} onClick={onClick}>{on && <Ic n="check" s={14} w={3} />}{children}</button>;
 export default function PostForm({ me, onBack, onPublish, initial, copy }) {
   const ed = !!initial && !copy; // uređivanje postojećeg oglasa (kopija se objavljuje kao novi oglas)
@@ -116,6 +116,7 @@ export default function PostForm({ me, onBack, onPublish, initial, copy }) {
   const [err, setErr] = useState({});
   const [busy, setBusy] = useState(false);
   const [pk, setPk] = useState(null);
+  const seg = (k, opts) => <div className="pf-seg">{opts.map(([v, t]) => <button type="button" key={v} className={f[k] === v ? "on" : ""} onClick={() => set(k, f[k] === v ? "" : v)}>{t}</button>)}</div>;
   const set = (k, v) => { setF(o => ({ ...o, [k]: v })); if (err[k]) setErr(e => ({ ...e, [k]: undefined })); };
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
@@ -153,7 +154,7 @@ export default function PostForm({ me, onBack, onPublish, initial, copy }) {
   const model = [f.model, f.version.trim()].filter(Boolean).join(" ");
   const publish = async () => {
     setBusy(true);
-    const details = Object.fromEntries(Object.entries({ kw: +f.kw || 0, color: f.color, doors: +f.cat === 1 ? +f.doors || 0 : 0, owners: +f.owners || 0, reg: f.reg.trim(), vin: f.vin, service: f.service, garage: f.garage, noacc: f.noacc }).filter(([, v]) => v));
+    const details = Object.fromEntries(Object.entries({ kw: +f.kw || 0, color: f.color, doors: +f.cat === 1 ? +f.doors || 0 : 0, owners: +f.owners || 0, reg: f.reg.trim(), vin: f.vin, service: f.service, garage: f.garage, noacc: f.noacc, cond: f.cond, drive: +f.cat === 4 ? "" : f.drive, cc: +f.cat === 4 || f.fuel === "Električni" ? 0 : +f.cc || 0, seats: +f.cat === 4 ? 0 : +f.seats || 0, war: +f.war || 0, dmg: f.dmg }).filter(([, v]) => v));
     try { await onPublish({ ...f, details, equip: f.equip, cat: +f.cat, body: +f.cat === 1 ? f.body : "", year: +f.year, month: +f.month || 0, km: +f.km || 0, price: +f.price, make: f.make.trim(), model: model.trim(), city: f.city.trim(), desc: f.desc.trim() }, ph); }
     finally { setBusy(false); }
   };
@@ -200,20 +201,25 @@ export default function PostForm({ me, onBack, onPublish, initial, copy }) {
       </>}
 
       {step === 1 && <>
+        <Field label="Stanje vozila">{seg("cond", [["", "Rabljeno"], ["novo", "Novo"]])}</Field>
         {+f.cat === 1 && <Field label="Vrsta karoserije" opt><Sel value={BN[f.body] || ""} ph="Odaberi karoseriju" onOpen={open.body} /></Field>}
         <Field label="Gorivo"><Sel value={f.fuel} ph="Odaberi gorivo" onOpen={open.fuel} /></Field>
         <Field label="Mjenjač"><Sel value={f.gear} ph="Odaberi mjenjač" disabled={!f.fuel} onOpen={open.gear} /></Field>
         <Field label="Motor / izvedba" opt><input className="pf-in" value={f.version} onChange={e => set("version", e.target.value)} placeholder="npr. 1.6 TDI Highline" /></Field>
         {+f.cat !== 4 && <>
           <Field label="Snaga motora" opt><div className="pf-u"><input className="pf-in" inputMode="numeric" value={f.kw} onChange={e => set("kw", digits(e.target.value).slice(0, 4))} placeholder="npr. 110" /><span>kW{+f.kw > 0 ? ` · ${KS(+f.kw)} KS` : ""}</span></div></Field>
+          {f.fuel !== "Električni" && <Field label="Obujam motora" opt><div className="pf-u"><input className="pf-in" inputMode="numeric" value={f.cc} onChange={e => set("cc", digits(e.target.value).slice(0, 5))} placeholder="npr. 1968" /><span>cm³</span></div></Field>}
+          <Field label="Pogon" opt>{seg("drive", DRIVES.map(x => [x, x]))}</Field>
           <Field label="Boja" opt><Sel value={f.color} ph="Odaberi boju" onOpen={open.color} /></Field>
           <div className="pf-2">
             {+f.cat === 1 && <Field label="Broj vrata" opt><div className="pf-seg">{["2", "3", "4", "5"].map(x => <button type="button" key={x} className={f.doors === x ? "on" : ""} onClick={() => set("doors", f.doors === x ? "" : x)}>{x}</button>)}</div></Field>}
+            <Field label="Broj sjedala" opt>{seg("seats", ["2", "4", "5", "7", "9"].map(x => [x, x === "9" ? "8+" : x]))}</Field>
             <Field label="Broj vlasnika" opt><div className="pf-seg">{["1", "2", "3", "4"].map(x => <button type="button" key={x} className={f.owners === x ? "on" : ""} onClick={() => set("owners", f.owners === x ? "" : x)}>{x === "4" ? "4+" : x}</button>)}</div></Field>
           </div>
           <Field label="Broj šasije (VIN)" opt err={err.vin}><input className="pf-in" value={f.vin} maxLength={17} autoCapitalize="characters" autoCorrect="off" spellCheck={false} onChange={e => set("vin", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 17))} placeholder="17 znakova, npr. WVWZZZ1KZAW000000" style={{ fontFamily: "ui-monospace,Menlo,monospace", letterSpacing: ".5px" }} /><div className="pf-h">{f.vin.length}/17 · Oglasi s VIN-om dobivaju oznaku „VIN upisan” i kupcima ulijevaju više povjerenja.</div></Field>
           <Field label="Registriran do" opt><input className="pf-in" value={f.reg} maxLength={7} inputMode="numeric" onChange={e => { let v = e.target.value.replace(/[^\d]/g, "").slice(0, 6); if (v.length > 2) v = v.slice(0, 2) + "/" + v.slice(2); set("reg", v); }} placeholder="MM/GGGG, npr. 08/2027" /></Field>
-          <Field label="Stanje" opt><div className="pf-tgs"><Tg on={f.service} onClick={() => set("service", !f.service)}>Servisna knjiga</Tg><Tg on={f.garage} onClick={() => set("garage", !f.garage)}>Garažiran</Tg><Tg on={f.noacc} onClick={() => set("noacc", !f.noacc)}>Nije udaren</Tg></div></Field>
+          <Field label="Stanje" opt><div className="pf-tgs"><Tg on={f.service} onClick={() => set("service", !f.service)}>Servisna knjiga</Tg><Tg on={f.garage} onClick={() => set("garage", !f.garage)}>Garažiran</Tg><Tg on={f.noacc} onClick={() => set("noacc", !f.noacc)}>Nije udaren</Tg><Tg on={f.dmg} onClick={() => set("dmg", !f.dmg)}>Oštećen / u kvaru</Tg></div></Field>
+          <Field label="Garancija" opt>{seg("war", WAR.map(([m, t]) => [m ? String(m) : "", t]))}</Field>
           <Field label={`Oprema${f.equip.length ? ` (${f.equip.length})` : ""}`} opt>{EQUIP.map(([g, items]) => <div key={g} className="pf-eq"><small>{g}</small><div className="pf-tgs">{items.map(x => <Tg key={x} on={f.equip.includes(x)} onClick={() => set("equip", f.equip.includes(x) ? f.equip.filter(y => y !== x) : [...f.equip, x])}>{x}</Tg>)}</div></div>)}</Field>
         </>}
       </>}

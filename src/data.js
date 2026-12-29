@@ -55,12 +55,25 @@ export const MODELS = {
 export const MONTHS = ["Siječanj", "Veljača", "Ožujak", "Travanj", "Svibanj", "Lipanj", "Srpanj", "Kolovoz", "Rujan", "Listopad", "Studeni", "Prosinac"];
 // Dodatni podaci o vozilu
 export const COLORS = ["Bijela", "Crna", "Siva", "Srebrna", "Plava", "Crvena", "Zelena", "Smeđa", "Bež", "Žuta", "Narančasta", "Ljubičasta", "Zlatna", "Ostalo"];
+// Oprema po skupinama (stari nazivi su zadržani da postojeći oglasi ostanu ispravni)
 export const EQUIP = [
-  ["Udobnost", ["Klima", "Automatska klima", "Grijana sjedala", "Kožna sjedala", "Tempomat", "Adaptivni tempomat", "Električni prozori", "Krovni prozor", "Keyless ulaz"]],
-  ["Multimedija", ["Navigacija", "Bluetooth", "Apple CarPlay / Android Auto", "Digitalni instrumenti", "Head-up zaslon"]],
-  ["Sigurnost i pomoć", ["Parkirni senzori", "Kamera za vožnju unatrag", "Kamera 360°", "Mrtvi kut", "Pomoć pri održavanju trake", "ISOFIX"]],
-  ["Ostalo", ["LED svjetla", "Xenon svjetla", "Alu felge", "Kuka za vuču", "Zimske gume", "4x4 pogon", "Panoramski krov"]],
+  ["Sigurnost", ["ABS", "ESP", "Bočni zračni jastuci", "Automatsko kočenje u nuždi", "Pomoć pri održavanju trake", "Mrtvi kut", "Prepoznavanje prometnih znakova", "Senzor za kišu", "Parkirni senzori", "Kamera za vožnju unatrag", "Kamera 360°", "ISOFIX", "Alarm"]],
+  ["Udobnost", ["Klima", "Automatska klima", "Tempomat", "Adaptivni tempomat", "Grijana sjedala", "Ventilirana sjedala", "Kožna sjedala", "Električno podesiva sjedala", "Grijani upravljač", "Električni prozori", "Keyless ulaz", "Start-stop sustav", "Električni prtljažnik"]],
+  ["Multimedija", ["Navigacija", "Bluetooth", "Apple CarPlay / Android Auto", "Digitalni instrumenti", "Head-up zaslon", "Putno računalo", "Premium ozvučenje", "Bežično punjenje mobitela"]],
+  ["Svjetla i vanjština", ["LED svjetla", "Xenon svjetla", "Matrix svjetla", "Svjetla za maglu", "Alu felge", "Krovni prozor", "Panoramski krov", "Krovni nosači", "Zatamnjena stakla"]],
+  ["Praktičnost", ["Kuka za vuču", "Zimske gume", "4x4 pogon", "Rezervni kotač", "Sklopiva stražnja sjedala"]],
 ];
+export const EQ_GROUP = Object.fromEntries(EQUIP.flatMap(([g, l]) => l.map(x => [x, g])));
+export const DRIVES = ["Prednji", "Stražnji", "4x4"];
+export const WAR = [[0, "Bez"], [3, "3 mj"], [6, "6 mj"], [12, "12 mj"], [24, "24 mj"], [36, "36 mj"]];
+export const warText = m => m >= 12 ? `${m / 12} ${m === 12 ? "godina" : m < 60 ? "godine" : "godina"}` : `${m} mj.`;
+// Županije za gradove s popisa
+const ZUP = { "Grad Zagreb": ["Zagreb"], "Zagrebačka": ["Samobor", "Velika Gorica", "Zaprešić"], "Splitsko-dalmatinska": ["Split", "Kaštela", "Makarska", "Sinj", "Solin", "Trogir"], "Primorsko-goranska": ["Rijeka", "Krk", "Opatija"], "Osječko-baranjska": ["Osijek", "Đakovo"], "Zadarska": ["Zadar"], "Istarska": ["Pula", "Poreč", "Rovinj", "Umag"], "Karlovačka": ["Karlovac"], "Varaždinska": ["Varaždin"], "Šibensko-kninska": ["Šibenik", "Knin", "Vodice"], "Dubrovačko-neretvanska": ["Dubrovnik", "Metković"], "Sisačko-moslavačka": ["Sisak", "Kutina"], "Bjelovarsko-bilogorska": ["Bjelovar"], "Vukovarsko-srijemska": ["Vinkovci", "Vukovar"], "Međimurska": ["Čakovec"], "Koprivničko-križevačka": ["Koprivnica", "Križevci"], "Brodsko-posavska": ["Slavonski Brod", "Nova Gradiška"], "Požeško-slavonska": ["Požega"], "Virovitičko-podravska": ["Virovitica"], "Ličko-senjska": ["Gospić"] };
+const CZ = Object.fromEntries(Object.entries(ZUP).flatMap(([z, l]) => l.map(c => [c, z])));
+export const county = c => { const z = CZ[c]; return !z ? "" : z === "Grad Zagreb" ? z : z + " županija"; };
+// Čitljiva adresa oglasa: /oglas/skoda-octavia-2022-osijek-<id>
+export const slugify = t => String(t || "").toLowerCase().replace(/[čć]/g, "c").replace(/đ/g, "d").replace(/š/g, "s").replace(/ž/g, "z").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
+export const adSlug = a => slugify([a.make, a.model, a.year, a.city].filter(Boolean).join(" "));
 export const KS = kw => Math.round(kw * 1.35962);
 
 // Provjera nove lozinke: barem 8 znakova, slovo i broj, nije s popisa najčešćih

@@ -70,7 +70,7 @@ export const Terms = () => (<div className="legal">
   <p>Vozi.hr samo povezuje kupce i prodavače i nije strana u kupoprodaji. Ne provjeravamo vozila niti jamčimo za točnost oglasa. Prije kupnje pregledaj vozilo i dokumente uživo i nikad ne plaćaj unaprijed.</p>
   <h2>5. Uklanjanje sadržaja</h2>
   <p>Možemo bez najave ukloniti oglas ili ugasiti račun koji krši ove uvjete. Sumnjiv oglas ili korisnika prijavi gumbom „Prijavi“ ili na <M />.</p>
-  <p><b>Istaknuti oglasi</b> označeni su oznakom „Istaknuto“ i prikazuju se na vrhu popisa. Poslovni računi (autokuće) označeni su oznakom „Autokuća“ i odgovorni su za točnost podataka o tvrtki.</p>
+  <p><b>Istaknuti oglasi</b> označeni su oznakom „Istaknuto“ i prikazuju se na vrhu popisa, a oglasi „Na naslovnici“ i na početnoj stranici. Isticanje i paketi za autokuće naplaćuju se prema cjeniku objavljenom na stranici Cjenik (vozi-hr.netlify.app/cjenik). Plaćeno isticanje traje do isteka plaćenog razdoblja; ako se oglas ukloni zbog kršenja ovih uvjeta, plaćeni iznos se ne vraća. Poslovni računi (autokuće) označeni su oznakom „Autokuća“ i odgovorni su za točnost podataka o tvrtki.</p>
   <h2>6. Odgovornost</h2>
   <p>Trudimo se da usluga radi bez prekida, ali ne odgovaramo za štetu nastalu zbog privremene nedostupnosti, gubitka podataka ili dogovora između korisnika, osim ako je prouzročena namjerno ili krajnjom nepažnjom.</p>
   <h2>7. Izmjene i mjerodavno pravo</h2>

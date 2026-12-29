@@ -1,7 +1,7 @@
 // Skupni uvoz oglasa iz CSV datoteke (za poslovne račune / autokuće)
 import { useState } from "react";
 import { Ic } from "./icons.jsx";
-import { CATS, BODY, FUELS, GEARS, COLORS, eur } from "./data.js";
+import { CATS, BODY, FUELS, GEARS, COLORS, eur, DRIVES, adSlug } from "./data.js";
 
 const MAX_ROWS = 200, MAXPH = 10;
 const norm = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
@@ -9,11 +9,12 @@ const COLS = {
   kategorija: "cat", marka: "make", model: "model", godina: "year", godiste: "year", km: "km", kilometraza: "km", gorivo: "fuel", mjenjac: "gear",
   cijena: "price", grad: "city", mjesto: "city", telefon: "phone", opis: "desc", snaga_kw: "kw", kw: "kw", boja: "color", karoserija: "body",
   vin: "vin", broj_sasije: "vin", slike: "photos", fotografije: "photos", oprema: "equip",
+  stanje: "cond", pogon: "drive", obujam_cm3: "cc", obujam: "cc", sjedala: "seats", broj_sjedala: "seats", garancija_mj: "war", garancija: "war",
 };
-const HEAD = ["kategorija", "marka", "model", "godina", "km", "gorivo", "mjenjac", "cijena", "grad", "telefon", "snaga_kw", "boja", "karoserija", "vin", "opis", "slike"];
+const HEAD = ["kategorija", "marka", "model", "godina", "km", "gorivo", "mjenjac", "cijena", "grad", "telefon", "snaga_kw", "boja", "karoserija", "vin", "opis", "slike", "stanje", "pogon", "obujam_cm3", "sjedala", "garancija_mj"];
 const EX = [
-  ["Osobni automobili", "Volkswagen", "Golf", "2017", "142000", "Dizel", "Ručni", "11900", "Zagreb", "", "85", "Siva", "Hatchback", "", "Servisna knjiga, prvi vlasnik.", "https://primjer.hr/golf1.jpg | https://primjer.hr/golf2.jpg"],
-  ["Osobni automobili", "Škoda", "Octavia", "2019", "98000", "Benzin", "Automatik", "16500", "Zagreb", "", "110", "Crna", "Karavan", "", "", ""],
+  ["Osobni automobili", "Volkswagen", "Golf", "2017", "142000", "Dizel", "Ručni", "11900", "Zagreb", "", "85", "Siva", "Hatchback", "", "Servisna knjiga, prvi vlasnik.", "https://primjer.hr/golf1.jpg | https://primjer.hr/golf2.jpg", "rabljeno", "Prednji", "1598", "5", "12"],
+  ["Osobni automobili", "Škoda", "Octavia", "2019", "98000", "Benzin", "Automatik", "16500", "Zagreb", "", "110", "Crna", "Karavan", "", "", "", "rabljeno", "", "", "", ""],
 ];
 
 // Jednostavan CSV parser: navodnici, "" unutar navodnika, ; , ili tab kao razdjelnik
@@ -55,7 +56,11 @@ export function checkRow(r, me) {
   const body = r.body ? (BODY.find(([k, l]) => norm(k) === norm(r.body) || norm(l).startsWith(norm(r.body))) || [""])[0] : "";
   const photos = String(r.photos || "").split(/[|\s]+/).filter(u => /^https:\/\/\S+$/i.test(u)).slice(0, MAXPH);
   const desc = String(r.desc || "").trim().slice(0, 4000);
-  const details = Object.fromEntries(Object.entries({ kw: kw > 0 && kw < 2000 ? Math.round(kw) : 0, color, vin }).filter(([, v]) => v));
+  const cond = /^nov/i.test(String(r.cond || "").trim()) ? "novo" : "";
+  const drive = r.drive ? (DRIVES.find(d => norm(d) === norm(r.drive)) || (/4x4|awd|4wd|quattro|xdrive|4motion/i.test(r.drive) ? "4x4" : /straz|rwd/i.test(norm(r.drive)) ? "Stražnji" : /pred|fwd/i.test(norm(r.drive)) ? "Prednji" : "")) : "";
+  if (r.drive && !drive) e.push("nepoznat pogon „" + r.drive + "“");
+  const cc = r.cc ? num(r.cc) : 0, seats = r.seats ? num(r.seats) : 0, war = r.war ? num(r.war) : 0;
+  const details = Object.fromEntries(Object.entries({ kw: kw > 0 && kw < 2000 ? Math.round(kw) : 0, color, vin, cond, drive, cc: cc > 0 && cc < 20000 ? Math.round(cc) : 0, seats: seats > 0 && seats < 100 ? Math.round(seats) : 0, war: war > 0 && war <= 120 ? Math.round(war) : 0 }).filter(([, v]) => v));
   return { err: e, row: { cat, make, model, year: year || null, km: Math.round(km) || 0, fuel: fuel || null, gear: gear || null, price, city, phone, descr: desc, photos, thumb: photos[0] || null, body: body || null, owner_name: me.name, details, equip: [] } };
 }
 
@@ -110,8 +115,8 @@ export function exportAds(ads, stats) {
   const st = Object.fromEntries((stats || []).map(x => [x.ad_id, x])), d = t => t ? new Date(t).toLocaleDateString("hr-HR") : "";
   const H = [...HEAD, "oprema", "status", "objavljen", "istjece", "pregledi", "favoriti", "razgovori", "klikova_nazovi", "klikova_poruka", "poveznica"];
   const rows = ads.map(a => { const s = st[a.id] || {}, dt = a.details || {};
-    return [(CATS.find(c => c[0] === a.cat) || [])[2] || "", a.make, a.model, a.year || "", a.km || "", a.fuel || "", a.gear || "", a.price, a.city || "", a.phone || "", dt.kw || "", dt.color || "", (BODY.find(b => b[0] === a.body) || [])[1] || "", dt.vin || "", a.desc || "", (a.photos || []).join(" | "),
-      (a.equip || []).join(", "), a.sold ? "prodan" : a.expired ? "istekao" : "aktivan", d(a.created), d(a.expires), a.views || 0, s.favs || 0, s.convs || 0, s.calls || 0, s.msgs || 0, location.origin + "/oglas/" + a.id]; });
+    return [(CATS.find(c => c[0] === a.cat) || [])[2] || "", a.make, a.model, a.year || "", a.km || "", a.fuel || "", a.gear || "", a.price, a.city || "", a.phone || "", dt.kw || "", dt.color || "", (BODY.find(b => b[0] === a.body) || [])[1] || "", dt.vin || "", a.desc || "", (a.photos || []).join(" | "), dt.cond === "novo" ? "novo" : "rabljeno", dt.drive || "", dt.cc || "", dt.seats || "", dt.war || "",
+      (a.equip || []).join(", "), a.sold ? "prodan" : a.expired ? "istekao" : "aktivan", d(a.created), d(a.expires), a.views || 0, s.favs || 0, s.convs || 0, s.calls || 0, s.msgs || 0, location.origin + "/oglas/" + adSlug(a) + "-" + a.id]; });
   const esc = c => { c = String(c ?? ""); return /[;"\n\r]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; };
   const csv = "\uFEFF" + [H, ...rows].map(r => r.map(esc).join(";")).join("\r\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `vozi-moji-oglasi-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);

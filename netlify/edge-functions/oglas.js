@@ -2,6 +2,8 @@
 // opis, kanonski link i strukturirane podatke (schema.org) vozila
 const SB = "https://hgbluiwxtnobawjyjody.supabase.co", KEY = "sb_publishable_gCYDIZIcvFNw1n1XN1Aa_A_oE52oKfd";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// Ista čitljiva adresa kao u aplikaciji (src/data.js adSlug)
+const slug = a => [a.make, a.model, a.year, a.city].filter(Boolean).join(" ").toLowerCase().replace(/[čć]/g, "c").replace(/đ/g, "d").replace(/š/g, "s").replace(/ž/g, "z").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70);
 const num = n => Math.round(+n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 // Samo pretraživači i aplikacije za pregled linka trebaju ove podatke; ljudima se stranica šalje odmah,
@@ -12,15 +14,15 @@ export default async (req, context) => {
   if (!BOT.test(req.headers.get("user-agent") || "")) return; // nastavlja na običnu (keširanu) stranicu
   const res = await context.next();
   try {
-    const id = new URL(req.url).pathname.split("/")[2] || "";
-    if (!/^[0-9a-f-]{36}$/i.test(id) || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+    const seg = decodeURIComponent(new URL(req.url).pathname.split("/")[2] || ""), id = (seg.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) || [""])[0];
+    if (!id || !(res.headers.get("content-type") || "").includes("text/html")) return res;
     const r = await fetch(`${SB}/rest/v1/ads?id=eq.${id}&select=make,model,year,km,fuel,gear,price,city,photos,sold,descr,cat,expires_at,created_at`, { headers: { apikey: KEY } });
     const a = r.ok ? (await r.json())[0] : null;
     if (!a) return res;
     const t = `${a.make} ${a.model} – ${num(a.price)} €`;
     const d = [a.year, a.km ? num(a.km) + " km" : "", a.fuel, a.city].filter(Boolean).join(" · ") + (a.sold ? " · PRODANO" : "");
     const img = (a.photos && a.photos[0]) || new URL("/og.jpg", req.url).href;
-    const url = new URL("/oglas/" + id, req.url).href;
+    const url = new URL("/oglas/" + slug(a) + "-" + id, req.url).href;
     const expired = a.expires_at && new Date(a.expires_at) < new Date();
     const desc = (d + (a.descr ? ". " + a.descr.replace(/\s+/g, " ") : "")).slice(0, 300);
     const car = a.cat === 1 || a.cat === 5;

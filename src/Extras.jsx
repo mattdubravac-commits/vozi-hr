@@ -4,6 +4,18 @@ import { Ic } from "./icons.jsx";
 import { eur } from "./data.js";
 
 export const EXTRA_CSS = `
+.fo{display:flex;align-items:center;gap:12px;border:2px solid #e1e5ef;border-radius:16px;padding:14px;margin-bottom:10px;text-decoration:none;color:inherit}.fo:hover{border-color:#2952e3}.fo>span:first-child{flex:1;min-width:0}.fo b{display:block;font-size:15.5px}.fo small{display:block;font-size:13px;color:var(--mut);line-height:1.35}.fo-p{text-align:right;font-size:19px;font-weight:800;white-space:nowrap}.fo-p small{font-weight:600}html.dark .fo{border-color:#2c3142}
+.xb{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.xb span{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;border-radius:7px;padding:3px 7px}.xb .nv{background:#e8edff;color:#2343c4}.xb .wr{background:#e3f7e8;color:#17703a}.xb .dm{background:#fde7e7;color:#a3242b}
+html.dark .xb .nv{background:#262c45;color:#a8b8ff}html.dark .xb .wr{background:#173322;color:#7be0a0}html.dark .xb .dm{background:#3d1f24;color:#ff9aa2}
+.eqs+.eqs{margin-top:12px}.eqs>small{display:block;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px}
+.dcr{margin-bottom:8px;font-size:12.5px}.dtools{display:flex;gap:8px;margin-top:12px}.dtools button{flex:1;border:1.5px solid #e1e5ef;background:none;border-radius:12px;padding:9px 4px;font:inherit;font-size:13px;font-weight:700;color:inherit;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}.dtools button.on{background:#2952e3;border-color:#2952e3;color:#fff}html.dark .dtools button:not(.on){border-color:#2c3142}
+.lnk2{color:#2952e3;font-weight:700;cursor:pointer;display:inline-block;margin-top:4px}html.dark .lnk2{color:#9db1ff}
+.cmpbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:45;border:0;background:#0e1438;color:#fff;border-radius:999px;padding:10px 10px 10px 16px;font:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 6px 22px rgba(14,20,56,.3);cursor:pointer;white-space:nowrap}.cmpbar span{background:#d4f53c;color:#0e1438;border-radius:999px;padding:6px 10px;display:flex;align-items:center;gap:4px}.wide .cmpbar{bottom:24px}
+.cmpw{padding:12px 14px 0;overflow-x:auto}.wide .cmpw{padding-left:0;padding-right:0}.cmpt{min-width:calc(100px + var(--n) * 120px)}.cmph,.cmpr{display:grid;grid-template-columns:100px repeat(var(--n),1fr);gap:8px}.cmph>div{position:relative;min-width:0}.cmph b{display:block;font-size:13.5px;margin-top:6px;cursor:pointer;line-height:1.25}
+.cimg{aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#eef1f7;cursor:pointer}.cimg img,.cimg svg{width:100%;height:100%;object-fit:cover}.cx{position:absolute;top:5px;right:5px;z-index:1;width:24px;height:24px;border-radius:50%;border:0;background:rgba(14,20,56,.75);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cmpr{padding:10px 0;border-bottom:1px solid #e9ecf3;font-size:13.5px;align-items:start}.cmpr>span{color:var(--mut);font-weight:600}.cmpr b{font-weight:700;word-break:break-word}.cmpr b.best{color:#17703a}.cmpr b.best::after{content:" ✓"}html.dark .cmpr{border-color:#2a2f40}html.dark .cmpr b.best{color:#7be0a0}html.dark .cimg{background:#262a38}
+@media print{.cmpbar,.gact,.gb,.dtools,.nav2,nav,.bnav,.dcon,.rep,.th{display:none!important}}
+.fgrid .fwide{grid-column:1/-1}.fgrid .fchk{flex-wrap:wrap}.fgrid .fchk button{flex:1 1 40%}
 .expb{display:flex;flex-direction:column;gap:8px;margin:14px 12px 0}.expb>div{display:flex;align-items:center;gap:10px;background:#fff7e0;border:1.5px solid #ffd76a;color:#5c4300;border-radius:16px;padding:10px 8px 10px 12px}.expb>div.x{background:#fdecec;border-color:#f5b5b5;color:#7a1c1c}
 .expb span{flex:1;min-width:0;cursor:pointer}.expb b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.expb small{display:block;font-size:12.5px;opacity:.85}.expb .go{flex:none;border:0;background:#1a1a2e;color:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.expb .cl{flex:none;border:0;background:none;color:inherit;opacity:.6;cursor:pointer;padding:4px;display:flex}
 .nb.dot{min-width:0!important;width:10px!important;height:10px!important;padding:0!important;border-radius:50%!important}nav em.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-left:4px;padding:0!important;min-width:0!important}
@@ -136,7 +148,7 @@ export function Admin({ ads, api, thumb, go, title }) {
     {(tab === "ads" || tab === "users") && <input className="ain" placeholder={tab === "ads" ? "Traži oglas, prodavača, email…" : "Traži ime ili email…"} value={q} onChange={e => setQ(e.target.value)} />}
     {tab === "ads" && al.map(a => <div key={a.id} className="arow"><span className="at" onClick={() => go("ad", a.id)}>{thumb(a)}</span>
       <span className="ax" onClick={() => go("ad", a.id)} style={{ cursor: "pointer" }}><b>{title(a)}{a.sold && <span className="tag g">PRODANO</span>}{a.expired && <span className="tag g">ISTEKAO</span>}{name(a.owner)?.banned && <span className="tag">BLOKIRAN</span>}</b><small>{eur(a.price)} · {a.ownerName || "?"} · {name(a.owner)?.email || ""}</small></span>
-      <span className="ab"><button className={a.featured ? "grn" : ""} title="Istakni" onClick={() => api.feature(a, a.featured ? 0 : 7)}><Ic n="star" s={15} fill={a.featured ? "currentColor" : "none"} /></button><button className="red" onClick={() => api.delAd(a)}><Ic n="trash" s={15} /></button></span></div>)
+      <span className="ab"><button className={a.featured ? "grn" : ""} title="Istakni" onClick={() => api.feature(a, a.featured ? 0 : 30)}><Ic n="star" s={15} fill={a.featured ? "currentColor" : "none"} /></button><button className="red" onClick={() => api.delAd(a)}><Ic n="trash" s={15} /></button></span></div>)
     }{tab === "users" && ul.map(u => <div key={u.id} className="arow"><span className="ax"><b>{u.name}{u.admin && <span className="tag b">ADMIN</span>}{api.profs[u.id]?.biz && <span className="tag b">AUTOKUĆA</span>}{u.banned && <span className="tag">BLOKIRAN</span>}</b><small>{u.email} · {u.ads} {u.ads === 1 ? "oglas" : "oglasa"} · od {new Date(u.created_at).toLocaleDateString("hr-HR")}</small></span>
         <span className="ab">{u.ads > 0 && <button onClick={() => go("prodavac", u.id)}>Oglasi</button>}<button className={api.profs[u.id]?.phone_verified ? "grn" : ""} title="Potvrđen telefon" onClick={() => api.verify(u.id, !api.profs[u.id]?.phone_verified)}><Ic n="badge" s={15} /></button>{!u.admin && (u.banned ? <button className="grn" onClick={() => ban(u, false)}>Odblokiraj</button> : <button className="red" onClick={() => ban(u, true)}>Blokiraj</button>)}</span></div>)}
     {tab === "ads" && !al.length && <div className="cm" style={{ textAlign: "center", padding: 20 }}>Nema oglasa.</div>}
@@ -161,12 +173,15 @@ export function ReportSheet({ target, onClose, onSend }) {
 }
 
 // ===== 9. Istaknuti oglas (zasad dogovor e-mailom) =====
-export function FeatureInfo({ onClose }) {
+export function FeatureInfo({ onClose, ad, onPrices }) {
+  const m = t => `mailto:info@vozi.hr?subject=${encodeURIComponent(t + (ad ? ": " + ad : ""))}`;
+  const O = ({ t, p, d, l, href }) => <a className="fo" href={href}><span><b>{t}</b><small>{d}</small></span><span className="fo-p">{p}<small>{l}</small></span></a>;
   return <Sheet title="Istakni oglas" onClose={onClose}>
-    <div className="box" style={{ margin: "4px 0 14px" }}><div style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 800, fontSize: 17 }}><Ic n="star" s={22} fill="#ffb800" />Istaknuti oglas</div>
-      <ul style={{ margin: "10px 0 0", paddingLeft: 20, lineHeight: 1.7, fontSize: 14.5 }}><li>prikazuje se <b>na vrhu</b> pretrage i na početnoj u „Istaknuti oglasi“</li><li>ima oznaku <b>„Istaknuto“</b> i istaknut okvir</li><li>trajanje 7 ili 30 dana</li></ul></div>
-    <p className="anote">Za isticanje se javi na <a href="mailto:info@vozi.hr?subject=Isticanje%20oglasa" style={{ color: "#2952e3", fontWeight: 700 }}>info@vozi.hr</a> i navedi naslov oglasa. Oglas ističemo čim dogovorimo detalje.</p>
-    <a className="btn ab" href="mailto:info@vozi.hr?subject=Isticanje%20oglasa" style={{ textDecoration: "none" }}><Ic n="send" s={18} />Pošalji upit</a>
+    <p className="anote" style={{ marginTop: 0 }}>Istaknuti oglasi dobivaju više pregleda i upita. Odaberi kako želiš istaknuti oglas{ad ? <> <b>{ad}</b></> : ""}:</p>
+    <O t="Istaknuti oglas" p="3,99 €" l="30 dana" d="Na vrhu rezultata pretrage, s oznakom „Istaknuto”" href={m("Istaknuti oglas")} />
+    <O t="Na naslovnici" p="9,99 €" l="14 dana" d="U „Istaknuti oglasi” na početnoj stranici" href={m("Oglas na naslovnici")} />
+    <p className="anote">Plaćanje karticom uskoro dodajemo. Dotad dodirni opciju i pošalji nam e-poštu: javit ćemo ti se s uputama za plaćanje, a oglas ističemo odmah nakon uplate.</p>
+    <button className="lnk2" style={{ border: 0, background: "none", padding: 0, font: "inherit", fontWeight: 700 }} onClick={onPrices}>Pogledaj cijeli cjenik →</button>
   </Sheet>;
 }
 
