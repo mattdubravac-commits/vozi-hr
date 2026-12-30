@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python cache (skripte Claude skillova)
+__pycache__/
+*.pyc
