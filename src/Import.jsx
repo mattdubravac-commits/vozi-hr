@@ -106,9 +106,9 @@ export function BulkImport({ me, onImport, onDone }) {
 export const IMPORT_CSS = `
 .imh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0 8px;font-size:14px}.imh span{color:#c62828;font-size:13px;font-weight:700}
 .iml{max-height:46vh;overflow:auto;background:#fff;border-radius:14px;margin-bottom:12px}.iml>div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #eef0f5}.iml>div:last-child{border:0}
-.iml .n{flex:none;width:26px;height:26px;border-radius:8px;background:#e8f8ee;color:#138a43;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}.iml .bad .n{background:#fde8e8;color:#c62828}
-.iml .t{flex:1;min-width:0}.iml .t b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iml .t small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iml .bad small{color:#c62828;white-space:normal}.iml .p{flex:none;font-weight:800;font-size:13.5px;color:#1a3fbf}
-html.dark .iml{background:#1c1f2b}html.dark .iml>div{border-color:#2c3040}html.dark .iml .p{color:#d4f53c}html.dark .iml .n{background:#173322;color:#6ee7a0}html.dark .iml .bad .n{background:#3a1d22;color:#ff8a8a}html.dark .iml .bad small{color:#ff8a8a}`;
+.iml .n{flex:none;width:26px;height:26px;border-radius:8px;background:#e8f8ee;color:#0f7a3a;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}.iml .bad .n{background:#fde8e8;color:#c62828}
+.iml .t{flex:1;min-width:0}.iml .t b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iml .t small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iml .bad small{color:#c62828;white-space:normal}.iml .p{flex:none;font-weight:800;font-size:13.5px;color:var(--brand-2)}
+html.dark .iml{background:var(--dk-surface)}html.dark .iml>div{border-color:#2c3040}html.dark .iml .p{color:var(--lime)}html.dark .iml .n{background:#173322;color:#6ee7a0}html.dark .iml .bad .n{background:#3a1d22;color:#ff8a8a}html.dark .iml .bad small{color:#ff8a8a}`;
 
 // Izvoz vlastitih oglasa u CSV (stupci kao u predlošku za uvoz + status i statistika)
 export function exportAds(ads, stats) {
