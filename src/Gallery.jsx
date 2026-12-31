@@ -10,7 +10,7 @@ export const GAL_CSS = `
 .lbx-s{flex:0 0 100%;height:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .lbx-s img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;transition:transform .2s ease;will-change:transform}.lbx-s img.drag{transition:none}
 .lbx-n{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;display:none;align-items:center;justify-content:center;cursor:pointer}.lbx-n.r svg{transform:rotate(180deg)}
-.lbx-th{display:flex;gap:6px;justify-content:center;padding:10px 10px calc(14px + env(safe-area-inset-bottom));overflow-x:auto}.lbx-th img{width:54px;height:40px;object-fit:cover;border-radius:6px;opacity:.45;cursor:pointer;flex:none;border:2px solid transparent}.lbx-th img.on{opacity:1;border-color:#d4f53c}
+.lbx-th{display:flex;gap:6px;justify-content:center;padding:10px 10px calc(14px + env(safe-area-inset-bottom));overflow-x:auto}.lbx-th img{width:54px;height:40px;object-fit:cover;border-radius:6px;opacity:.45;cursor:pointer;flex:none;border:2px solid transparent}.lbx-th img.on{opacity:1;border-color:var(--lime)}
 @media (hover:hover) and (min-width:900px){.lbx-n{display:flex}}`;
 
 export function Lightbox({ photos, start, alt, onClose }) {
