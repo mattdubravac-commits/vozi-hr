@@ -2,7 +2,7 @@
 const OWNER = "Mato Dubravac", MAIL = "info@vozi.hr", DATE = "22. prosinca 2026.";
 const M = () => <a href={"mailto:" + MAIL}>{MAIL}</a>;
 
-export const LEGAL_CSS = `.legal{padding:18px 18px 110px;max-width:760px;margin:0 auto;line-height:1.6;font-size:15px;color:#2b3142}.legal h2{font-size:17px;margin:24px 0 6px;color:var(--ink)}.legal p{margin:0 0 10px}.legal ul{margin:0 0 10px;padding-left:20px}.legal li{margin-bottom:4px}.legal a{color:var(--brand);font-weight:600}.legal .upd{font-size:13px;color:#7a8194;margin-bottom:6px}
+export const LEGAL_CSS = `.legal{padding:18px 18px 110px;max-width:760px;margin:0 auto;line-height:1.6;font-size:var(--fs-md);color:#2b3142}.legal h2{font-size:var(--fs-lg);margin:24px 0 6px;color:var(--ink)}.legal p{margin:0 0 10px}.legal ul{margin:0 0 10px;padding-left:20px}.legal li{margin-bottom:4px}.legal a{color:var(--brand);font-weight:600}.legal .upd{font-size:var(--fs-sm);color:#7a8194;margin-bottom:6px}
 html.dark .legal{color:#c9cede}html.dark .legal h2{color:#fff}html.dark .legal a{color:var(--lime)}html.dark .legal .upd{color:#7d8399}`;
 
 export const Privacy = () => (<div className="legal">

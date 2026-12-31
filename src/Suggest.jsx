@@ -58,7 +58,7 @@ export const SUGGEST_CSS = `
 .sgl li{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:12px;cursor:pointer;min-height:44px;box-sizing:border-box}.sgl li.on,.sgl li:hover{background:#eef1fb}
 .sgl svg{position:static!important;transform:none!important;left:auto!important;top:auto!important}
 .sgi{width:34px;height:28px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--brand)}.sgi img{max-width:100%;max-height:100%;object-fit:contain}
-.sgt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.sgt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgt small{font-size:12px;color:#7a8194}
-.sgl em{font-style:normal;font-size:12.5px;font-weight:700;color:#5d6478;background:var(--bg);border-radius:10px;padding:2px 8px}
+.sgt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.sgt b{font-size:var(--fs-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sgt small{font-size:var(--fs-xs);color:#7a8194}
+.sgl em{font-style:normal;font-size:var(--fs-xs);font-weight:700;color:#5d6478;background:var(--bg);border-radius:10px;padding:2px 8px}
 html.dark .sgl{background:var(--dk-surface);color:#e6e8f0;box-shadow:0 12px 32px rgba(0,0,0,.5)}html.dark .sgl li.on,html.dark .sgl li:hover{background:var(--dk-surface-2)}html.dark .sgi{color:var(--dk-accent)}html.dark .sgi img{background:#f4f5f8;border-radius:6px;padding:2px}html.dark .sgt small{color:#8b92a6}html.dark .sgl em{background:var(--dk-surface-2);color:#c3c8d6}
 `;
