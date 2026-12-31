@@ -48,7 +48,7 @@ export function BrandGrid({ ads, onPick }) {
 }
 
 // Sve marke automobila: abecedni popis s pretragom, brojem oglasa i logotipom gdje postoji
-const LOGOS = new Set("abarth alfa-romeo aston-martin audi bentley bmw byd cadillac chevrolet chrysler citroen cupra dacia daewoo daihatsu dodge ds ferrari fiat ford honda hyundai infiniti isuzu jaguar jeep kia lada lamborghini lancia land-rover lexus lotus maserati mazda mercedes-benz mg mini mitsubishi nissan opel peugeot porsche renault rolls-royce rover saab seat skoda smart ssangyong subaru suzuki tesla toyota volkswagen volvo zastava".split(" "));
+const LOGOS = new Set("abarth alfa-romeo aprilia aston-martin audi austin benelli bentley bmw byd cadillac chevrolet chrysler citroen cupra dacia daewoo daf daihatsu dodge ds ducati ferrari fiat ford harley-davidson honda husqvarna hyundai infiniti isuzu iveco jaguar jeep kawasaki kia ktm lada lamborghini lancia land-rover lexus lotus man maserati mazda mercedes-benz mg mini mitsubishi nissan opel peugeot piaggio porsche renault rolls-royce rover saab scania seat skoda smart ssangyong subaru suzuki tesla toyota trabant triumph vespa volkswagen volvo yamaha zastava".split(" "));
 export const logoOf = m => { const f = String(m || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); return LOGOS.has(f) ? `/marke/${f}.webp` : ""; };
 export function AllMakes({ ads, onPick }) {
   const [q, setQ] = useState("");
