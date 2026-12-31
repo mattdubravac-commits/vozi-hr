@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Ic } from "./icons.jsx";
 import { CATS, BODY, BN, FUELS, GEARS, COLORS, DRIVES, TOP_MAKES, OTHER_MAKES, MODELS } from "./data.js";
 import { logoOf } from "./Home.jsx";
+import { SearchBox } from "./Suggest.jsx";
 
 const CAT_IC = { 1: "car", 2: "moto", 3: "truck", 4: "wrench", 5: "classic", 6: "boat" };
 const TOP8 = ["Volkswagen", "Mercedes-Benz", "BMW", "Audi", "Škoda", "Ford", "Opel", "Renault"];
@@ -15,7 +16,7 @@ const Sec = ({ k, ic, t, hint, open, sub, tog, children }) => <div className={"s
   <button className="sfh" onClick={() => tog(k)} aria-expanded={!!open[k]}><span className="sfi"><Ic n={ic} s={21} /></span><span className="sft"><b>{t}</b><small className={sub[k] ? "on" : ""}>{sub[k] || hint}</small></span><Ic n="down" s={20} className="sfc" /></button>
   {open[k] && <div className="sfb">{children}</div>}</div>;
 
-export function SearchForm({ ads, cat, setCat, fl, setFl, setF, body, setBody, q, setQ, count, onShow, onAllMakes, onClear }) {
+export function SearchForm({ ads, cat, setCat, fl, setFl, setF, body, setBody, q, setQ, count, onShow, onAllMakes, onClear, onPick }) {
   const [open, setOpen] = useState({ mk: true });
   const tog = k => setOpen(o => ({ ...o, [k]: !o[k] }));
   const S = (k, l, opts) => <label className="fl"><span>{l}</span><select className="sel" value={fl[k]} onChange={e => setF(k, e.target.value)}>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
@@ -37,7 +38,7 @@ export function SearchForm({ ads, cat, setCat, fl, setFl, setF, body, setBody, q
   const sp = { open, sub, tog };
   const any = q || cat || body || Object.values(fl).some(Boolean);
   return <div className="sfm">
-    <div className="shd sfhd"><div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search" onKeyDown={e => e.key === "Enter" && onShow()} />{q && <button className="sclr" aria-label="Obriši" onClick={() => setQ("")}><Ic n="x" s={16} /></button>}</div>
+    <div className="shd sfhd"><SearchBox q={q} setQ={setQ} ads={ads} onPick={onPick} onEnter={onShow} />
       {any && <button className="ib sfclr" aria-label="Očisti sve" onClick={onClear}><Ic n="trash" s={20} /></button>}</div>
     <div className="sfcat" role="tablist">{CATS.map(([id, , l]) => <button key={id} role="tab" aria-selected={cat === id} className={cat === id ? "on" : ""} onClick={() => { setCat(cat === id ? 0 : id); if (id !== 1) setBody(""); if (cat !== id) setFl(o => ({ ...o, make: "", model: "" })); }}><Ic n={CAT_IC[id]} s={26} w={1.7} /><small>{l.split(" ")[0]}</small></button>)}</div>
     <div className="sfw">

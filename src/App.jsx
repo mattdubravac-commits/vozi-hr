@@ -14,6 +14,7 @@ import { QuickSearch, BrandGrid, AllMakes, TopList, Dealers, GuideCards, Trust, 
 import { Guides, GUIDES, GUIDE_CSS } from "./Guides.jsx";
 import { Pricing, PRICING_CSS } from "./Pricing.jsx";
 import { SearchForm, SEARCHFORM_CSS } from "./SearchForm.jsx";
+import { SearchBox, SUGGEST_CSS } from "./Suggest.jsx";
 const BulkImport = lazy(() => import("./Import.jsx").then(m => ({ default: m.BulkImport })));
 import { ADMIN2_CSS } from "./Admin2.jsx";
 import { Stats, Admin, EXTRA_CSS, HideSheet, ReportSheet, FeatureInfo, ReviewSheet, SellerReviews, Stars } from "./Extras.jsx";
@@ -300,6 +301,8 @@ export default function App() {
   // Pretraga s unaprijed zadanim filterima (brza pretraga, popularne pretrage, gradovi, marke)
   const searchWith = (o = {}) => { setQ(""); setCat(o.cat || 0); setBody(o.body || ""); setFl({ ...F0, ...Object.fromEntries(Object.entries(o).filter(([k]) => k in F0)) }); go("trazi"); }; const setF = (k, v) => setFl(o => ({ ...o, [k]: v })); const [fOpen, setFOpen] = useState(false);
   const [lv, setLv] = useState(() => localStorage.getItem("vozi_view") || "list"); const setView2 = x => { setLv(x); localStorage.setItem("vozi_view", x); };
+  // Odabir prijedloga iz trake za pretragu postavlja filter umjesto teksta
+  const pickSug = s => { setQ(""); if (s.t === "city") setFl(o => ({ ...o, city: s.city })); else { if (cat !== s.cat) { setCat(s.cat); if (s.cat !== 1) setBody(""); } setFl(o => ({ ...o, make: s.make, model: s.model || "" })); } };
   const openF = () => { const k = openLayer(() => setFOpen(false)); setFOpen({ k }); }; const closeF = () => { if (fOpen) closeLayer(fOpen.k); setFOpen(false); };
   const nF = Object.values(fl).filter(Boolean).length;
   const [toast, setToast] = useState(""); const tm = useRef();
@@ -626,10 +629,10 @@ export default function App() {
     deleteAccount: async () => { try { await sb.deleteAccount(me.id); setAds(x => x.filter(a => a.owner !== me.id)); setMe(null); setFavs([]); say("Račun je obrisan"); go("home", undefined, true); } catch (e) { say(e.message); } },
   };
 
-  return (<div className={"app" + (wide ? " wide" : "")}><style>{CSS + LEGAL_CSS + PROFILE_CSS + MSG_CSS + GAL_CSS + EXTRA_CSS + HOME_CSS + GUIDE_CSS + PRICING_CSS + SEARCHFORM_CSS + ADMIN2_CSS + DARK_CSS}</style>
+  return (<div className={"app" + (wide ? " wide" : "")}><style>{CSS + LEGAL_CSS + PROFILE_CSS + MSG_CSS + GAL_CSS + EXTRA_CSS + HOME_CSS + GUIDE_CSS + PRICING_CSS + SEARCHFORM_CSS + SUGGEST_CSS + ADMIN2_CSS + DARK_CSS}</style>
     {wide && v !== "oglas" && v !== "uredi" && <header className="dtop"><div className="dti">
       <button className="logo" onClick={() => go("home")}>Vozi<b>.hr</b></button>
-      {v !== "home" && v !== "trazi" ? <div className="srch dsr"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && go("trazi")} /></div> : <span style={{ flex: 1 }} />}
+      {v !== "home" && v !== "trazi" ? <SearchBox className="srch dsr" q={q} setQ={setQ} ads={live.filter(a => !a.sold)} onPick={s => { pickSug(s); go("trazi"); }} onEnter={() => go("trazi")} /> : <span style={{ flex: 1 }} />}
       <nav>{[["home", "home", "Početna"], ["trazi", "search", "Traži"], ["favoriti", "heart", "Favoriti"], ["poruke", "chat", "Poruke"], ["profil", "user", me ? "Profil" : "Prijava"]].map(([k, i, l]) => <button key={k} className={v === k || (k === "poruke" && v === "razgovor") ? "on" : ""} onClick={() => k === "poruke" ? need(k) : go(k)}><Ic n={i} s={19} fill={k === "favoriti" && favs.length ? "currentColor" : "none"} />{l}{k === "favoriti" && favs.length > 0 && <em>{favs.length}</em>}{k === "poruke" && nUnread > 0 && <em>{nUnread}</em>}{k === "profil" && expiring.length > 0 && <em className="dot" />}</button>)}</nav>
       <button className="btn o s" onClick={() => need("oglas")}><Ic n="plus" s={18} w={2.6} />Predaj oglas</button></div></header>}
     {v === "home" && <><div className="hd hero"><div className="top"><div className="logo">Vozi<b>.hr</b></div><button className="ib" aria-label="Favoriti" onClick={() => go("favoriti")}><Ic n="heart" fill={favs.length ? "currentColor" : "none"} /></button></div>
@@ -660,7 +663,7 @@ export default function App() {
     {v === "cjenik" && <Pricing back={() => goBack()} go={go} need={need} />}
     {v === "savjeti" && <Guides slug={view.id} go={go} back={() => goBack(view.id ? "savjeti" : "home")} />}
     {v === "marke" && <><Head t="Sve marke" back={view.id === "odabir" ? "pretraga" : "home"} /><AllMakes ads={live.filter(a => !a.sold)} onPick={m => view.id === "odabir" ? (setCat(1), setFl(o => ({ ...o, make: m, model: "" })), goBack("pretraga")) : searchWith({ cat: 1, make: m })} /></>}
-    {v === "pretraga" && !wide && <SearchForm ads={live.filter(a => !a.sold)} cat={cat} setCat={setCat} fl={fl} setFl={setFl} setF={setF} body={body} setBody={setBody} q={q} setQ={setQ} count={list.length} onShow={() => go("trazi")} onAllMakes={() => go("marke", "odabir")} onClear={() => { setQ(""); setCat(0); setFl(F0); setBody(""); }} />}
+    {v === "pretraga" && !wide && <SearchForm ads={live.filter(a => !a.sold)} cat={cat} setCat={setCat} fl={fl} setFl={setFl} setF={setF} body={body} setBody={setBody} q={q} setQ={setQ} count={list.length} onShow={() => go("trazi")} onAllMakes={() => go("marke", "odabir")} onClear={() => { setQ(""); setCat(0); setFl(F0); setBody(""); }} onPick={s => { pickSug(s); go("trazi"); }} />}
     {v === "trgovci" && <><Head t="Autokuće i trgovci" back="home" /><div className="wrap" style={{ paddingTop: 14 }}><Dealers ads={live.filter(a => !a.sold)} profs={profs} go={go} thumb={a => a.photos[0] ? <img src={img0(a)} alt="" loading="lazy" /> : CE(a)} />{!Object.values(profs).some(p => p.biz) && none("shop", "Još nema autokuća.")}</div></>}
     {(v === "trazi" || (v === "pretraga" && wide)) && (() => { const fGrid = () => { const yrs = Array.from({ length: new Date().getFullYear() - 1959 }, (_, k) => new Date().getFullYear() - k), cities = [...new Set(live.map(a => a.city).filter(Boolean))].sort((x, y) => x.localeCompare(y, "hr"));
           const S = (k, l, opts) => <label className="fl"><span>{l}</span><select className="sel" value={fl[k]} onChange={e => setF(k, e.target.value)}>{opts.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
@@ -680,13 +683,13 @@ export default function App() {
       const clear = () => { setQ(""); setCat(0); setFl(F0); setBody(""); };
       const sortSel = <label className="ssel"><Ic n="sort" s={16} /><select value={sort} onChange={e => setSort(e.target.value)} aria-label="Poredaj"><option value="new">Najnovije</option><option value="pa">Najjeftinije</option><option value="pd">Najskuplje</option><option value="km">Najmanje km</option><option value="yd">Najnovije godište</option></select><Ic n="down" s={14} w={2.4} /></label>;
       const k1 = n => (+n).toLocaleString("hr-HR"), act = [["make", fl.make], ["model", fl.model], ["pmin", "od " + k1(fl.pmin) + " €"], ["pmax", "do " + k1(fl.pmax) + " €"], ["ymin", "od " + fl.ymin + "."], ["ymax", "do " + fl.ymax + "."], ["kmax", "do " + k1(fl.kmax) + " km"], ["fuel", fl.fuel], ["gear", fl.gear], ["city", fl.city], ["ksmin", "od " + fl.ksmin + " KS"], ["color", fl.color], ["biz", fl.biz === "biz" ? "Autokuće" : "Privatni"], ["noacc", "Nije udaren"], ["service", "Servisna knjiga"], ["drive", "Pogon: " + fl.drive], ["cond", fl.cond === "novo" ? "Nova vozila" : "Rabljena"], ["war", "S garancijom"], ["eco", "Hibrid i električni"], ["dmg", fl.dmg === "only" ? "Samo oštećena" : "Bez oštećenih"]].filter(([k]) => fl[k]);
-      if (wide) return <><div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}>Pretraži oglase</div></div><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="wrap slay"><aside className="filt"><Chips />
+      if (wide) return <><div className="hd"><div className="top"><div style={{ fontWeight: 700, fontSize: 18 }}>Pretraži oglase</div></div><SearchBox q={q} setQ={setQ} ads={live.filter(a => !a.sold)} onPick={pickSug} /></div><div className="wrap slay"><aside className="filt"><Chips />
         <div className="pad" style={{ paddingBottom: 0 }}><div className="row"><select className="sel" value={sort} onChange={e => setSort(e.target.value)}><option value="new">Najnovije</option><option value="pa">Najjeftinije</option><option value="pd">Najskuplje</option><option value="km">Najmanje km</option><option value="yd">Najnovije godište</option></select></div>
         {fGrid()}
         <div className="cm" style={{ marginBottom: 10 }}>{found(list.length)} {(q || cat || nF || body) ? <a style={{ color: "#2952e3", cursor: "pointer" }} onClick={clear}>· Očisti filtere</a> : null}</div></div>
       </aside><section>{list.length ? <div className="cards">{list.map(a => <Card key={a.id} a={a} />)}</div> : none("search", "Nema rezultata")}</section></div></>;
       return <><div className="shd"><div className="sht">Pretraži oglase</div>
-        <div className="srch"><Ic n="search" s={18} /><input className="in" placeholder="Marka, model, grad…" value={q} onChange={e => setQ(e.target.value)} enterKeyHint="search" onKeyDown={e => e.key === "Enter" && e.target.blur()} />{q && <button className="sclr" aria-label="Obriši" onClick={() => setQ("")}><Ic n="x" s={16} /></button>}</div></div>
+        <SearchBox q={q} setQ={setQ} ads={live.filter(a => !a.sold)} onPick={pickSug} /></div>
         <div className="sbar"><Chips />
           <div className="stb"><b>{pl(list.length)}</b><span className="sp2" />{sortSel}<button className="vtg" aria-label={lv === "list" ? "Prikaz u mreži" : "Prikaz u popisu"} onClick={() => setView2(lv === "list" ? "grid" : "list")}><Ic n={lv === "list" ? "grid" : "list"} s={17} /></button><button className={"fbt" + (nF ? " on" : "")} onClick={openF}><Ic n="sliders" s={17} />Filteri{nF > 0 && <em>{nF}</em>}</button></div>
           {(act.length > 0 || body) && <div className="actf">{body && <button onClick={() => setBody("")}>{BN[body]}<Ic n="x" s={13} w={2.6} /></button>}{act.map(([k, t]) => <button key={k} onClick={() => k === "make" ? setFl(o => ({ ...o, make: "", model: "" })) : setF(k, "")}>{t}<Ic n="x" s={13} w={2.6} /></button>)}<button className="clr" onClick={() => { setFl(F0); setBody(""); }}>Očisti sve</button></div>}</div>
